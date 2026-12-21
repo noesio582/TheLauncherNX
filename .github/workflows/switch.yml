@@ -179,6 +179,11 @@ jobs:
       - name: Package install layout
         run: |
           xmake install -o dist/frontend --root
+          mkdir -p dist/frontend/switch/TheLauncherNX/bin dist/frontend/switch/.overlays
+          cp projects/media/LICENSE.switube dist/frontend/switch/TheLauncherNX/bin/LICENSE.switube
+          if [ ! -s projects/music/overlay/homenx-music.ovl ]; then make -C projects/music/overlay; fi
+          cp projects/music/overlay/homenx-music.ovl dist/frontend/switch/.overlays/homenx-music.ovl
+          rm -f dist/frontend/atmosphere/contents/4200000000544C4E/flags/boot2.flag
           test -s dist/frontend/switch/TheLauncherNX/bin/LICENSE.switube
           test -s dist/frontend/switch/.overlays/homenx-music.ovl
           test ! -e dist/frontend/atmosphere/contents/4200000000544C4E/flags/boot2.flag
