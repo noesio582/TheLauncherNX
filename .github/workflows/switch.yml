@@ -1,0 +1,235 @@
+name: Build TheLauncherNX
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+env:
+  HOMENX_BUILD: ${{ github.run_number }}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  nro:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64
+    steps:
+      - name: Get current week as cache key
+        id: cache_key
+        run: echo "key=$(date +'%W')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 80
+
+      - name: Compile cache
+        uses: actions/cache@v4
+        with:
+          path: build/.build_cache
+          key: buildcache-${{ github.job }}-${{ github.run_id }}
+          restore-keys: buildcache-${{ github.job }}-
+
+      - name: Build number
+        run: printf '#pragma once\n#define HOMENX_BUILD "build %s"\n' "$HOMENX_BUILD" > projects/common/include/switchu/build_number.hpp
+
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          apt-get -y install curl gcc g++ zip unzip zstd cmake python3
+
+      - name: Set xmake env
+        run: echo "XMAKE_GLOBALDIR=${{ runner.workspace }}/xmake-global" >> "$GITHUB_ENV"
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@dev
+          actions-cache-folder: .xmake-cache-W${{ steps.cache_key.outputs.key }}
+
+      - name: Update xmake repository
+        run: xmake repo -u --root
+
+      - name: ffmpeg for TheLauncherNX video player
+        run: dkp-pacman -S --noconfirm --needed switch-ffmpeg || true
+
+      - name: Bundle Sphaira (GPL-3, ITotalJustice/sphaira)
+        run: |
+          mkdir -p romfs/bin
+          curl -fsSL -o /tmp/sphaira.zip https://github.com/ITotalJustice/sphaira/releases/download/1.0.8/sphaira.zip
+          unzip -p /tmp/sphaira.zip switch/sphaira/sphaira.nro > romfs/bin/sphaira.nro
+          test -s romfs/bin/sphaira.nro
+
+      - name: Configure (homebrew .nro)
+        run: xmake f --yes -p cross -m release -a aarch64 --toolchain=devkita64 --homebrew=y -vD --root
+
+      - name: GameTDB box-art index
+        run: |
+          mkdir -p build/cards-romfs
+          python3 tools/make_gametdb_index.py build/cards-romfs/gametdb.tsv || echo "GameTDB index skipped"
+          git config --global --add safe.directory "*"
+          git log -60 --no-merges --date=short --pretty=format:'%ad%x09%s' | awk -F '\t' '$2 !~ /^Revert/' > build/cards-romfs/updates.txt || true
+
+      - name: Build
+        run: |
+          xmake build -vD --root SwitchU
+          xmake build -vD --root SwitchU-Manager
+          xmake build -vD --root CardsNX
+
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp build/cross/aarch64/release/TheLauncherNX-Home.nro out/
+          cp build/cross/aarch64/release/TheLauncherNX-Installer.nro out/
+          cp build/cross/aarch64/release/TheLauncherNX.nro out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheLauncherNX-nros
+          path: out/*.nro
+
+      - name: Publish release "latest"
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (type gh >/dev/null 2>&1) || (apt-get -y install gh || (curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /usr/share/keyrings/gh.gpg && echo "deb [signed-by=/usr/share/keyrings/gh.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/gh.list && apt-get update && apt-get -y install gh))
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh release view latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create latest -R "$GITHUB_REPOSITORY" --title "TheLauncherNX (latest build)" --notes "Built from master." || true
+          gh release upload latest out/TheLauncherNX-Home.nro out/TheLauncherNX-Installer.nro out/TheLauncherNX.nro -R "$GITHUB_REPOSITORY" --clobber
+
+  frontend:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64
+    steps:
+      - name: Get current week as cache key
+        id: cache_key
+        run: echo "key=$(date +'%W')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 80
+
+      - name: Compile cache
+        uses: actions/cache@v4
+        with:
+          path: build/.build_cache
+          key: buildcache-${{ github.job }}-${{ github.run_id }}
+          restore-keys: buildcache-${{ github.job }}-
+
+      - name: Build number
+        run: printf '#pragma once\n#define HOMENX_BUILD "build %s"\n' "$HOMENX_BUILD" > projects/common/include/switchu/build_number.hpp
+
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          apt-get -y install curl gcc g++ zip unzip zstd cmake python3
+
+      - name: Test the achievement pack reader
+        run: |
+          g++ -std=c++20 -I projects/common/include tools/test_achievement_packs.cpp -o /tmp/packs_test
+          /tmp/packs_test
+
+      - name: Set xmake env
+        run: echo "XMAKE_GLOBALDIR=${{ runner.workspace }}/xmake-global" >> "$GITHUB_ENV"
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@dev
+          actions-cache-folder: .xmake-cache-W${{ steps.cache_key.outputs.key }}
+
+      - name: Update xmake repository
+        run: xmake repo -u --root
+
+      - name: ffmpeg for TheLauncherNX video player
+        run: dkp-pacman -S --noconfirm --needed switch-ffmpeg || true
+
+      - name: Bundle Sphaira (GPL-3, ITotalJustice/sphaira)
+        run: |
+          mkdir -p romfs/bin
+          curl -fsSL -o /tmp/sphaira.zip https://github.com/ITotalJustice/sphaira/releases/download/1.0.8/sphaira.zip
+          unzip -p /tmp/sphaira.zip switch/sphaira/sphaira.nro > romfs/bin/sphaira.nro
+          test -s romfs/bin/sphaira.nro
+
+      - name: Configure frontend (replaces the HOME menu)
+        run: xmake f --yes -p cross -m release -a aarch64 --toolchain=devkita64 -vD --root
+
+      - name: GameTDB box-art index
+        run: |
+          mkdir -p build/cards-romfs
+          python3 tools/make_gametdb_index.py build/cards-romfs/gametdb.tsv || echo "GameTDB index skipped"
+          git config --global --add safe.directory "*"
+          git log -60 --no-merges --date=short --pretty=format:'%ad%x09%s' | awk -F '\t' '$2 !~ /^Revert/' > build/cards-romfs/updates.txt || true
+
+      - name: Build
+        run: |
+          xmake build -vD --root HomeNX-Loader
+          mkdir -p projects/menu/src/generated
+          python3 tools/embed_loader.py build/cross/aarch64/release/TheLauncherNX-Loader.nro projects/menu/src/generated/loader_nro.inc
+          xmake build -vD --root
+          if [ -f build/SwitchU.map ]; then python3 tools/map_sizes.py build/SwitchU.map || true; fi
+
+      - name: Package install layout
+        run: |
+          xmake install -o dist/frontend --root
+          test -s dist/frontend/switch/TheLauncherNX/bin/LICENSE.switube
+          test -s dist/frontend/switch/.overlays/homenx-music.ovl
+          test ! -e dist/frontend/atmosphere/contents/4200000000544C4E/flags/boot2.flag
+          test -s dist/frontend/atmosphere/contents/4200000000544C4E/exefs.nsp
+          test -s dist/frontend/switch/homenx-video/homenx-video.nro
+          test -s dist/frontend/atmosphere/contents/0100000000001000/exefs.nsp
+          mkdir -p dist/frontend/switch/TheLauncherNX/bin/daemon
+          cp dist/frontend/atmosphere/contents/0100000000001000/exefs.nsp dist/frontend/switch/TheLauncherNX/bin/daemon/exefs.nsp
+          cp build/cross/aarch64/release/TheLauncherNX-Loader.nro dist/frontend/switch/TheLauncherNX/bin/homenx-loader.nro
+          cp romfs/bin/sphaira.nro dist/frontend/switch/TheLauncherNX/bin/sphaira.nro
+          mv dist/frontend/switch/TheLauncherNX-Installer/TheLauncherNX-Installer.nro dist/frontend/switch/TheLauncherNX/bin/homenx-toggle.nro
+          mv "dist/frontend/switch/Homebrew Manager/Homebrew Manager.nro" dist/frontend/switch/TheLauncherNX/bin/homebrew-manager.nro
+          mv dist/frontend/switch/TheLauncherNX/TheLauncherNX.nro dist/frontend/switch/TheLauncherNX/bin/cardsnx.nro
+          mkdir -p dist/frontend/switch/TheLauncherNX-Installer
+          cp dist/frontend/switch/TheLauncherNX/bin/homenx-toggle.nro dist/frontend/switch/TheLauncherNX-Installer/TheLauncherNX-Installer.nro
+          cp dist/frontend/switch/TheLauncherNX/bin/cardsnx.nro dist/frontend/switch/TheLauncherNX/TheLauncherNX.nro
+          rm -rf dist/frontend/switch/TheLauncherNX-Loader "dist/frontend/switch/Homebrew Manager"
+          mkdir -p dist/frontend/switch/TheLauncherNX/cards
+          cp -r build/cards-romfs/. dist/frontend/switch/TheLauncherNX/cards/
+          echo "build $HOMENX_BUILD" > dist/frontend/switch/TheLauncherNX/homenx-build.txt
+          if [ -s VERSION ]; then echo "v$(head -n1 VERSION | tr -d '\r\n')" > dist/frontend/switch/TheLauncherNX/homenx-version.txt; fi
+          mkdir -p out
+          test -s dist/frontend/switch/TheLauncherNX/bin/menu/main
+          test -s dist/frontend/switch/TheLauncherNX/bin/cardsnx.nro
+          cd dist/frontend && zip -r "$GITHUB_WORKSPACE/out/TheLauncherNX-full.zip" atmosphere switch
+          zip -r "$GITHUB_WORKSPACE/out/TheLauncherNX-frontend.zip" atmosphere switch -x 'switch/TheLauncherNX/sounds/*' 'switch/TheLauncherNX/espeak-ng-data/*' 'switch/TheLauncherNX/bin/sphaira.nro'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheLauncherNX-frontend
+          path: |
+            out/TheLauncherNX-frontend.zip
+            out/TheLauncherNX-full.zip
+
+      - name: Publish release "latest"
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (type gh >/dev/null 2>&1) || (apt-get -y install gh || (curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /usr/share/keyrings/gh.gpg && echo "deb [signed-by=/usr/share/keyrings/gh.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/gh.list && apt-get update && apt-get -y install gh))
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh release view latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create latest -R "$GITHUB_REPOSITORY" --title "TheLauncherNX (latest build)" --notes "Built from master." || true
+          R="$GITHUB_REPOSITORY"
+          cp out/TheLauncherNX-frontend.zip out/TheLauncherNX-frontend-next.zip
+          gh release upload latest out/TheLauncherNX-frontend-next.zip -R "$R" --clobber
+          asset_id() { gh api "repos/$R/releases/tags/latest" -q ".assets[] | select(.name==\"$1\") | .id"; }
+          OLD=$(asset_id TheLauncherNX-frontend.zip)
+          NEXT=$(asset_id TheLauncherNX-frontend-next.zip)
+          if [ -n "$OLD" ]; then gh api -X DELETE "repos/$R/releases/assets/$OLD"; fi
+          gh api -X PATCH "repos/$R/releases/assets/$NEXT" -f name=TheLauncherNX-frontend.zip >/dev/null
+          gh release upload latest out/TheLauncherNX-full.zip -R "$R" --clobber
+          if [ -s VERSION ]; then gh release edit latest -R "$GITHUB_REPOSITORY" --notes "v$(head -n1 VERSION | tr -d '\r\n')"; fi
+          gh release edit latest -R "$GITHUB_REPOSITORY" --title "TheLauncherNX build $HOMENX_BUILD"
