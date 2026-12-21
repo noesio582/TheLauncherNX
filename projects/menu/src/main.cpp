@@ -3,15 +3,19 @@
 #include <switchu/diagnostic.hpp>
 namespace diag = switchu::diagnostic;
 
-#include "core/WiiUMenuApp.hpp"
 #include "core/DebugLog.hpp"
 #include "core/Config.hpp"
-#include "tutorial/TutorialActivity.hpp"
+#include "CardsActivity.hpp"
+#ifdef SWITCHU_HOMEBREW
+static constexpr const char* SD_ASSETS = "romfs:";
+#else
+static constexpr const char* SD_ASSETS = "sdmc:/switch/TheLauncherNX";
+#endif
+std::uint64_t g_homenxStartTick = 0;
 #include <nxui/Application.hpp>
 #include <nxui/core/GpuDevice.hpp>
 #include <fmt/format.h>
 #ifdef SWITCHU_MENU
-#include "CardsActivity.hpp"
 #include "smi_commands.hpp"
 #include <nxui/core/Renderer.hpp>
 #include <switchu/smi_protocol.hpp>
@@ -483,17 +487,7 @@ int main(int argc, char* argv[]) {
     {
         nxui::Application app;
 #ifdef SWITCHU_HOMEBREW
-        auto makeMenuActivity = [](bool fromTutorial = false) -> std::unique_ptr<nxui::Activity> {
-            auto activity = std::make_unique<WiiUMenuApp>();
-            activity->setTutorialStartupFade(fromTutorial);
-            return activity;
-        };
-        AppConfig startupConfig;
-        startupConfig.load();
-        if (startupConfig.tutorialCompleted)
-            app.setActivity(makeMenuActivity(false));
-        else
-            app.setActivity(std::make_unique<TutorialActivity>(makeMenuActivity));
+        app.setActivity(std::make_unique<cards::CardsActivity>(0, false, true, false));
         DebugLog::log("[hb] app.initialize...");
         if (app.initialize()) {
             DebugLog::log("[hb] app.run...");
@@ -504,31 +498,8 @@ int main(int argc, char* argv[]) {
         DebugLog::log("[hb] app.shutdown...");
         app.shutdown();
 #else
-        bool cardsFallback = false; // set below; the lambda reads it when it builds the activity
-        auto makeMenuActivity = [sysStatus, startMode, &cardsFallback](bool fromTutorial = false) -> std::unique_ptr<nxui::Activity> {
-            auto activity = std::make_unique<WiiUMenuApp>();
-            activity->setCardsFallbackNotice(cardsFallback);
-            activity->setStartupStatus(sysStatus,
-                startMode == switchu::smi::MenuStartMode::AppletReturn);
-            activity->setBootStart(startMode == switchu::smi::MenuStartMode::StartupBoot);
-            activity->setWakeStart(startMode == switchu::smi::MenuStartMode::WakeUp);
-            activity->setTutorialStartupFade(fromTutorial);
-            return activity;
-        };
-        AppConfig startupConfig;
-        diag::begin("CONFIG", "Load startup settings BEGIN");
-        const bool configLoaded = startupConfig.load();
-        diag::log(configLoaded ? diag::Level::Info : diag::Level::Warn, "CONFIG",
-                  configLoaded ? "Load startup settings END" : "No readable settings, using defaults");
         diag::begin("UI", "Select and construct activity BEGIN");
-        // NXToggle's Home screen choice: CardsNX's card row instead of HomeNX's.
-        std::string homeStyle;
-        std::getline(std::ifstream("sdmc:/config/TheLauncherNX/frontend.txt"), homeStyle);
-        // A CardsNX start that crashes is followed by a safe one; if that crashes too, HomeNX's
-        // HOME until the console restarts, not a black screen that flickers for ever.
-        // (The count is cleared once CardsNX has run a moment.)
-        bool useCards = !recovery && homeStyle.rfind("cards", 0) == 0;
-        if (useCards) {
+        {
             const bool atBoot = startMode == switchu::smi::MenuStartMode::StartupBoot;
             std::error_code ec;
             int starts = 0;
@@ -537,34 +508,17 @@ int main(int argc, char* argv[]) {
                 starts = 0;
                 std::filesystem::remove(cards::kCardsSafe, ec);
             }
-            useCards = starts < 2;
-            if (useCards) {
-                std::ofstream(cards::kCardsStarting) << starts + 1;
-                cards::g_safeStart = starts > 0 || std::filesystem::exists(cards::kCardsSafe, ec);
-                if (atBoot || starts > 0)
-                    cards::startLogBegin(atBoot, fmt::format("=== start {} ({}), mode {} ===", starts + 1,
-                                                             cards::g_safeStart ? "safe" : "normal", static_cast<u32>(startMode)));
-            } else {
-                cards::startLogBegin(false, "=== the safe start crashed too: HomeNX's HOME instead ===");
-                cards::startLogEnd();
-                // Tell the user once: the counter goes past 2, so later starts stay on HomeNX's HOME silently.
-                cardsFallback = (starts == 2);
-                if (cardsFallback) std::ofstream(cards::kCardsStarting) << starts + 1;
-                DebugLog::log("[menu] CardsNX stopped %d times just after starting: HomeNX's HOME instead (frontend.txt=\"%s\", start mode %d)",
-                              starts, homeStyle.c_str(), (int)startMode);
-            }
+            std::ofstream(cards::kCardsStarting) << starts + 1;
+            cards::g_safeStart = starts > 0 || std::filesystem::exists(cards::kCardsSafe, ec);
+            if (atBoot || starts > 0)
+                cards::startLogBegin(atBoot, fmt::format("=== start {} ({}), mode {} ===", starts + 1,
+                                                         cards::g_safeStart ? "safe" : "normal", static_cast<u32>(startMode)));
         }
-        if (useCards) {
-            auto activity = std::make_unique<cards::CardsActivity>(sysStatus.suspended_app_id, sysStatus.app_running,
-                startMode == switchu::smi::MenuStartMode::StartupBoot,
-                startMode == switchu::smi::MenuStartMode::AppletReturn);
-            activity->setWakeStart(startMode == switchu::smi::MenuStartMode::WakeUp);
-            app.setActivity(std::move(activity));
-        }
-        else if (startupConfig.tutorialCompleted || startMode == switchu::smi::MenuStartMode::WakeUp)
-            app.setActivity(makeMenuActivity(false));
-        else
-            app.setActivity(std::make_unique<TutorialActivity>(makeMenuActivity));
+        auto activity = std::make_unique<cards::CardsActivity>(sysStatus.suspended_app_id, sysStatus.app_running,
+            startMode == switchu::smi::MenuStartMode::StartupBoot,
+            startMode == switchu::smi::MenuStartMode::AppletReturn);
+        activity->setWakeStart(startMode == switchu::smi::MenuStartMode::WakeUp);
+        app.setActivity(std::move(activity));
         DebugLog::log("[menu] app.initialize...");
         try {
             if (app.initialize()) {

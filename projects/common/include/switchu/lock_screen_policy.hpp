@@ -4,6 +4,13 @@ namespace switchu::lock_screen {
 
 enum class WakeTarget { ExistingMenu, LockedMenu, Application, Menu };
 
+constexpr bool shouldLock(bool lockScreen, bool lockOffWhenDocked, bool docked, bool passwordSet) {
+    if (!lockScreen) return false;
+    if (passwordSet) return true; // A password always keeps the lock screen active.
+    if (lockOffWhenDocked && docked) return false;
+    return true;
+}
+
 constexpr bool startLocked(bool atBoot, bool wakeStart, bool lockEnabled) {
     return wakeStart || (atBoot && lockEnabled);
 }

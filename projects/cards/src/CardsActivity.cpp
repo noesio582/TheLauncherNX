@@ -1018,7 +1018,8 @@ bool CardsActivity::onCreate() {
     m_retryIn = 1.2f; // the shelf is covered by degrees, starting right away
     m_intro = m_settings.motion ? 0.f : 1.f; // the cards rise in (the game's picture lets go first: see onUpdate)
 #ifdef SWITCHU_MENU
-    if (switchu::lock_screen::startLocked(m_atBoot, m_wakeStart, m_settings.lockScreen)) {
+    const bool lockNow = lockActiveNow();
+    if (lockNow && switchu::lock_screen::startLocked(m_atBoot, m_wakeStart, lockNow)) {
         lock();
         if (m_wakeStart) m_lockIn = 1.f; // the first wake frame must fully cover HOME
     }
@@ -2144,6 +2145,17 @@ void CardsActivity::saveOrder(int page) {
     saved.clear();
     for (const Game& g : m_pages[page]) saved.push_back(idText(g.id));
     m_settings.save();
+}
+
+bool CardsActivity::lockActiveNow() const {
+#ifdef SWITCHU_MENU
+    const bool docked = appletGetOperationMode() == AppletOperationMode_Console;
+    const bool pwSet = switchu::lockpw::isSet();
+#else
+    const bool docked = false;
+    const bool pwSet = false;
+#endif
+    return switchu::lock_screen::shouldLock(m_settings.lockScreen, m_settings.lockOffWhenDocked, docked, pwSet);
 }
 
 void CardsActivity::recordLaunched(std::uint64_t id) {
@@ -3700,7 +3712,7 @@ void CardsActivity::pumpDaemon() {
                 m_cv.notify_all();
                 m_audio.pause();
                 m_discord.sleep(); // (its socket woke the console all night; back at WakeUp)
-                if (m_settings.lockScreen) { // drawn into the last frames, so waking shows it at once
+                if (lockActiveNow()) { // drawn into the last frames, so waking shows it at once
                     lock();
                     m_lockIn = 1.f;
                 }
@@ -3718,7 +3730,7 @@ void CardsActivity::pumpDaemon() {
                 app().setSleeping(false);
                 app().requestRedraw(); // (a still screen isn't redrawn by itself: a fresh frame at once)
                 m_discord.wake();
-                if (m_settings.lockScreen && m_locked) {
+                if (lockActiveNow() && m_locked) {
                     // Slept while locked: the lock screen is quiet (it paused
                     // the music before the sleep; the resume below would play
                     // it over the lock). With the setting on, it keeps playing.
@@ -3730,7 +3742,7 @@ void CardsActivity::pumpDaemon() {
                     }
                     break;
                 }
-                if (m_settings.lockScreen && !m_locked) {
+                if (lockActiveNow() && !m_locked) {
                     lock(); // it pauses the music itself, unless the setting says otherwise
                     break;
                 }
@@ -8706,6 +8718,9 @@ void CardsActivity::buildSettings() {
     lockTab.rows.push_back(toggle("Lock screen", [this]() { return m_settings.lockScreen; },
         [this, save]() { m_settings.lockScreen = !m_settings.lockScreen; save(); },
         "The time and date when the console starts or wakes"));
+    lockTab.rows.push_back(toggle("Disable when docked", [this]() { return m_settings.lockOffWhenDocked; },
+        [this, save]() { m_settings.lockOffWhenDocked = !m_settings.lockOffWhenDocked; save(); },
+        "Skip the lock screen while docked unless a password is set"));
     lockTab.rows.push_back(toggle("Music on the lock screen", [this]() { return m_settings.lockMusic; },
         [this, save]() {
             m_settings.lockMusic = !m_settings.lockMusic;
@@ -9261,9 +9276,9 @@ void CardsActivity::buildSettings() {
     m_updateInstalled = switchu::manager::ReleaseUpdater::installedVersion(); // (a file: not every frame)
     updates.rows.push_back(info("Installed", [this]() { return m_updateInstalled; }));
 #else
-    updates.rows.push_back(info("CardsNX", []() { return shownVersion(); }));
+    updates.rows.push_back(info("TheLauncherNX", []() { return shownVersion(); }));
 #endif
-    MenuItem upd = action("CardsNX updates", [this]() {
+    MenuItem upd = action("TheLauncherNX updates", [this]() {
 #ifdef SWITCHU_MENU
         if (static_cast<Update>(m_update.load()) == Update::Idle) runUpdate();
         openTask(Task::Update);
@@ -9272,7 +9287,7 @@ void CardsActivity::buildSettings() {
 #endif
     });
     upd.value = [this]() { return updateRowLabel(); };
-    upd.detail = "Downloads the newest HomeNX and CardsNX";
+    upd.detail = "Downloads the newest TheLauncherNX from GitHub";
     updates.rows.push_back(std::move(upd));
     MenuItem log = action("Update log", [this]() { openUpdateLog(); });
     log.detail = "What changed in each update";
@@ -9300,7 +9315,7 @@ void CardsActivity::buildSettings() {
     m_sheet.push_back(std::move(updates));
 
     Section about{"About", "dots", {}};
-    about.rows.push_back(info("CardsNX", []() { return shownVersion(); }));
+    about.rows.push_back(info("TheLauncherNX", []() { return shownVersion(); }));
     about.rows.push_back(info("System version", [this]() { return m_console.firmware.empty() ? std::string("-") : m_console.firmware; }));
     about.rows.push_back(info("Atmosphere", [this]() { return m_console.atmosphere.empty() ? std::string("-") : m_console.atmosphere; }));
     about.rows.push_back(info("Games", [this]() { return std::to_string(m_pages[kGames].size()); }));
@@ -10317,7 +10332,7 @@ void CardsActivity::runUpdate() {
     // The .nro: NXToggle checks and installs (the autostart file asks it to).
     std::error_code ec;
     if (!std::filesystem::exists(kToggle, ec)) {
-        say("NXToggle isn't on the SD card yet.");
+        say("TheLauncherNX Installer isn't on the SD card yet.");
         return;
     }
     std::filesystem::create_directories("sdmc:/config/TheLauncherNX/update", ec);

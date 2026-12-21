@@ -184,6 +184,11 @@ target("SwitchU")
     add_cxflags("-ffunction-sections", "-fdata-sections", {force = true})
     add_ldflags("-Wl,--gc-sections", "-Wl,-Map=build/SwitchU.map", {force = true})
     add_files("projects/menu/src/**.cpp")
+    remove_files("projects/menu/src/tutorial/**.cpp",
+                 "projects/menu/src/core/WiiUMenuApp.cpp",
+                 "projects/menu/src/core/WiiUMenuAppInteraction.cpp",
+                 "projects/menu/src/core/WiiUMenuAppSettings.cpp",
+                 "projects/menu/src/settings/tabs/HomeNXTab.cpp")
     -- HomeNX Discord panel: SwitchCord's client code uses yyjson (C) and mbedtls.
     add_files("projects/menu/src/third_party/yyjson.c")
     -- HomeNX: Settings > HomeNX updates the frontend with the Toggle's updater.

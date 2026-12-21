@@ -411,16 +411,16 @@ void ManagerActivity::refreshPresentation() {
 
     const bool missing = m_snapshot.state == InstallationState::Missing;
     if (m_runtimeState == InstallationState::Enabled) {
-        m_statusLabel->setText(tr("manager.status_on", "HomeNX is on"));
+        m_statusLabel->setText(tr("manager.status_on", "TheLauncherNX is on"));
         m_stateColor = kBlue;
     } else if (m_runtimeState == InstallationState::Disabled) {
-        m_statusLabel->setText(tr("manager.status_off", "HomeNX is off"));
+        m_statusLabel->setText(tr("manager.status_off", "TheLauncherNX is off"));
         m_stateColor = kMuted;
     } else if (missing) {
         m_statusLabel->setText(tr("manager.not_installed", "TheLauncherNX isn't installed"));
         m_stateColor = kAmber;
     } else {
-        m_statusLabel->setText(tr("manager.status_unknown", "HomeNX state unavailable"));
+        m_statusLabel->setText(tr("manager.status_unknown", "TheLauncherNX state unavailable"));
         m_stateColor = kAmber;
     }
 
@@ -441,12 +441,12 @@ void ManagerActivity::refreshPresentation() {
         m_detailLabel->setText(m_errorMessage);
         m_noticeLabel->setText(tr("manager.no_change", "No unrelated data was modified."));
     } else if (m_restartRequired && m_lookChanged) {
-        m_detailLabel->setText(tr("manager.next_boot_look", "CardsNX's new look shows after the restart."));
+        m_detailLabel->setText(tr("manager.next_boot_look", "TheLauncherNX's new look shows after the restart."));
         m_noticeLabel->setText(tr("manager.restart_required", "Restart required"));
     } else if (m_restartRequired) {
         m_detailLabel->setText(configuredEnabled
-            ? tr("manager.next_boot_enabled", "HomeNX will be enabled after the next restart.")
-            : tr("manager.next_boot_disabled", "HomeNX will be disabled after the next restart."));
+            ? tr("manager.next_boot_enabled", "TheLauncherNX will be enabled after the next restart.")
+            : tr("manager.next_boot_disabled", "TheLauncherNX will be disabled after the next restart."));
         m_noticeLabel->setText(tr("manager.restart_required", "Restart required"));
     } else if (m_snapshot.state == InstallationState::Conflict) {
         m_detailLabel->setText(tr("manager.conflict",
@@ -457,15 +457,15 @@ void ManagerActivity::refreshPresentation() {
         m_noticeLabel->setText("");
     } else {
         m_detailLabel->setText(runtimeEnabled
-            ? tr("manager.enabled_detail", "The HomeNX HOME menu is configured for this boot.")
-            : tr("manager.disabled_detail", "The original Nintendo HOME menu is configured for this boot."));
+            ? tr("manager.enabled_detail", "TheLauncherNX is configured for this boot.")
+            : tr("manager.disabled_detail", "The previous HOME menu is configured for this boot."));
         m_noticeLabel->setText("");
     }
 
     if (!m_restartRequired && !m_loading && !updaterBusy) {
         if (m_updateState == UpdateUiState::Available) {
             m_noticeLabel->setText(
-                tr("manager.update_available", "A new HomeNX version is available: ")
+                tr("manager.update_available", "A new TheLauncherNX version is available: ")
                 + m_latestRelease.shown());
         } else if (m_updateState == UpdateUiState::Error && !m_updateError.empty()) {
             m_noticeLabel->setText(tr("manager.update_check_failed",
@@ -474,8 +474,8 @@ void ManagerActivity::refreshPresentation() {
     }
 
     const std::string toggleText = configuredEnabled
-        ? tr("manager.disable", "Disable HomeNX")
-        : tr("manager.enable", "Enable HomeNX");
+        ? tr("manager.disable", "Disable TheLauncherNX")
+        : tr("manager.enable", "Enable TheLauncherNX");
     m_toggleButton.label->setText(toggleText);
     m_toggleButton.button->setAccessibilityLabel(toggleText);
 
@@ -485,7 +485,7 @@ void ManagerActivity::refreshPresentation() {
             updateText = tr("manager.update_checking_button", "Checking for updates...");
             break;
         case UpdateUiState::Available:
-            updateText = missing ? tr("manager.install_cards", "Install CardsNX")
+            updateText = missing ? tr("manager.install_cards", "Install TheLauncherNX")
                                  : tr("manager.update_to", "Update to ") + m_latestRelease.shown();
             break;
         case UpdateUiState::UpToDate:
@@ -503,7 +503,7 @@ void ManagerActivity::refreshPresentation() {
             updateText = tr("manager.update_retry", "Retry update check");
             break;
         default:
-            updateText = missing ? tr("manager.install_cards", "Install CardsNX") : tr("manager.check_updates", "Check for updates");
+            updateText = missing ? tr("manager.install_cards", "Install TheLauncherNX") : tr("manager.check_updates", "Check for updates");
             break;
     }
     m_updateButton.label->setText(updateText);
@@ -565,12 +565,12 @@ void ManagerActivity::requestUpdate() {
         return;
     }
     const std::string message =
-        tr("manager.update_confirm_message", "Download and install HomeNX ")
+        tr("manager.update_confirm_message", "Download and install TheLauncherNX ")
         + m_latestRelease.shown()
         + tr("manager.update_confirm_suffix",
              " from GitHub? Your configuration and themes will be preserved.");
     m_dialog->show(
-        tr("manager.update_confirm_title", "Install HomeNX update?"),
+        tr("manager.update_confirm_title", "Install TheLauncherNX update?"),
         message,
         {
             {tr("manager.cancel", "Cancel"), {}, true},
@@ -594,7 +594,7 @@ void ManagerActivity::startUpdateInstall() {
     m_updateState = UpdateUiState::Installing;
     beginUpdateInputBlock();
     m_updateProgressDialog->show(
-        tr("manager.update_progress_title", "Installing HomeNX update"));
+        tr("manager.update_progress_title", "Installing TheLauncherNX update"));
     m_updateProgressDialog->setProgress(
         0.f, 0.f, tr("manager.update_preparing", "Preparing update..."));
     m_updateInstallFuture = std::async(std::launch::async,

@@ -397,13 +397,15 @@ std::string safeRelativePath(std::string raw) {
         if (part == ".." || part == ".") return {};
     }
     const bool daemon = raw.rfind("atmosphere/contents/0100000000001000/", 0) == 0;
+    const bool music = raw.rfind("atmosphere/contents/4200000000544C4E/", 0) == 0
+        || raw == "switch/.overlays/homenx-music.ovl";
     const bool media = raw == "switch/homenx-video/homenx-video.nro";
     const bool menu = raw.rfind("switch/TheLauncherNX/", 0) == 0;
     const bool manager = raw.rfind("switch/TheLauncherNX-Manager/", 0) == 0
         || raw.rfind("switch/HomeNX-Toggle/", 0) == 0
         || raw.rfind("switch/TheLauncherNX-Installer/", 0) == 0
         || raw.rfind("switch/HomeNX-Loader/", 0) == 0;
-    return daemon || media || menu || manager ? raw : std::string();
+    return daemon || music || media || menu || manager ? raw : std::string();
 }
 
 std::vector<std::string> extractArchive(std::atomic<float>& progress,
@@ -585,12 +587,17 @@ void installFiles(const std::vector<std::string>& files,
     std::vector<Replacement> replacements;
     replacements.reserve(files.size());
     const std::string daemonRelative = "atmosphere/contents/0100000000001000/exefs.nsp";
+    std::error_code otherEc;
+    const bool otherLauncherPresent = std::filesystem::is_regular_file(
+        "sdmc:/atmosphere/contents/0100000000001000/exefs.nsp.other-launcher", otherEc) && !otherEc;
     for (const std::string& relative : files) {
         Replacement item;
         item.source = std::filesystem::path(kStagingRoot) / relative;
         std::string destinationRelative = relative;
-        if (preserveDisabledOverride && relative == daemonRelative)
+        if (preserveDisabledOverride && relative == daemonRelative) {
+            if (otherLauncherPresent) continue; // keep the other launcher active; bin/daemon/exefs.nsp still updates
             destinationRelative += ".disabled";
+        }
         item.destination = std::filesystem::path("sdmc:/") / destinationRelative;
         // Unchanged files (fonts, sounds, most assets) are left alone: some are
         // open while the menu runs, and rewriting them gains nothing.

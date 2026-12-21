@@ -2,7 +2,7 @@ name: Build TheLauncherNX
 
 on:
   push:
-    branches: [master]
+    branches: [master, dev-build]
   workflow_dispatch:
 
 env:

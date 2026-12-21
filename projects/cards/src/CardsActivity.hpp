@@ -245,6 +245,7 @@ private:
     void sortGames(int sort, bool keepChoice = true);
     void recordLaunched(std::uint64_t id);
     void promptNextNewItem();
+    bool lockActiveNow() const;
     std::vector<Game> m_pendingNewItems;
     bool m_rebuildSheet = false;
     void selectById(std::uint64_t id); // its page and card, straight away

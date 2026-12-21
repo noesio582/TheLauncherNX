@@ -1114,8 +1114,12 @@ static void startSleepSequence(const char* source) {
     switchu::FileLog::log("[power] sleep requested source=%s", source);
     noteSleep('S');
     pushNotification(smi::MenuMessage::SleepSequence);
-    if (lock_screen::enabled())
-        appletInvalidateTransitionLayer();
+    {
+        ApmOperationMode opMode = ApmOperationMode_Handheld;
+        if (R_SUCCEEDED(apmInitialize())) { apmGetOperationMode(&opMode); apmExit(); }
+        if (lock_screen::enabled(opMode == ApmOperationMode_Console))
+            appletInvalidateTransitionLayer();
+    }
 
     const Result rc = diag::end("POWER", "Sleep request END", appletStartSleepSequence(true));
     switchu::FileLog::log("[power] StartSleepSequence rc=0x%X", rc);
@@ -1359,7 +1363,9 @@ static void finishSleepSequence() {
     }
     switchu::FileLog::log("[power] wake");
     g_batteryRefreshPending.store(true);
-    const bool lockEnabled = lock_screen::enabled();
+    ApmOperationMode wakeOpMode = ApmOperationMode_Handheld;
+    if (R_SUCCEEDED(apmInitialize())) { apmGetOperationMode(&wakeOpMode); apmExit(); }
+    const bool lockEnabled = lock_screen::enabled(wakeOpMode == ApmOperationMode_Console);
     if (g_foregroundAppletActive && !lockEnabled) {
         if (g_homebrewAppletRunning) startHomebrewPlayClock();
         return;
@@ -2590,8 +2596,10 @@ static bool handleAction(daemon::SystemAction& action) {
 
         case daemon::SystemActionType::RestartMenuForDisplay: {
             // A resolution restart must preserve the lock requirement.
-            const auto mode = lock_screen::enabled() ? smi::MenuStartMode::WakeUp
-                                                     : smi::MenuStartMode::AppletReturn;
+            ApmOperationMode opMode = ApmOperationMode_Handheld;
+            if (R_SUCCEEDED(apmInitialize())) { apmGetOperationMode(&opMode); apmExit(); }
+            const auto mode = lock_screen::enabled(opMode == ApmOperationMode_Console) ? smi::MenuStartMode::WakeUp
+                                                                                        : smi::MenuStartMode::AppletReturn;
             daemon::menu_la::launch(mode, buildSystemStatus());
             return true;
         }
