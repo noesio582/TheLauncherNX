@@ -355,4 +355,20 @@ struct NetTest {
 };
 void testConnection(NetTest& t);
 
+// Wii U WaraWara Plaza: real console Miis (via mii:e) + random Miis, with disk-cached Mii Studio face PNGs.
+struct PlazaMiiData {
+    std::string name;
+    std::string cacheKey;
+    std::string faceUrl;
+    std::uint8_t favColor = 0;   // 0..11 Nintendo Mii favorite shirt color
+    std::uint8_t skinColor = 0;  // 0..9 Mii skin tone
+    std::uint8_t hairColor = 0;  // 0..99 Mii hair color index
+    std::uint8_t gender = 0;     // 0 male, 1 female
+    std::uint8_t height = 64;    // 0..127
+    std::uint8_t build = 64;     // 0..127
+    bool fromConsole = false;    // true = saved on this console, false = randomly generated
+};
+std::vector<PlazaMiiData> loadPlazaMiis(int targetCount = 24);
+std::vector<std::uint8_t> fetchPlazaMiiFace(const std::string& cacheKey, const std::string& url, bool allowNetwork);
+
 } // namespace cards

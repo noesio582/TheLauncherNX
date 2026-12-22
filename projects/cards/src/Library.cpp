@@ -3308,4 +3308,158 @@ std::string trf(const std::string& english, std::initializer_list<std::string> p
     return out;
 }
 
+namespace {
+
+std::string miiNameUtf8(const u16* s, size_t n) {
+    std::string out;
+    for (size_t i = 0; i < n && s[i]; ++i) {
+        u32 c = s[i];
+        if (c >= 0xD800 && c < 0xDC00 && i + 1 < n && s[i + 1] >= 0xDC00 && s[i + 1] < 0xE000)
+            c = 0x10000 + ((c - 0xD800) << 10) + (s[++i] - 0xDC00);
+        if (c < 0x80) out += static_cast<char>(c);
+        else if (c < 0x800) {
+            out += static_cast<char>(0xC0 | (c >> 6));
+            out += static_cast<char>(0x80 | (c & 0x3F));
+        } else if (c < 0x10000) {
+            out += static_cast<char>(0xE0 | (c >> 12));
+            out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (c & 0x3F));
+        } else {
+            out += static_cast<char>(0xF0 | (c >> 18));
+            out += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
+            out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (c & 0x3F));
+        }
+    }
+    return out;
+}
+
+PlazaMiiData makePlazaMiiFromCharInfo(const MiiCharInfo& c, bool fromConsole, const char* fallbackName) {
+    PlazaMiiData m;
+    m.name = miiNameUtf8(c.mii_name, 10);
+    if (m.name.empty() && fallbackName) m.name = fallbackName;
+    m.favColor = static_cast<std::uint8_t>(c.mii_color % 12);
+    m.skinColor = c.mii_face_color;
+    m.hairColor = c.mii_hair_color;
+    m.gender = c.mii_sex;
+    m.height = c.mii_height;
+    m.build = c.mii_width;
+    m.fromConsole = fromConsole;
+
+    const u8 v[] = {
+        c.mii_facial_hair_color, c.mii_beard_style, c.mii_width, c.mii_eye_thickness,
+        c.mii_eye_color, c.mii_eye_angle, c.mii_eye_size, c.mii_eye_style,
+        c.mii_eye_pos_x, c.mii_eye_pos_y, c.mii_eyebrow_thickness, c.mii_eyebrow_color,
+        c.mii_eyebrow_angle, c.mii_eyebrow_size, c.mii_eyebrow_style, c.mii_eyebrow_pos_x,
+        c.mii_eyebrow_pos_y, c.mii_face_color, c.mii_makeup_style, c.mii_face_shape,
+        c.mii_wrinkles_style, c.mii_color, c.mii_sex, c.mii_glasses_color,
+        c.mii_glasses_size, c.mii_glasses_style, c.mii_glasses_pos, c.mii_hair_color,
+        c.mii_has_hair_flipped, c.mii_hair_style, c.mii_height, c.mii_mole_size,
+        c.mii_has_mole, c.mii_mole_pos_x, c.mii_mole_pos_y, c.mii_mouth_thickness,
+        c.mii_mouth_color, c.mii_mouth_size, c.mii_mouth_style, c.mii_mouth_pos,
+        c.mii_mustache_size, c.mii_mustache_style, c.mii_mustache_pos, c.mii_nose_size,
+        c.mii_nose_style, c.mii_nose_pos,
+    };
+    std::string data = "00";
+    std::uint64_t hash = 1469598103934665603ULL;
+    int n = 256;
+    char hex[3];
+    for (u8 b : v) {
+        hash ^= b;
+        hash *= 1099511628211ULL;
+        const int e = (7 + (b ^ n)) % 256;
+        n = e;
+        std::snprintf(hex, sizeof(hex), "%02x", e);
+        data += hex;
+    }
+    char keyBuf[17];
+    std::snprintf(keyBuf, sizeof(keyBuf), "%016llx", static_cast<unsigned long long>(hash));
+    m.cacheKey = keyBuf;
+    m.faceUrl = "https://studio.mii.nintendo.com/miis/image.png?data=" + data
+              + "&type=face&expression=normal&width=128&bgColor=FFFFFF00";
+    return m;
+}
+
+} // namespace
+
+std::vector<PlazaMiiData> loadPlazaMiis(int targetCount) {
+    static const char* const kRandomNames[] = {
+        "Sora", "Luna", "Alex", "Yuki", "Leo", "Mina", "Toby", "Nora",
+        "Kai", "Hana", "Max", "Zoe", "Riku", "Mia", "Sam", "Aoi",
+        "Ren", "Eva", "Noa", "Nico", "Kira", "Milo", "Yuna", "Theo"
+    };
+    std::vector<PlazaMiiData> out;
+    out.reserve(static_cast<size_t>(std::max(1, targetCount)));
+
+    bool miiReady = false;
+    MiiDatabase db{};
+    if (R_SUCCEEDED(miiInitialize(MiiServiceType_System))) {
+        if (R_SUCCEEDED(miiOpenDatabase(&db, MiiSpecialKeyCode_Normal))) {
+            miiReady = true;
+            s32 count = 0;
+            if (R_SUCCEEDED(miiDatabaseGetCount(&db, &count, MiiSourceFlag_Database)) && count > 0) {
+                const s32 take = std::min<s32>(count, 32);
+                std::vector<MiiCharInfo> infos(static_cast<size_t>(take));
+                s32 total = 0;
+                if (R_SUCCEEDED(miiDatabaseGet1(&db, MiiSourceFlag_Database, infos.data(), take, &total))) {
+                    for (s32 i = 0; i < total && i < take; ++i)
+                        out.push_back(makePlazaMiiFromCharInfo(infos[(size_t)i], true, "Mii"));
+                }
+            }
+            // Also generate random Miis from the console's mii:e service so the plaza is lively
+            // with both user console Miis AND fresh random Miis.
+            const int wantRandom = std::max(6, targetCount - static_cast<int>(out.size()));
+            for (int r = 0; r < wantRandom && static_cast<int>(out.size()) < std::max(targetCount, 28); ++r) {
+                MiiCharInfo rnd{};
+                const MiiGender g = (r % 2 == 0) ? MiiGender_Male : MiiGender_Female;
+                if (R_SUCCEEDED(miiDatabaseBuildRandom(&db, MiiAge_All, g, MiiFaceColor_All, &rnd))) {
+                    out.push_back(makePlazaMiiFromCharInfo(rnd, false, kRandomNames[r % 24]));
+                }
+            }
+            miiDatabaseClose(&db);
+        }
+        miiExit();
+    }
+
+    // Safe procedural fallback if mii:e is unavailable or returned fewer Miis than targetCount.
+    int seed = 1337;
+    while (static_cast<int>(out.size()) < targetCount) {
+        const int idx = static_cast<int>(out.size());
+        seed = seed * 1103515245 + 12345;
+        PlazaMiiData m;
+        m.name = kRandomNames[idx % 24];
+        m.favColor = static_cast<std::uint8_t>((idx * 5 + ((seed >> 16) & 7)) % 12);
+        m.skinColor = static_cast<std::uint8_t>((idx + ((seed >> 20) & 3)) % 6);
+        m.hairColor = static_cast<std::uint8_t>((idx * 3 + ((seed >> 12) & 7)) % 8);
+        m.gender = static_cast<std::uint8_t>(idx % 2);
+        m.height = static_cast<std::uint8_t>(48 + ((seed >> 8) & 31));
+        m.build = static_cast<std::uint8_t>(52 + ((seed >> 14) & 23));
+        m.fromConsole = false;
+        out.push_back(std::move(m));
+    }
+    (void)miiReady;
+    return out;
+}
+
+std::vector<std::uint8_t> fetchPlazaMiiFace(const std::string& cacheKey, const std::string& url, bool allowNetwork) {
+    if (cacheKey.empty()) return {};
+    const std::string dir = "sdmc:/config/TheLauncherNX/mii_cache";
+    const std::string path = dir + "/" + cacheKey + ".png";
+    std::vector<std::uint8_t> cached = readFile(path);
+    if (cached.size() > 8 && cached[0] == 0x89 && cached[1] == 'P' && cached[2] == 'N' && cached[3] == 'G')
+        return cached;
+    if (!allowNetwork || url.empty() || g_safeStart) return {};
+    std::string body;
+    const long status = get(url, body);
+    if (status == 200 && body.size() > 8
+        && static_cast<unsigned char>(body[0]) == 0x89 && body[1] == 'P' && body[2] == 'N' && body[3] == 'G') {
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        std::ofstream out(path, std::ios::binary);
+        if (out) out.write(body.data(), static_cast<std::streamsize>(body.size()));
+        return std::vector<std::uint8_t>(body.begin(), body.end());
+    }
+    return {};
+}
+
 } // namespace cards

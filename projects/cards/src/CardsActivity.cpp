@@ -1238,6 +1238,8 @@ void CardsActivity::onDestroy() {
     if (m_netTest) m_netTest->stop = true;
     if (m_netTestJob.valid()) m_netTestJob.wait();
     if (m_findJob.valid()) m_findJob.wait();
+    m_wiiuMiiStop = true;
+    if (m_wiiuMiiJob.valid()) m_wiiuMiiJob.wait();
     stopAudioScan();
 #ifdef SWITCHU_MENU
     if (!m_startedOk) {
@@ -1301,7 +1303,7 @@ bool CardsActivity::wantsFullRate() const {
     if (m_swkbdOpen) return true;
 #endif
     if (m_introOpen && m_introIn < 1.f) return true;
-    if (blades() || metro()) return true; // (Blades curves and Metro camera/focus ease smoothly)
+    if (blades() || metro() || wiiu()) return true; // (Blades curves, Metro camera, and Wii U WaraWara Plaza animate smoothly)
     if (m_dotsOpen && steam()) return true; // (the list glides)
     if (m_sidebarOpen && m_sidebarIn < 1.f) return true;
     if (m_statusBarOpen && m_statusBarIn < 1.f) return true;
@@ -1780,7 +1782,7 @@ bool CardsActivity::reserveArtwork(std::uint64_t bytes) {
 }
 
 void CardsActivity::wantArt() {
-    if ((metro() || blades()) && !m_gamePageOpen && !m_gridOpen) return;
+    if ((metro() || blades() || wiiu()) && !m_gamePageOpen && !m_gridOpen) return;
     auto& page = games();
     std::vector<Job> jobs;
     auto add = [&](int i, int what) {
@@ -2202,6 +2204,9 @@ void CardsActivity::goToPage(int page, int dir) {
     if (m_moving) finishMove(true);
     if (page >= kPageCount) rebuildCustomPages(); // (play times and the like, as they are now)
     m_page = page;
+    m_wiiuGridPage = 0;
+    m_wiiuPlazaOffset = 0;
+    m_wiiuPlazaSel = 0;
     m_pageDir = dir > 0 ? 1 : -1;
     m_pageIn = m_settings.motion ? 0.f : 1.f;
     m_detailIn = m_pageIn;
@@ -4998,11 +5003,11 @@ const IntroKey kIntroKeys[] = {
     {"-", "Notifications"},
     {"HOME", "Back here from a game"},
 };
-const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "SmokeNX", "Blades", "Metro"};
+const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro", "Wii U"};
 const char* const kGameStyleNames[] = {"Off", "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "SmokeNX", "Blades", "Metro",
+const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro", "Wii U",
                                       "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-constexpr int kAllStyles = 11;
+constexpr int kAllStyles = 12;
 
 // One file out of a zip (a Themezer theme: its background, image.jpg).
 bool unzipOne(const std::string& zip, const char* name, const std::string& out) {
@@ -5025,7 +5030,7 @@ bool unzipOne(const std::string& zip, const char* name, const std::string& out) 
     if (!ok) std::remove(out.c_str());
     return ok;
 }
-constexpr int kStyles = 7;
+constexpr int kStyles = 8;
 } // namespace
 
 std::vector<CardsActivity::IntroStep> CardsActivity::introSteps() const {
@@ -5116,12 +5121,12 @@ void CardsActivity::updateIntro(float dt) {
         goToPage(kGames, 0);
         return;
     }
-    if (step.kind == kIntroStyle) { // 2 rows: 0..5 top, 6..10 bottom
+    if (step.kind == kIntroStyle) { // 2 balanced rows: 0..5 top, 6..11 bottom
         const int cur = unifiedStyleIndex();
         int nextIdx = cur;
         if (left && cur > 0) nextIdx = cur - 1;
         else if (right && cur < kAllStyles - 1) nextIdx = cur + 1;
-        else if (down && cur < 6) nextIdx = std::min(kAllStyles - 1, 6 + std::min(cur, 4));
+        else if (down && cur < 6) nextIdx = std::min(kAllStyles - 1, cur + 6);
         else if (up && cur >= 6) nextIdx = cur - 6;
         if (nextIdx != cur) {
             applyUnifiedStyle(nextIdx);
@@ -5277,8 +5282,41 @@ void CardsActivity::drawStylePreview(nxui::Renderer& r, const nxui::Rect& tile, 
         r.drawRect(R(878.f, 449.f, 173.f, 130.f), mtG);
         // Peeking right Social hub (pale silver Gamer Card, 42% alpha)
         r.drawRect(R(1206.f, 181.f, 160.f, 398.f), nxui::Color(0.91f, 0.91f, 0.92f, 0.42f * a));
-    } else if (style >= 7 && style <= 10) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
-        const int gs = style - 6;
+    } else if (style == 7) { // Wii U Home Menu (GamePad 5x3 glossy grid + WaraWara Plaza)
+        r.drawGradientRect(tile, nxui::Color(0.96f, 0.98f, 1.f, a), nxui::Color(0.83f, 0.91f, 0.97f, a));
+        // Soft floating WaraWara bokeh shapes
+        r.drawCircle({tile.x + 180.f * k, tile.y + 160.f * k}, 70.f * k, nxui::Color(1.f, 1.f, 1.f, 0.45f * a), 16);
+        r.drawCircle({tile.x + 1090.f * k, tile.y + 240.f * k}, 90.f * k, nxui::Color(0.14f, 0.78f, 0.95f, 0.14f * a), 16);
+        // Top-left Mii circle + top-center page pill
+        r.drawCircle({tile.x + 62.f * k, tile.y + 38.f * k}, 24.f * k, kWhite.withAlpha(a), 16);
+        r.drawRoundedRectOutline(R(38.f, 14.f, 48.f, 48.f), nxui::Color(0.f, 0.60f, 0.78f, a), 24.f * k, 1.5f);
+        r.drawRoundedRect(R(420.f, 18.f, 440.f, 40.f), kWhite.withAlpha(0.92f * a), 20.f * k);
+        r.drawRoundedRect(R(434.f, 24.f, 118.f, 28.f), nxui::Color(0.f, 0.60f, 0.78f, a), 14.f * k);
+        // Authentic 5x3 glossy Wii U icon grid
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 5; ++col) {
+                const nxui::Rect cell = R(237.f + 166.f * static_cast<float>(col), 96.f + 146.f * static_cast<float>(row), 136.f, 132.f);
+                const int idx = row * 5 + col;
+                if (idx < 5) {
+                    r.drawRoundedRect(cell, kWhite.withAlpha(a), 24.f * k);
+                    cover(R(cell.x / k - tile.x / k + 4.f, cell.y / k - tile.y / k + 4.f, 128.f, 124.f), 20.f * k, idx);
+                } else {
+                    r.drawRoundedRect(cell, nxui::Color(1.f, 1.f, 1.f, 0.55f * a), 24.f * k);
+                    r.drawRoundedRectOutline(cell, nxui::Color(0.75f, 0.84f, 0.92f, 0.8f * a), 24.f * k, 1.f);
+                }
+                if (idx == 0)
+                    r.drawRoundedRectOutline(R(232.f, 91.f, 146.f, 142.f), nxui::Color(0.08f, 0.74f, 0.96f, a), 28.f * k, 2.5f);
+            }
+        }
+        // Bottom pearl dock + glossy colored applet circles + iconic aqua Swap Screens pill
+        r.drawRoundedRect(R(0.f, 594.f, 1280.f, 126.f), nxui::Color(0.96f, 0.98f, 1.f, 0.94f * a), 0.f);
+        const nxui::Color dockCols[] = {{0.33f, 0.76f, 0.16f, a}, {0.96f, 0.51f, 0.13f, a}, {0.91f, 0.31f, 0.53f, a},
+                                        {1.f, 0.53f, 0.f, a}, {0.07f, 0.70f, 0.66f, a}, {0.43f, 0.50f, 0.58f, a}};
+        for (int i = 0; i < 6; ++i)
+            r.drawCircle({tile.x + (110.f + 94.f * static_cast<float>(i)) * k, tile.y + 636.f * k}, 28.f * k, dockCols[i], 16);
+        r.drawRoundedRect(R(1038.f, 606.f, 206.f, 58.f), nxui::Color(0.f, 0.60f, 0.78f, a), 29.f * k);
+    } else if (style >= 8 && style <= 11) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
+        const int gs = style - 7;
         if (gs == 1) { // Mario Kart
             r.drawGradientRect(tile, nxui::Color(0.10f, 0.25f, 0.58f, a), nxui::Color(0.85f, 0.14f, 0.18f, a));
             for (int i = 0; i < 4; ++i) cover(R(144.f + 260.f * static_cast<float>(i), 110.f, 220.f, 310.f), 24.f * k, i);
@@ -5453,7 +5491,7 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
             }
             break;
         }
-        case kIntroStyle: { // all 11 unified styles in 2 rows (6 top, 5 bottom)
+        case kIntroStyle: { // all 12 unified styles in 2 balanced rows (6 top, 6 bottom)
             centred(m_fHead, "Pick a style", 96.f + rise, ink.withAlpha(ea));
             centred(m_fBody, "It changes as you choose. Settings > Customisation > Style changes it later.", 138.f + rise, quiet.withAlpha(ea));
             const int cur = unifiedStyleIndex();
@@ -5461,7 +5499,7 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
             for (int i = 0; i < kAllStyles; ++i) {
                 const bool on = cur == i;
                 const bool row2 = i >= 6;
-                const int cols = row2 ? 5 : 6, col = row2 ? i - 6 : i;
+                const int cols = 6, col = row2 ? i - 6 : i;
                 const float x0 = (1280.f - tw * cols - gap * (cols - 1)) * 0.5f;
                 const float y0 = row2 ? 392.f : 206.f;
                 const float de = easeOut(m_introStepIn * 1.6f - 0.05f * static_cast<float>(i));
@@ -5591,6 +5629,10 @@ void CardsActivity::handleHome() {
     if (m_leaving) return;
     if (closeEverything()) {
         m_audio.play("hide_modal");
+        return;
+    }
+    if (steam()) { // Big Picture: HOME opens the side menu (press again to close via closeEverything)
+        openDots();
         return;
     }
 #ifdef SWITCHU_MENU
@@ -8806,15 +8848,15 @@ bool CardsActivity::musicActuallyPlaying() const {
 }
 
 int CardsActivity::unifiedStyleIndex() const {
-    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 6 + m_settings.gameStyle;
-    return std::clamp(m_settings.style, 0, 6);
+    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 7 + m_settings.gameStyle;
+    return std::clamp(m_settings.style, 0, 7);
 }
 
 void CardsActivity::applyUnifiedStyle(int idx) {
     idx = std::clamp(idx, 0, kAllStyles - 1);
-    if (idx >= 7) {
+    if (idx >= 8) {
         m_settings.style = 0;
-        m_settings.gameStyle = idx - 6;
+        m_settings.gameStyle = idx - 7;
     } else {
         m_settings.style = idx;
         m_settings.gameStyle = 0;
@@ -8854,7 +8896,7 @@ void CardsActivity::updateStylePicker(float dt) {
     int next = m_stylePickerSel;
     if (left && m_stylePickerSel > 0) next = m_stylePickerSel - 1;
     else if (right && m_stylePickerSel < kAllStyles - 1) next = m_stylePickerSel + 1;
-    else if (down && m_stylePickerSel < 6) next = std::min(kAllStyles - 1, 6 + std::min(m_stylePickerSel, 4));
+    else if (down && m_stylePickerSel < 6) next = std::min(kAllStyles - 1, m_stylePickerSel + 6);
     else if (up && m_stylePickerSel >= 6) next = m_stylePickerSel - 6;
     if (next != m_stylePickerSel) {
         m_stylePickerSel = next;
@@ -8893,7 +8935,7 @@ void CardsActivity::drawStylePicker(nxui::Renderer& r) {
     for (int i = 0; i < kAllStyles; ++i) {
         const bool on = m_stylePickerSel == i;
         const bool row2 = i >= 6;
-        const int cols = row2 ? 5 : 6, col = row2 ? i - 6 : i;
+        const int cols = 6, col = row2 ? i - 6 : i;
         const float x0 = (1280.f - tw * cols - gap * (cols - 1)) * 0.5f;
         const float y0 = row2 ? 392.f : 206.f;
         nxui::Rect tile{x0 + (tw + gap) * static_cast<float>(col), y0, tw, th};
@@ -12927,6 +12969,7 @@ bool CardsActivity::handleTouch() {
     }
     if (blades()) return handleTouchBlades(x, y, in.touchUp(), in.touchDown(), in.isTouching());
     if (metro()) return handleTouchMetro(x, y, in.touchUp());
+    if (wiiu()) return handleTouchWiiU(x, y, in.touchUp());
 
     if (in.touchDown()) {
         m_touchOnCards = m3() ? !m_railWant && y > 140.f && y < 526.f && x > 112.f : steam() ? y > 350.f && y < 664.f : y > 100.f && y < 490.f;
@@ -14227,13 +14270,45 @@ void CardsActivity::onUpdate(float dt) {
     } else if (metro()) {
         m_metroSpotTimer += dt;
         navigateMetro(move, leftDown || rightDown, repUp, repDown, aDown, bDown);
+    } else if (wiiu()) {
+        startWiiuMiis();
+        pollWiiuMiis();
+        const float targetT = m_wiiuView ? 1.f : 0.f;
+        m_wiiuViewT += (targetT - m_wiiuViewT) * std::min(1.f, dt * 8.f);
+        if (std::abs(m_wiiuViewT - targetT) < 0.002f) m_wiiuViewT = targetT;
+        m_wiiuGridSlide *= std::exp(-dt * 12.f);
+        if (std::abs(m_wiiuGridSlide) < 0.5f) m_wiiuGridSlide = 0.f;
+        m_wiiuBubbleTimer += dt;
+        if (m_wiiuBubbleTimer > 4.8f) {
+            m_wiiuBubbleTimer = 0.f;
+            if (!m_wiiuMiis.empty()) m_wiiuBubbleMii = (m_wiiuBubbleMii + 1) % static_cast<int>(m_wiiuMiis.size());
+        }
+        if (m_wiiuJumpT > 0.f) m_wiiuJumpT = std::max(0.f, m_wiiuJumpT - dt * 1.8f);
+        navigateWiiU(move, leftDown || rightDown, repUp, repDown, aDown, bDown);
     } else if (m3()) {
         const bool onRailNow = (m_zone == Zone::Top && m_onRail);
         navigateM3(move, leftDown || rightDown, onRailNow ? repUp : upDown, onRailNow ? repDown : downDown, aDown, bDown);
     } else {
+        auto steamShelfItems = [this]() {
+            std::vector<int> items;
+            if (steam() && m_page == kGames) {
+                if (!topHidden(kTopSort)) items.push_back(0); // Sort
+                if (!(m_settings.hide & kHideGrid)) items.push_back(1); // All games
+            }
+            return items;
+        };
+        const std::vector<int> shelf = steamShelfItems();
+        if (m_zone == Zone::Sort && shelf.empty()) m_zone = Zone::Cards;
+        if (m_zone == Zone::Sort && !shelf.empty())
+            m_sortChipSel = std::clamp(m_sortChipSel, 0, static_cast<int>(shelf.size()) - 1);
+
         if (move) {
             if (m_zone == Zone::Cards) {
                 select(sel() + move);
+            } else if (m_zone == Zone::Sort && !shelf.empty()) {
+                const int next = std::clamp(m_sortChipSel + move, 0, static_cast<int>(shelf.size()) - 1);
+                if (next != m_sortChipSel) m_audio.play("navigation");
+                m_sortChipSel = next;
             } else if (m_zone == Zone::Top && steam()) { // SteamOS: left to right as drawn (menu, music, more, the bell, you)
                 std::vector<int> order{kTopMenu};
                 if (!topHidden(kTopMusic)) order.push_back(kTopMusic);
@@ -14261,17 +14336,38 @@ void CardsActivity::onUpdate(float dt) {
             }
         }
         if (upDown && m_zone != Zone::Top) {
-            m_zone = m_zone == Zone::Bottom ? Zone::Cards : Zone::Top;
+            if (m_zone == Zone::Bottom) m_zone = Zone::Cards;
+            else if (m_zone == Zone::Cards && !shelf.empty()) {
+                m_zone = Zone::Sort;
+                m_sortChipSel = std::clamp(m_sortChipSel, 0, static_cast<int>(shelf.size()) - 1);
+            } else {
+                m_zone = Zone::Top;
+            }
             m_audio.play("navigation");
         }
         if (downDown && m_zone != Zone::Bottom && !(steam() && m_zone == Zone::Cards)) { // (SteamOS: no panel under the row)
-            m_zone = m_zone == Zone::Top ? Zone::Cards : Zone::Bottom;
+            if (m_zone == Zone::Top) {
+                if (!shelf.empty()) {
+                    m_zone = Zone::Sort;
+                    m_sortChipSel = std::clamp(m_sortChipSel, 0, static_cast<int>(shelf.size()) - 1);
+                } else {
+                    m_zone = Zone::Cards;
+                }
+            } else if (m_zone == Zone::Sort) {
+                m_zone = Zone::Cards;
+            } else {
+                m_zone = Zone::Bottom;
+            }
             m_audio.play("navigation");
         }
         if (aDown) {
             if (m_zone == Zone::Cards) {
                 press(1, sel());
                 play();
+            } else if (m_zone == Zone::Sort && !shelf.empty()) {
+                const int act = shelf[(size_t)std::clamp(m_sortChipSel, 0, static_cast<int>(shelf.size()) - 1)];
+                if (act == 0) activateTop(kTopSort);
+                else openGrid();
             } else if (m_zone == Zone::Top) {
                 activateTop(m_topSel);
             } else {
@@ -14302,13 +14398,27 @@ void CardsActivity::onUpdate(float dt) {
                     }
                 }
             }
+        } else if (wiiu()) {
+            allowOpts = (m_wiiuZone == 0 && !games().empty());
         }
         if (allowOpts) openOptions();
     }
-    if (in.isDown(B::X)) askClose();
+    if (in.isDown(B::X)) {
+        if (wiiu()) {
+            bool anyRun = false;
+            for (const auto& pg : m_pages)
+                for (const Game& g : pg)
+                    if (isRunning(g.id)) { anyRun = true; break; }
+            if (anyRun) askClose();
+            else toggleWiiuView();
+        } else {
+            askClose();
+        }
+    }
     if (in.isDown(B::Minus)) {
         // When a Wii Remote is active, temporarily use - to close the running game and L/R to switch pages.
         if (wiiRemote) askClose();
+        else if (wiiu()) toggleWiiuView();
         else (steam() || blades() || metro()) ? openDots() : openNotifications();
     }
     const bool searchBlockedByWii = wiiRemote && (m_settings.mapSearch == Settings::kMapL || m_settings.mapSearch == Settings::kMapR);
@@ -14350,7 +14460,7 @@ void CardsActivity::draw(nxui::Renderer& r) {
     m_drawMarkMs = 0.f;
     m_drawMarkName = "";
     applyLayout(m3(), halo(), m_settings.gameStyle, steam());
-    if (!blades() && !metro()) m_visibleArtIds.clear();
+    if (!blades() && !metro() && !wiiu()) m_visibleArtIds.clear();
     if (m3() || steam() || m_introOpen) updateM3(); // (the intro shows the styles in the game's colours; SteamOS's glow)
     drawStep("draw: the background");
     drawBackground(r);
@@ -14390,7 +14500,7 @@ void CardsActivity::draw(nxui::Renderer& r) {
     const int leaveStyle = launchStyle();
     const float ui = m_leaving && leaveStyle != kNoAnimation && leaveStyle != kFade ? 1.f - easeOut(m_leaveT / 0.3f) : 1.f;
     drawTopBar(r, easeOut(m_intro * 2.2f) * ui);
-    if (!blades() && !metro() && !steam()) drawGameCard(r, easeOut(m_intro * 2.2f) * ui);
+    if (!blades() && !metro() && !steam() && !wiiu()) drawGameCard(r, easeOut(m_intro * 2.2f) * ui);
     drawStep("draw: the panel");
     drawPanel(r, easeOut((m_intro - 0.25f) * 2.f) * ui);
     if (m3()) drawRailM3(r, easeOut(m_intro * 2.2f) * ui);
@@ -14889,6 +14999,7 @@ void CardsActivity::drawGameStyleBack(nxui::Renderer& r) {
 void CardsActivity::drawBackground(nxui::Renderer& r) {
     if (blades()) { drawBlades(r, easeOut(m_intro * 2.2f)); return; }
     if (metro()) { drawMetro(r, easeOut(m_intro * 2.2f)); return; }
+    if (wiiu()) { drawWiiU(r, easeOut(m_intro * 2.2f)); return; }
     if (m_settings.gameStyle) {
         drawGameStyleBack(r);
         const int gs = m_settings.gameStyle;
@@ -14992,7 +15103,7 @@ float CardsActivity::topX(int which) const {
 }
 
 void CardsActivity::drawTopBar(nxui::Renderer& r, float a) {
-    if (blades() || metro()) return;
+    if (blades() || metro() || wiiu()) return;
     if (m3()) return drawTopBarM3(r, a);
     if (steam()) return drawTopBarSteam(r, a);
     if (a <= 0.001f) return;
@@ -15515,25 +15626,32 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
         textMid(r, m_fBadge, cnt, 38.f + titleW + 10.f, sy, nxui::Color(0.55f, 0.60f, 0.66f, a), 0.84f);
 
         float sx = 1242.f;
-        if (m_page == kGames && !(m_settings.hide & kHideGrid)) {
+        const bool onShelf = (m_zone == Zone::Sort && !m_moving && m_page == kGames);
+        const bool hasSort = (m_page == kGames && !topHidden(kTopSort));
+        const bool hasGrid = (m_page == kGames && !(m_settings.hide & kHideGrid));
+        const int gridIdx = hasSort ? 1 : 0;
+        const float shelfRing = 0.85f + 0.15f * std::sin(m_decoTime * 5.f);
+        if (hasGrid) {
+            const bool focused = onShelf && m_sortChipSel == gridIdx;
             const std::string gLbl = upper(tr("All games"));
             const float gw = 26.f + measured(m_fBadge, gLbl).x * 0.78f + 12.f;
             const nxui::Rect gPill{sx - gw, sy - 12.f, gw, 24.f};
-            r.drawRoundedRect(gPill, kSteamPill.withAlpha(0.92f * a), 4.f);
-            r.drawRoundedRectOutline(gPill, nxui::Color(1.f, 1.f, 1.f, 0.09f * a), 4.f, 1.f);
-            icon(r, "grid", gPill.x + 14.f, sy, 13.f, nxui::Color(0.76f, 0.80f, 0.86f, a));
-            textMid(r, m_fBadge, gLbl, gPill.x + 25.f, sy, nxui::Color(0.84f, 0.88f, 0.92f, a), 0.78f);
+            r.drawRoundedRect(gPill, (focused ? kWhite : kSteamPill).withAlpha((focused ? 1.f : 0.92f) * a), 4.f);
+            r.drawRoundedRectOutline(gPill, (focused ? kWhite.withAlpha(shelfRing * a) : nxui::Color(1.f, 1.f, 1.f, 0.09f * a)), 4.f, focused ? 2.f : 1.f);
+            icon(r, "grid", gPill.x + 14.f, sy, 13.f, (focused ? kSteamBack : nxui::Color(0.76f, 0.80f, 0.86f, 1.f)).withAlpha(a));
+            textMid(r, m_fBadge, gLbl, gPill.x + 25.f, sy, (focused ? kSteamBack : nxui::Color(0.84f, 0.88f, 0.92f, 1.f)).withAlpha(a), 0.78f);
             m_steamHits.push_back({gPill, [this]() { openGrid(); }});
             sx = gPill.x - 10.f;
         }
-        if (m_page == kGames && !topHidden(kTopSort)) {
+        if (hasSort) {
+            const bool focused = onShelf && m_sortChipSel == 0;
             const std::string sLbl = upper(tr(kSortNames[std::clamp(m_settings.sort, 0, 3)]));
             const float sw = 26.f + measured(m_fBadge, sLbl).x * 0.78f + 12.f;
             const nxui::Rect sPill{sx - sw, sy - 12.f, sw, 24.f};
-            r.drawRoundedRect(sPill, kSteamPill.withAlpha(0.92f * a), 4.f);
-            r.drawRoundedRectOutline(sPill, nxui::Color(1.f, 1.f, 1.f, 0.09f * a), 4.f, 1.f);
-            icon(r, "sort", sPill.x + 14.f, sy, 13.f, kSteamBlue.withAlpha(a));
-            textMid(r, m_fBadge, sLbl, sPill.x + 25.f, sy, nxui::Color(0.88f, 0.91f, 0.95f, a), 0.78f);
+            r.drawRoundedRect(sPill, (focused ? kWhite : kSteamPill).withAlpha((focused ? 1.f : 0.92f) * a), 4.f);
+            r.drawRoundedRectOutline(sPill, (focused ? kWhite.withAlpha(shelfRing * a) : nxui::Color(1.f, 1.f, 1.f, 0.09f * a)), 4.f, focused ? 2.f : 1.f);
+            icon(r, "sort", sPill.x + 14.f, sy, 13.f, (focused ? kSteamBack : kSteamBlue).withAlpha(a));
+            textMid(r, m_fBadge, sLbl, sPill.x + 25.f, sy, (focused ? kSteamBack : nxui::Color(0.88f, 0.91f, 0.95f, 1.f)).withAlpha(a), 0.78f);
             m_steamHits.push_back({sPill, [this]() { activateTop(kTopSort); }});
         }
     }
@@ -15549,6 +15667,11 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
 
     auto mapKey = [prof](const char* raw) -> std::string {
         const std::string s = raw ? raw : "";
+        if (s == "HOME") {
+            if (prof == ControllerGlyphProfile::PlayStation) return "PS";
+            if (prof == ControllerGlyphProfile::Xbox) return "XBOX";
+            return "HOME";
+        }
         if (prof == ControllerGlyphProfile::PlayStation) {
             if (s == "L") return "L1";
             if (s == "R") return "R1";
@@ -15582,7 +15705,6 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
     };
     auto keyWidth = [&](const char* raw) -> float {
         const std::string rk = raw ? raw : "";
-        if (rk == "STEAM") return 58.f;
         if (rk == "...") return 34.f;
         const bool psFace = (prof == ControllerGlyphProfile::PlayStation) && (rk == "A" || rk == "B" || rk == "X" || rk == "Y");
         if (psFace) return 22.f;
@@ -15593,12 +15715,6 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
     auto drawKey = [&](const char* raw, float left) -> float {
         const std::string rk = raw ? raw : "";
         const float kw = keyWidth(raw);
-        if (rk == "STEAM") {
-            r.drawRoundedRect({left, cy - 11.f, kw, 22.f}, paper, 4.f);
-            const std::string st = "STEAM";
-            textMid(r, m_fBadge, st, left + (kw - measured(m_fBadge, st).x * 0.74f) * 0.5f, cy, darkInk, 0.74f);
-            return kw;
-        }
         if (rk == "...") {
             r.drawRoundedRect({left, cy - 11.f, kw, 22.f}, paper, 4.f);
             for (int d = -1; d <= 1; ++d) r.drawCircle({left + kw * 0.5f + d * 6.5f, cy}, 2.2f, darkInk, 10);
@@ -15637,15 +15753,16 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
         return kw;
     };
 
-    // Left footer: STEAM Menu + Quick Access + optional Panel App chip
+    // Left footer: HOME Menu (per-controller glyph) + Quick Access + optional Panel App chip
     {
         float lx = 38.f;
         const std::string menuWord = upper(tr("Menu"));
-        const float kw = drawKey("STEAM", lx);
+        const float kw = drawKey("HOME", lx);
         const float ww = measured(m_fBadge, menuWord).x * 0.84f;
         textMid(r, m_fBadge, menuWord, lx + kw + 9.f, cy, nxui::Color(0.88f, 0.91f, 0.95f, a), 0.84f);
-        m_steamHits.push_back({{lx - 6.f, 672.f, kw + 9.f + ww + 12.f, 46.f}, [this]() { openDots(); }});
-        lx += kw + 9.f + ww + 24.f;
+        const float menuHitW = kw + 9.f + ww;
+        m_steamHits.push_back({{lx - 6.f, 672.f, menuHitW + 12.f, 46.f}, [this]() { openDots(); }});
+        lx += menuHitW + 24.f;
 
         const char* qaKey = (!wiiRemote && m_settings.mapQuick != Settings::kMapOff) ? mapBtnName(m_settings.mapQuick) : "...";
         const std::string qaWord = upper(tr("Quick Access"));
@@ -15687,6 +15804,13 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
     if (m_zone == Zone::Top) {
         right.push_back({"B", "Back", [this]() { m_zone = Zone::Cards; }});
         right.push_back({"A", "Select", [this]() { activateTop(m_topSel); }});
+    } else if (m_zone == Zone::Sort) {
+        right.push_back({"B", "Back", [this]() { m_zone = Zone::Cards; }});
+        right.push_back({"A", "Select", [this]() {
+                             const bool hasSort = (m_page == kGames && !topHidden(kTopSort));
+                             if (hasSort && m_sortChipSel == 0) activateTop(kTopSort);
+                             else openGrid();
+                         }});
     } else {
         if (m_searchActive) right.push_back({"B", "Back", [this]() { clearSearchFilter(); }});
         if (curRunning) right.push_back({wiiRemote ? "-" : "X", "Close", [this]() { askClose(); }});
@@ -15845,7 +15969,7 @@ bool CardsActivity::cardRect(int index, nxui::Rect& card, float& chosen) {
 }
 
 void CardsActivity::drawCards(nxui::Renderer& r) {
-    if (blades() || metro()) return;
+    if (blades() || metro() || wiiu()) return;
     auto& page = games();
     if (page.empty()) {
         textMid(r, m_fLabel, m_page == kHomebrew ? "No homebrew in sdmc:/switch"
@@ -15970,7 +16094,7 @@ void CardsActivity::drawCards(nxui::Renderer& r) {
 // Nextendo: players online in each game now (a glass pill, its dot breathing);
 // what's open now; and the light that crosses the card just chosen.
 void CardsActivity::drawCardExtras(nxui::Renderer& r) {
-    if (blades() || metro()) return;
+    if (blades() || metro() || wiiu()) return;
     auto& page = games();
     const float making = othersAlpha();
     for (int i = 0; i < static_cast<int>(page.size()); ++i) {
@@ -16317,7 +16441,7 @@ const nxui::Texture* CardsActivity::gameIconTexture() {
 }
 
 void CardsActivity::drawPanel(nxui::Renderer& r, float a) {
-    if (blades() || metro()) return;
+    if (blades() || metro() || wiiu()) return;
     if (m3()) return drawPanelM3(r, a);
     if (steam()) return drawPanelSteam(r, a);
     if (a <= 0.001f) return;
@@ -19528,6 +19652,11 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
     const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
     auto mapKey = [prof](const char* raw) -> std::string {
         const std::string s = raw ? raw : "";
+        if (s == "HOME") {
+            if (prof == ControllerGlyphProfile::PlayStation) return "PS";
+            if (prof == ControllerGlyphProfile::Xbox) return "XBOX";
+            return "HOME";
+        }
         if (prof == ControllerGlyphProfile::PlayStation) {
             if (s == "L") return "L1";
             if (s == "R") return "R1";
@@ -21183,6 +21312,1202 @@ bool CardsActivity::handleTouchMetro(float x, float y, bool up) {
         m_metroFocusT = 0.f;
         m_audio.play("navigation");
         return true;
+    }
+    return false;
+}
+
+// ============================================================================
+// Nintendo Wii U Home Menu (style == 7):
+//   View 0: Wii U Menu (GamePad 5x3 glossy icon grid + page arrows + system dock)
+//   View 1: WaraWara Plaza (TV view with real console Miis + random Miis, floating
+//           glossy game pillars, animated Miis, and Miiverse-style speech bubbles)
+// ============================================================================
+namespace {
+
+const nxui::Color kWiiuCyan(0.000f, 0.604f, 0.780f, 1.f);       // #009AC7 Wii U Signature Aqua
+const nxui::Color kWiiuCyanHi(0.145f, 0.780f, 0.949f, 1.f);     // #25C7F2 Wii U Focus Glow
+const nxui::Color kWiiuCyanDeep(0.000f, 0.467f, 0.651f, 1.f);   // #0077A6
+const nxui::Color kWiiuInk(0.227f, 0.275f, 0.322f, 1.f);        // #3A4652 Crisp Slate Ink
+const nxui::Color kWiiuMuted(0.424f, 0.478f, 0.537f, 1.f);      // #6C7A89
+const nxui::Color kWiiuGreen(0.329f, 0.757f, 0.157f, 1.f);      // #54C128 Miiverse / Running Green
+
+// Official 12 Nintendo Mii favorite shirt colors.
+const nxui::Color kWiiuMiiShirt[12] = {
+    {0.84f, 0.16f, 0.15f, 1.f}, // 0 Red
+    {0.96f, 0.48f, 0.11f, 1.f}, // 1 Orange
+    {0.97f, 0.80f, 0.12f, 1.f}, // 2 Yellow
+    {0.55f, 0.82f, 0.14f, 1.f}, // 3 Lime
+    {0.10f, 0.55f, 0.24f, 1.f}, // 4 Dark Green
+    {0.08f, 0.41f, 0.84f, 1.f}, // 5 Blue
+    {0.18f, 0.72f, 0.92f, 1.f}, // 6 Light Blue
+    {0.94f, 0.38f, 0.64f, 1.f}, // 7 Pink
+    {0.48f, 0.22f, 0.76f, 1.f}, // 8 Purple
+    {0.45f, 0.27f, 0.15f, 1.f}, // 9 Brown
+    {0.92f, 0.94f, 0.96f, 1.f}, // 10 White
+    {0.18f, 0.20f, 0.24f, 1.f}, // 11 Black
+};
+
+const nxui::Color kWiiuMiiSkin[6] = {
+    {0.99f, 0.86f, 0.74f, 1.f},
+    {0.96f, 0.78f, 0.62f, 1.f},
+    {0.90f, 0.68f, 0.50f, 1.f},
+    {0.78f, 0.56f, 0.39f, 1.f},
+    {0.58f, 0.38f, 0.25f, 1.f},
+    {0.42f, 0.26f, 0.17f, 1.f},
+};
+
+const nxui::Color kWiiuMiiHair[8] = {
+    {0.14f, 0.13f, 0.13f, 1.f},
+    {0.34f, 0.20f, 0.11f, 1.f},
+    {0.54f, 0.22f, 0.12f, 1.f},
+    {0.58f, 0.42f, 0.22f, 1.f},
+    {0.48f, 0.49f, 0.52f, 1.f},
+    {0.32f, 0.25f, 0.15f, 1.f},
+    {0.76f, 0.55f, 0.24f, 1.f},
+    {0.90f, 0.77f, 0.42f, 1.f},
+};
+
+void drawWiiUGlossPill(nxui::Renderer& r, const nxui::Rect& box, float rad, nxui::Color fill, nxui::Color border, float a) {
+    r.drawRoundedRect({box.x, box.y + 3.f, box.width, box.height}, nxui::Color(0.06f, 0.16f, 0.28f, 0.13f * a), rad);
+    r.drawRoundedRect(box, fill.withAlpha(fill.a * a), rad);
+    r.pushClipRect({box.x, box.y, box.width, box.height * 0.48f});
+    r.drawRoundedRect(box, nxui::Color(1.f, 1.f, 1.f, 0.36f * a), rad);
+    r.popClipRect();
+    r.drawRoundedRectOutline(box, border.withAlpha(border.a * a), rad, 1.6f);
+}
+
+void drawWiiUFocusRing(nxui::Renderer& r, const nxui::Rect& box, float rad, float decoTime, float a) {
+    const float pulse = 0.78f + 0.22f * std::sin(decoTime * 5.2f);
+    r.drawRoundedRectOutline({box.x - 5.f, box.y - 5.f, box.width + 10.f, box.height + 10.f},
+                             kWiiuCyanHi.withAlpha(0.24f * pulse * a), rad + 5.f, 4.f);
+    r.drawRoundedRectOutline({box.x - 2.5f, box.y - 2.5f, box.width + 5.f, box.height + 5.f},
+                             kWiiuCyanHi.withAlpha(0.95f * pulse * a), rad + 2.5f, 3.8f);
+    r.drawRoundedRectOutline(box, nxui::Color(1.f, 1.f, 1.f, 0.85f * a), rad, 1.5f);
+}
+
+void drawWiiUBokehBg(nxui::Renderer& r, float decoTime, float viewT, float a) {
+    // Luminous Nintendo Wii U pearl-white to ice-aqua canvas
+    r.drawGradientRect({0.f, 0.f, 1280.f, 420.f}, nxui::Color(0.973f, 0.988f, 1.f, a), nxui::Color(0.902f, 0.945f, 0.984f, a));
+    r.drawGradientRect({0.f, 420.f, 1280.f, 300.f}, nxui::Color(0.902f, 0.945f, 0.984f, a), nxui::Color(0.835f, 0.906f, 0.965f, a));
+
+    // Floating WaraWara translucent geometric shapes (circles, rounded squares, diamonds)
+    for (int i = 0; i < 20; ++i) {
+        const float seed = static_cast<float>(i);
+        const float speed = 9.f + static_cast<float>(i % 5) * 4.5f;
+        const float rawY = std::fmod(seed * 73.f + decoTime * speed, 820.f);
+        const float py = 770.f - rawY;
+        const float px = std::fmod(seed * 197.f + 54.f, 1220.f) + 30.f + std::sin(decoTime * 0.65f + seed * 1.3f) * 18.f;
+        const float sz = 22.f + static_cast<float>((i * 13) % 34);
+        const bool aqua = (i % 3 == 0);
+        const nxui::Color fill = aqua ? nxui::Color(0.145f, 0.780f, 0.949f, (0.09f + 0.04f * viewT) * a)
+                                      : nxui::Color(1.f, 1.f, 1.f, (0.36f + 0.14f * viewT) * a);
+        const nxui::Color rim = aqua ? nxui::Color(0.145f, 0.780f, 0.949f, 0.18f * a)
+                                     : nxui::Color(1.f, 1.f, 1.f, 0.55f * a);
+        if (i % 3 == 0) {
+            r.drawCircle({px, py}, sz * 0.5f, fill, 20);
+            r.drawRoundedRectOutline({px - sz * 0.5f, py - sz * 0.5f, sz, sz}, rim, sz * 0.5f, 1.2f);
+        } else if (i % 3 == 1) {
+            const nxui::Rect sq{px - sz * 0.5f, py - sz * 0.5f, sz, sz};
+            r.drawRoundedRect(sq, fill, sz * 0.24f);
+            r.drawRoundedRectOutline(sq, rim, sz * 0.24f, 1.2f);
+        } else {
+            const float h = sz * 0.52f;
+            r.drawTriangle({px, py - h}, {px + h, py}, {px, py + h}, fill);
+            r.drawTriangle({px, py - h}, {px, py + h}, {px - h, py}, fill);
+        }
+    }
+}
+
+void drawWiiUMiiFigure(nxui::Renderer& r, const PlazaMiiData& mii, const nxui::Texture* faceTex,
+                       float cx, float footY, float scale, float animT, float hopOffset, bool waving, bool highlight, float a) {
+    if (a <= 0.01f) return;
+    const float hScale = 0.88f + 0.24f * (static_cast<float>(mii.height) / 127.f);
+    const float s = scale * hScale;
+    const float bob = std::abs(std::sin(animT * 3.6f)) * 3.2f * s + hopOffset * s;
+    const float sway = std::sin(animT * 2.2f) * 2.2f * s;
+
+    // Grounded oval shadow on plaza floor
+    const float shW = 28.f * s * (1.f - std::min(0.35f, hopOffset * 0.012f));
+    const float shH = 8.f * s;
+    r.drawRoundedRect({cx - shW * 0.5f, footY - shH * 0.5f, shW, shH}, nxui::Color(0.10f, 0.22f, 0.36f, 0.16f * a), shH * 0.5f);
+
+    const float baseY = footY - bob;
+    const nxui::Color shirt = kWiiuMiiShirt[mii.favColor % 12];
+    const nxui::Color pants(0.19f, 0.22f, 0.27f, 1.f);
+    const nxui::Color skin = kWiiuMiiSkin[mii.skinColor % 6];
+    const nxui::Color hair = kWiiuMiiHair[mii.hairColor % 8];
+
+    // Subtle console-Mii highlight ring on floor when active
+    if (highlight && mii.fromConsole) {
+        r.drawRoundedRectOutline({cx - shW * 0.65f, footY - shH * 0.65f, shW * 1.3f, shH * 1.3f},
+                                 kWiiuCyanHi.withAlpha(0.75f * a), shH * 0.65f, 1.8f);
+    }
+
+    // Legs / Shoes
+    const float stride = std::sin(animT * 3.6f) * 3.f * s;
+    r.drawRoundedRect({cx - 7.5f * s + stride * 0.4f, baseY - 13.f * s, 5.5f * s, 13.f * s}, pants.withAlpha(a), 2.5f * s);
+    r.drawRoundedRect({cx + 2.0f * s - stride * 0.4f, baseY - 13.f * s, 5.5f * s, 13.f * s}, pants.withAlpha(a), 2.5f * s);
+
+    // Tapered Wii U Mii Torso (colored shirt + subtle glossy highlight)
+    const float bodyW = (mii.gender == 1 ? 20.f : 22.f) * s;
+    const float bodyH = 21.f * s;
+    const nxui::Rect torso{cx - bodyW * 0.5f + sway * 0.35f, baseY - 12.f * s - bodyH, bodyW, bodyH};
+    r.drawRoundedRect(torso, shirt.withAlpha(a), 8.f * s);
+    r.drawRoundedRect({torso.x + 2.f * s, torso.y + 2.f * s, torso.width - 4.f * s, bodyH * 0.38f},
+                      nxui::Color(1.f, 1.f, 1.f, 0.24f * a), 5.f * s);
+    r.drawRoundedRectOutline(torso, nxui::Color(0.f, 0.f, 0.f, 0.12f * a), 8.f * s, 1.f);
+
+    // Arms (animated swing or joyful Wii U wave!)
+    const float armY = torso.y + 4.f * s;
+    const float waveY = waving ? (-10.f - 4.f * std::sin(animT * 10.f)) * s : (2.f + stride * 0.5f);
+    r.drawLine({torso.x + 1.5f * s, armY}, {torso.x - 7.5f * s, armY + 9.f * s - stride * 0.4f}, shirt.withAlpha(a), 4.5f * s);
+    r.drawCircle({torso.x - 7.5f * s, armY + 9.f * s - stride * 0.4f}, 2.8f * s, skin.withAlpha(a), 10);
+    r.drawLine({torso.x + torso.width - 1.5f * s, armY},
+               {torso.x + torso.width + 7.5f * s, armY + waveY}, shirt.withAlpha(a), 4.5f * s);
+    r.drawCircle({torso.x + torso.width + 7.5f * s, armY + waveY}, 2.8f * s, skin.withAlpha(a), 10);
+
+    // Head: real Nintendo Mii Studio PNG face (when downloaded/cached) OR charming procedural Mii head!
+    const float headR = 16.5f * s;
+    const float hx = cx + sway * 0.5f;
+    const float hy = torso.y - headR * 0.86f;
+    if (faceTex && faceTex->valid()) {
+        const float fSz = headR * 2.55f;
+        r.drawTexture(faceTex, {hx - fSz * 0.5f, hy - fSz * 0.52f, fSz, fSz}, kWhite.withAlpha(a));
+    } else {
+        // Hair back for female Miis
+        if (mii.gender == 1)
+            r.drawRoundedRect({hx - headR * 1.05f, hy - headR * 0.35f, headR * 2.1f, headR * 1.45f}, hair.withAlpha(a), headR * 0.55f);
+        // Face oval
+        r.drawCircle({hx, hy}, headR, skin.withAlpha(a), 24);
+        r.drawRoundedRectOutline({hx - headR, hy - headR, headR * 2.f, headR * 2.f}, nxui::Color(0.f, 0.f, 0.f, 0.12f * a), headR, 1.f);
+        // Hair crown + bangs
+        r.pushClipRect({hx - headR * 1.15f, hy - headR * 1.25f, headR * 2.3f, headR * 1.02f});
+        r.drawCircle({hx, hy - headR * 0.14f}, headR * 1.08f, hair.withAlpha(a), 24);
+        r.popClipRect();
+        // Eyes
+        const float eyeY = hy + headR * 0.04f;
+        const float eyeDx = headR * 0.34f;
+        r.drawCircle({hx - eyeDx, eyeY}, 2.2f * s, nxui::Color(0.12f, 0.13f, 0.16f, a), 12);
+        r.drawCircle({hx + eyeDx, eyeY}, 2.2f * s, nxui::Color(0.12f, 0.13f, 0.16f, a), 12);
+        r.drawCircle({hx - eyeDx - 0.6f * s, eyeY - 0.7f * s}, 0.8f * s, kWhite.withAlpha(0.9f * a), 8);
+        r.drawCircle({hx + eyeDx - 0.6f * s, eyeY - 0.7f * s}, 0.8f * s, kWhite.withAlpha(0.9f * a), 8);
+        // Subtle rosy cheeks
+        r.drawCircle({hx - headR * 0.50f, hy + headR * 0.25f}, 2.4f * s, nxui::Color(0.96f, 0.48f, 0.52f, 0.32f * a), 10);
+        r.drawCircle({hx + headR * 0.50f, hy + headR * 0.25f}, 2.4f * s, nxui::Color(0.96f, 0.48f, 0.52f, 0.32f * a), 10);
+        // Cheerful smile
+        r.drawLine({hx - 4.2f * s, hy + headR * 0.38f}, {hx, hy + headR * 0.52f}, nxui::Color(0.32f, 0.16f, 0.14f, a), 1.6f * s);
+        r.drawLine({hx, hy + headR * 0.52f}, {hx + 4.2f * s, hy + headR * 0.38f}, nxui::Color(0.32f, 0.16f, 0.14f, a), 1.6f * s);
+    }
+}
+
+void drawWiiUSwapIcon(nxui::Renderer& r, float cx, float cy, bool inPlaza, nxui::Color col) {
+    // Authentic Wii U TV <-> GamePad dual-screen swap icon
+    const nxui::Rect tv{cx - 18.f, cy - 11.f, 20.f, 14.f};
+    const nxui::Rect pad{cx - 2.f, cy - 3.f, 22.f, 14.f};
+    if (!inPlaza) {
+        r.drawRoundedRectOutline(tv, col, 2.5f, 1.8f);
+        r.drawRect({tv.x + 6.f, tv.y + tv.height + 1.f, 8.f, 2.f}, col);
+        r.drawRoundedRect(pad, col, 4.f);
+        r.drawRoundedRect({pad.x + 4.f, pad.y + 3.f, pad.width - 8.f, pad.height - 6.f}, kWiiuCyan.withAlpha(col.a), 1.5f);
+    } else {
+        r.drawRoundedRect(tv, col, 2.5f);
+        r.drawRect({tv.x + 6.f, tv.y + tv.height + 1.f, 8.f, 2.f}, col);
+        r.drawRoundedRectOutline(pad, col, 4.f, 1.8f);
+    }
+}
+
+} // namespace
+
+void CardsActivity::startWiiuMiis() {
+    if (m_wiiuMiisStarted) return;
+    m_wiiuMiisStarted = true;
+    m_wiiuMiiStop = false;
+    m_wiiuMiiJob = std::async(std::launch::async, [this]() {
+        // 1. Load real console Miis (mii:e) + random Miis immediately so WaraWara Plaza is populated at once.
+        std::vector<PlazaMiiData> list = loadPlazaMiis(26);
+        {
+            std::lock_guard<std::mutex> lk(m_wiiuMiiMu);
+            m_wiiuMiisReady = list;
+        }
+        app().requestRedraw();
+
+        // 2. Fetch / disk-cache Mii Studio PNG faces for up to 16 Miis (prioritizing real console Miis first).
+        const int maxFaces = std::min(16, static_cast<int>(list.size()));
+        for (int i = 0; i < maxFaces && !m_wiiuMiiStop.load(); ++i) {
+            const PlazaMiiData& m = list[(size_t)i];
+            if (m.cacheKey.empty()) continue;
+            std::vector<std::uint8_t> png = fetchPlazaMiiFace(m.cacheKey, m.faceUrl, m_netUp.load());
+            if (png.empty() || m_wiiuMiiStop.load()) continue;
+            int w = 0, h = 0;
+            if (stbi_uc* px = decodePicture(png.data(), static_cast<int>(png.size()), w, h)) {
+                WiiuMiiPixels item;
+                item.idx = i;
+                item.w = w;
+                item.h = h;
+                item.rgba.assign(px, px + static_cast<size_t>(w) * h * 4);
+                stbi_image_free(px);
+                {
+                    std::lock_guard<std::mutex> lk(m_wiiuMiiMu);
+                    m_wiiuMiiPixReady.push_back(std::move(item));
+                }
+                app().requestRedraw();
+            }
+        }
+    });
+}
+
+void CardsActivity::pollWiiuMiis() {
+    std::vector<PlazaMiiData> readyList;
+    WiiuMiiPixels oneFace;
+    bool haveFace = false;
+    {
+        std::lock_guard<std::mutex> lk(m_wiiuMiiMu);
+        if (!m_wiiuMiisReady.empty()) {
+            readyList = std::move(m_wiiuMiisReady);
+            m_wiiuMiisReady.clear();
+        }
+        if (!m_wiiuMiiPixReady.empty()) {
+            oneFace = std::move(m_wiiuMiiPixReady.front());
+            m_wiiuMiiPixReady.pop_front();
+            haveFace = true;
+        }
+    }
+    if (!readyList.empty()) {
+        m_wiiuMiis = std::move(readyList);
+        m_wiiuMiisLoaded = true;
+    }
+    if (haveFace && !oneFace.rgba.empty() && oneFace.w > 0 && oneFace.h > 0) {
+        auto tex = std::make_unique<nxui::Texture>();
+        if (tex->loadFromPixels(app().gpu(), app().renderer(), oneFace.rgba.data(), oneFace.w, oneFace.h))
+            m_wiiuMiiTex[oneFace.idx] = std::move(tex);
+    }
+}
+
+void CardsActivity::toggleWiiuView() {
+    m_wiiuView = m_wiiuView ? 0 : 1;
+    m_wiiuZone = 0;
+    const auto& pg = games();
+    const int n = static_cast<int>(pg.size());
+    if (n > 0) {
+        const int cur = std::clamp(sel(), 0, n - 1);
+        if (m_wiiuView == 0) {
+            m_wiiuGridPage = cur / 15;
+        } else {
+            m_wiiuPlazaOffset = (cur / 7) * 7;
+            m_wiiuPlazaSel = cur - m_wiiuPlazaOffset;
+        }
+    }
+    m_audio.play("tab_transition");
+}
+
+void CardsActivity::drawWiiU(nxui::Renderer& r, float a) {
+    m_wiiuHits.clear();
+    m_visibleArtIds.clear();
+    if (a <= 0.001f) return;
+
+    // 1. Background (authentic pearl-white/sky-blue gradient + WaraWara floating bokeh)
+    drawWiiUBokehBg(r, m_decoTime, m_wiiuViewT, a);
+
+    const auto& pg = games();
+    const int totalGames = static_cast<int>(pg.size());
+    const int curIdx = totalGames > 0 ? std::clamp(sel(), 0, totalGames - 1) : -1;
+    const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+    const bool wiiRemote = prof == ControllerGlyphProfile::WiiRemote;
+
+    // Helper: per-controller glyph text mapping
+    auto mapWiiuBtn = [prof](const char* raw) -> std::string {
+        const std::string s = raw ? raw : "";
+        if (prof == ControllerGlyphProfile::PlayStation) {
+            if (s == "L") return "L1";
+            if (s == "R") return "R1";
+            if (s == "ZL") return "L2";
+            if (s == "ZR") return "R2";
+            if (s == "+") return "OPT";
+            if (s == "-") return "SHR";
+        } else if (prof == ControllerGlyphProfile::Xbox) {
+            if (s == "A") return "B";
+            if (s == "B") return "A";
+            if (s == "X") return "Y";
+            if (s == "Y") return "X";
+            if (s == "L") return "LB";
+            if (s == "R") return "RB";
+            if (s == "ZL") return "LT";
+            if (s == "ZR") return "RT";
+            if (s == "+") return "MENU";
+            if (s == "-") return "VIEW";
+        } else if (prof == ControllerGlyphProfile::WiiRemote) {
+            if (s == "A") return "2";
+            if (s == "B") return "1";
+            if (s == "X") return "B";
+            if (s == "Y") return "A";
+        } else if (prof == ControllerGlyphProfile::WiiNunchuk) {
+            if (s == "X") return "1";
+            if (s == "Y") return "2";
+            if (s == "L") return "C";
+            if (s == "ZL") return "Z";
+        }
+        return s;
+    };
+
+    // Helper: draw one glossy Wii U app tile (deterministic artwork, ZERO flickering!)
+    auto drawAppTile = [&](const Game& g, const nxui::Rect& box, float rad, bool focused, float ta) {
+        requestVisibleArt(g, false, false);
+        const nxui::Rect b = focused ? scaled(box, 1.055f) : box;
+        const float rOuter = focused ? rad + 1.5f : rad;
+        // Soft Wii U tile shadow + glossy ceramic white bezel
+        r.drawRoundedRect({b.x, b.y + 5.f, b.width, b.height}, nxui::Color(0.06f, 0.16f, 0.28f, (focused ? 0.24f : 0.14f) * ta), rOuter);
+        r.drawRoundedRect(b, kWhite.withAlpha(ta), rOuter);
+
+        const float pad = 4.5f;
+        const nxui::Rect inner{b.x + pad, b.y + pad, b.width - 2.f * pad, b.height - 2.f * pad};
+        const float rIn = std::max(4.f, rOuter - 3.5f);
+
+        auto artIt = m_art.find(g.id);
+        const nxui::Texture* tex = (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) ? artIt->second.card.get() : nullptr;
+        const auto thIt = m_thumbs.find(g.id);
+        const nxui::Texture* thumbTex = (!tex && thIt != m_thumbs.end() && thIt->second.tex) ? thIt->second.tex.get() : nullptr;
+
+        if (hasMinimalNintendoGlyph(g.action)) {
+            // Crisp Wii U aqua/pearl system icon card
+            r.drawGradientRect(inner, nxui::Color(0.95f, 0.98f, 1.f, ta), nxui::Color(0.84f, 0.93f, 0.98f, ta));
+            drawNintendoGlyph(r, g.action, inner.x + inner.width * 0.5f, inner.y + inner.height * 0.48f,
+                              inner.width * 0.54f, kWiiuCyan.withAlpha(ta));
+        } else if (tex) {
+            const bool boxArt = artIt->second.kind == ArtKind::Box;
+            const auto pf = fitOf(g.id, false);
+            drawCover(r, tex, inner, rIn, kWhite.withAlpha(ta), boxArt ? 0.125f : 0.f, 0.f, pf.zoom, pf.x, pf.y);
+        } else if (thumbTex) {
+            const auto pf = fitOf(g.id, false);
+            drawCover(r, thumbTex, inner, rIn, kWhite.withAlpha(ta), thIt->second.kind == ArtKind::Box ? 0.125f : 0.f, 0.f, pf.zoom, pf.x, pf.y);
+        } else {
+            r.drawRoundedRect(inner, nxui::Color(0.86f, 0.92f, 0.97f, ta), rIn);
+            const std::string abbr = fit(m_fBody, g.name, inner.width - 14.f, 0.78f);
+            textMid(r, m_fBody, abbr, inner.x + (inner.width - measured(m_fBody, abbr).x * 0.78f) * 0.5f,
+                    inner.y + inner.height * 0.5f, kWiiuInk.withAlpha(ta), 0.78f);
+        }
+
+        // Authentic Wii U curved upper glass highlight sheen across top 38% of tile
+        r.pushClipRect({inner.x, inner.y, inner.width, inner.height * 0.38f});
+        r.drawRoundedRect(inner, nxui::Color(1.f, 1.f, 1.f, 0.24f * ta), rIn);
+        r.popClipRect();
+        r.drawRoundedRectOutline(b, nxui::Color(0.73f, 0.81f, 0.89f, 0.90f * ta), rOuter, 1.4f);
+
+        // Status badges (Game Card disc, Running green dot, Update badge)
+        const auto cart = gameCardMarker(g, m_gameCard);
+        if ((cart == GameCardMarker::Inserted && m_settings.showInsertedGameCardIcon()) ||
+            (cart == GameCardMarker::Required && m_settings.showRequiredGameCardIcon())) {
+            const float gx = b.x + b.width - 18.f, gy = b.y + 18.f;
+            r.drawCircle({gx, gy}, 13.f, kWhite.withAlpha(0.96f * ta), 16);
+            r.drawCircle({gx, gy}, 10.5f, kWiiuCyan.withAlpha(ta), 16);
+            icon(r, cart == GameCardMarker::Inserted ? "gamecard" : "gamecard-required", gx, gy, 13.f, kWhite.withAlpha(ta));
+        }
+        if (isRunning(g.id)) {
+            const float bw = b.width - 18.f;
+            const nxui::Rect rPill{b.x + 9.f, b.y + b.height - 25.f, bw, 18.f};
+            r.drawRoundedRect(rPill, kWiiuGreen.withAlpha(0.95f * ta), 9.f);
+            const std::string rl = fit(m_fBadge, tr("Running"), bw - 10.f, 0.68f);
+            textMid(r, m_fBadge, rl, rPill.x + (bw - measured(m_fBadge, rl).x * 0.68f) * 0.5f, rPill.y + 9.f, kWhite.withAlpha(ta), 0.68f);
+        } else if (nroUpdate(g)) {
+            const nxui::Rect uPill{b.x + 8.f, b.y + 8.f, 20.f, 20.f};
+            r.drawRoundedRect(uPill, kWiiuGreen.withAlpha(0.95f * ta), 10.f);
+            icon(r, "download", uPill.x + 10.f, uPill.y + 10.f, 11.f, kWhite.withAlpha(ta));
+        }
+
+        if (focused) drawWiiUFocusRing(r, b, rOuter, m_decoTime, ta);
+    };
+
+    // ------------------------------------------------------------------------
+    // 2. VIEW A: WII U MENU (GAMEPAD 5x3 GLOSSY ICON GRID) — visible when m_wiiuViewT < 0.99f
+    // ------------------------------------------------------------------------
+    const float gridA = (1.f - m_wiiuViewT) * a;
+    if (gridA > 0.01f) {
+        const float zoomOffset = m_wiiuViewT * 28.f;
+        const int numPages = std::max(1, (totalGames + 14) / 15);
+        m_wiiuGridPage = std::clamp(m_wiiuGridPage, 0, numPages - 1);
+        const int baseIdx = m_wiiuGridPage * 15;
+
+        // 5x3 Wii U Glossy Tile Grid (15 slots per page)
+        constexpr float tileW = 138.f, tileH = 132.f, pitchX = 166.f, pitchY = 146.f;
+        const float x0 = 236.f + m_wiiuGridSlide;
+        const float y0 = 96.f + zoomOffset;
+
+        for (int slot = 0; slot < 15; ++slot) {
+            const int row = slot / 5, col = slot % 5;
+            const nxui::Rect cell{x0 + col * pitchX, y0 + row * pitchY, tileW, tileH};
+            const int idx = baseIdx + slot;
+            if (idx < totalGames) {
+                const bool focused = (m_wiiuView == 0 && m_wiiuZone == 0 && idx == curIdx);
+                drawAppTile(pg[(size_t)idx], cell, 24.f, focused, gridA);
+                if (m_wiiuView == 0) {
+                    m_wiiuHits.push_back({cell, [this, idx, curIdx]() {
+                        m_wiiuZone = 0;
+                        if (idx == curIdx) { press(1, idx); play(); }
+                        else { select(idx); }
+                    }});
+                }
+            } else {
+                // Authentic Wii U empty frosted tile slot
+                r.drawRoundedRect(cell, nxui::Color(1.f, 1.f, 1.f, 0.44f * gridA), 24.f);
+                r.drawRoundedRectOutline(cell, nxui::Color(0.75f, 0.84f, 0.91f, 0.72f * gridA), 24.f, 1.4f);
+                r.drawCircle({cell.x + cell.width * 0.5f, cell.y + cell.height * 0.5f}, 4.5f,
+                             nxui::Color(0.76f, 0.84f, 0.91f, 0.52f * gridA), 12);
+            }
+        }
+
+        // Left & Right Glossy Wii U Page Arrows
+        if (numPages > 1) {
+            const nxui::Rect leftArr{52.f, 256.f + zoomOffset, 64.f, 118.f};
+            const nxui::Rect rightArr{1164.f, 256.f + zoomOffset, 64.f, 118.f};
+            const bool canL = m_wiiuGridPage > 0;
+            const bool canR = m_wiiuGridPage < numPages - 1;
+            if (canL) {
+                drawWiiUGlossPill(r, leftArr, 32.f, kWhite.withAlpha(0.92f), nxui::Color(0.75f, 0.84f, 0.92f, 0.9f), gridA);
+                const float ax = leftArr.x + 30.f, ay = leftArr.y + 59.f;
+                r.drawTriangle({ax - 11.f, ay}, {ax + 8.f, ay - 15.f}, {ax + 8.f, ay + 15.f}, kWiiuCyan.withAlpha(gridA));
+                if (m_wiiuView == 0) {
+                    m_wiiuHits.push_back({leftArr, [this]() {
+                        if (m_wiiuGridPage > 0) {
+                            --m_wiiuGridPage;
+                            m_wiiuGridSlide = -110.f;
+                            select(m_wiiuGridPage * 15);
+                            m_audio.play("tab_transition");
+                        }
+                    }});
+                }
+            }
+            if (canR) {
+                drawWiiUGlossPill(r, rightArr, 32.f, kWhite.withAlpha(0.92f), nxui::Color(0.75f, 0.84f, 0.92f, 0.9f), gridA);
+                const float ax = rightArr.x + 34.f, ay = rightArr.y + 59.f;
+                r.drawTriangle({ax + 11.f, ay}, {ax - 8.f, ay - 15.f}, {ax - 8.f, ay + 15.f}, kWiiuCyan.withAlpha(gridA));
+                if (m_wiiuView == 0) {
+                    m_wiiuHits.push_back({rightArr, [this]() {
+                        const int np = std::max(1, (static_cast<int>(games().size()) + 14) / 15);
+                        if (m_wiiuGridPage < np - 1) {
+                            ++m_wiiuGridPage;
+                            m_wiiuGridSlide = 110.f;
+                            select(m_wiiuGridPage * 15);
+                            m_audio.play("tab_transition");
+                        }
+                    }});
+                }
+            }
+        }
+
+        // Floating Wii U Glossy Title Banner + Page Dots right beneath the 5x3 grid
+        if (curIdx >= 0 && curIdx < totalGames) {
+            const Game& g = pg[(size_t)curIdx];
+            const std::string title = fit(m_fLabel, g.name, 520.f, 0.94f);
+            const std::string meta = (!g.author.empty() && g.path.empty() && g.action.empty() && !g.homebrew)
+                                   ? g.author + (g.playSeconds ? "  \xE2\x80\xA2  " + playTime(g.playSeconds) : std::string())
+                                   : g.playSeconds ? playTime(g.playSeconds)
+                                   : m_page == kGames ? tr("Never played") : g.version;
+            const std::string full = meta.empty() ? title : (title + "   \xE2\x80\xA2   " + fit(m_fBody, meta, 280.f, 0.86f));
+            const float tw = std::min(880.f, measured(m_fLabel, full).x * 0.86f + 44.f);
+            const nxui::Rect banner{640.f - tw * 0.5f, 538.f + zoomOffset, tw, 36.f};
+            drawWiiUGlossPill(r, banner, 18.f, kWhite.withAlpha(0.95f), nxui::Color(0.75f, 0.84f, 0.92f, 0.95f), gridA);
+            textMid(r, m_fLabel, fit(m_fLabel, full, tw - 30.f, 0.86f),
+                    banner.x + (banner.width - measured(m_fLabel, fit(m_fLabel, full, tw - 30.f, 0.86f)).x * 0.86f) * 0.5f,
+                    banner.y + 18.f, kWiiuInk.withAlpha(gridA), 0.86f);
+        } else {
+            const std::string emptyMsg = tr("Nothing here yet");
+            textMid(r, m_fLabel, emptyMsg, 640.f - measured(m_fLabel, emptyMsg).x * 0.5f, 308.f, kWiiuMuted.withAlpha(gridA));
+        }
+
+        // Wii U Page Dots
+        if (numPages > 1) {
+            const int shownDots = std::min(numPages, 12);
+            const float dotPitch = 16.f;
+            const float dx0 = 640.f - (static_cast<float>(shownDots - 1) * dotPitch) * 0.5f;
+            for (int d = 0; d < shownDots; ++d) {
+                const bool active = (d == m_wiiuGridPage);
+                r.drawCircle({dx0 + d * dotPitch, 583.f + zoomOffset}, active ? 5.f : 3.5f,
+                             (active ? kWiiuCyan : nxui::Color(0.68f, 0.77f, 0.85f, 1.f)).withAlpha(gridA), 14);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. VIEW B: WARAWARA PLAZA (TV VIEW WITH REAL CONSOLE MIIS + RANDOM MIIS!)
+    // ------------------------------------------------------------------------
+    const float plazaA = m_wiiuViewT * a;
+    if (plazaA > 0.01f) {
+        // Curved radiant white Wii U WaraWara Plaza floor & soft depth horizon
+        r.drawGradientRect({0.f, 200.f, 1280.f, 410.f}, nxui::Color(0.95f, 0.98f, 1.f, 0.30f * plazaA),
+                           nxui::Color(1.f, 1.f, 1.f, 0.88f * plazaA));
+        // Soft concentric glossy plaza floor rings
+        r.drawRoundedRectOutline({110.f, 238.f, 1060.f, 326.f}, nxui::Color(0.145f, 0.780f, 0.949f, 0.14f * plazaA), 163.f, 2.f);
+        r.drawRoundedRectOutline({260.f, 276.f, 760.f, 250.f}, nxui::Color(0.145f, 0.780f, 0.949f, 0.12f * plazaA), 125.f, 1.6f);
+        r.drawRoundedRectOutline({430.f, 316.f, 420.f, 168.f}, nxui::Color(0.145f, 0.780f, 0.949f, 0.10f * plazaA), 84.f, 1.4f);
+
+        // 7 iconic organic WaraWara Plaza game cluster positions (3 back row + 4 front row, depth-sorted!)
+        struct ClusterPos { float x, y, iconSz, miiScale; };
+        static const ClusterPos kClusters[7] = {
+            {270.f, 214.f,  98.f, 0.78f}, // back left
+            {640.f, 198.f, 102.f, 0.80f}, // back center
+            {1010.f, 214.f, 98.f, 0.78f}, // back right
+            {178.f, 388.f, 118.f, 0.96f}, // front far-left
+            {486.f, 408.f, 124.f, 1.02f}, // front mid-left
+            {794.f, 408.f, 124.f, 1.02f}, // front mid-right
+            {1102.f, 388.f, 118.f, 0.96f}, // front far-right
+        };
+
+        const int plazaCount = std::min(7, std::max(0, totalGames - m_wiiuPlazaOffset));
+        if (plazaCount > 0) m_wiiuPlazaSel = std::clamp(m_wiiuPlazaSel, 0, plazaCount - 1);
+        const int totalMiis = static_cast<int>(m_wiiuMiis.size());
+
+        // Helper: draw one crisp Miiverse speech bubble with downward tail
+        auto drawBubble = [&](float bx, float by, const std::string& speaker, const std::string& msg, bool accentBorder) {
+            const std::string line = speaker.empty() ? msg : (speaker + ": " + msg);
+            const std::string shown = fit(m_fBody, line, 240.f, 0.78f);
+            const float bw = std::max(94.f, measured(m_fBody, shown).x * 0.78f + 24.f);
+            const float bh = 28.f;
+            const float rx = std::clamp(bx - bw * 0.5f, 22.f, 1258.f - bw);
+            const float ry = std::clamp(by - bh - 12.f, 76.f, 520.f);
+            const nxui::Rect br{rx, ry, bw, bh};
+            r.drawRoundedRect({br.x, br.y + 3.f, br.width, br.height}, nxui::Color(0.08f, 0.20f, 0.34f, 0.14f * plazaA), 14.f);
+            r.drawRoundedRect(br, kWhite.withAlpha(0.97f * plazaA), 14.f);
+            const float tx = std::clamp(bx, br.x + 18.f, br.x + br.width - 18.f);
+            r.drawTriangle({tx - 6.f, br.y + bh - 1.f}, {tx + 6.f, br.y + bh - 1.f}, {tx, br.y + bh + 9.f}, kWhite.withAlpha(0.97f * plazaA));
+            r.drawRoundedRectOutline(br, (accentBorder ? kWiiuCyan : nxui::Color(0.75f, 0.84f, 0.92f, 1.f)).withAlpha(0.92f * plazaA),
+                                     14.f, accentBorder ? 1.8f : 1.2f);
+            textMid(r, m_fBody, shown, br.x + (bw - measured(m_fBody, shown).x * 0.78f) * 0.5f, br.y + 14.f, kWiiuInk.withAlpha(plazaA), 0.78f);
+        };
+
+        // Draw clusters back-to-front (0..2 back, then 3..6 front)
+        struct BubbleReq { float x, y; std::string speaker, msg; bool accent; };
+        std::vector<BubbleReq> bubbles;
+
+        for (int c = 0; c < 7; ++c) {
+            const ClusterPos& cp = kClusters[c];
+            const bool hasGame = (c < plazaCount);
+            const int gIdx = m_wiiuPlazaOffset + c;
+            const bool focused = hasGame && m_wiiuView == 1 && m_wiiuZone == 0 && (c == m_wiiuPlazaSel);
+
+            // Soft plaza floor shadow under floating game icon
+            r.drawRoundedRect({cp.x - cp.iconSz * 0.44f, cp.y + cp.iconSz * 0.62f, cp.iconSz * 0.88f, 16.f},
+                              nxui::Color(0.08f, 0.22f, 0.36f, 0.12f * plazaA), 8.f);
+
+            // 1. Draw back-arc Miis behind the game pillar (2 Miis)
+            const int miisPerCluster = 3;
+            for (int m = 0; m < miisPerCluster && totalMiis > 0; ++m) {
+                // Prioritize real console Miis in front clusters (c >= 3) so user immediately sees their Miis!
+                const int miiIdx = ((c >= 3 ? (c - 3) * miisPerCluster + m : 12 + c * miisPerCluster + m)) % totalMiis;
+                const PlazaMiiData& mii = m_wiiuMiis[(size_t)miiIdx];
+                auto tIt = m_wiiuMiiTex.find(miiIdx);
+                const nxui::Texture* fTex = (tIt != m_wiiuMiiTex.end() && tIt->second && tIt->second->valid()) ? tIt->second.get() : nullptr;
+
+                const float phase = static_cast<float>(c) * 1.7f + static_cast<float>(m) * 2.1f;
+                const float orbitAng = phase + std::sin(m_decoTime * 0.42f + phase) * 0.35f;
+                const float radX = cp.iconSz * 0.74f + (m == 1 ? 14.f : 0.f);
+                const float mx = cp.x + std::cos(orbitAng) * radX;
+                const float my = cp.y + cp.iconSz * 0.72f + 22.f + (m == 1 ? 16.f : 4.f) + std::sin(orbitAng) * 10.f;
+                const bool tappedJump = (m_wiiuJumpMii == miiIdx && m_wiiuJumpT > 0.f);
+                const float hop = (tappedJump ? std::sin(m_wiiuJumpT * 3.14159f) * 24.f : 0.f)
+                                + (focused && m == 0 ? std::abs(std::sin(m_decoTime * 5.5f)) * 9.f : 0.f);
+
+                // Draw back Miis (m == 2) BEFORE icon, front Miis (m == 0, 1) AFTER icon!
+                if (m == 2) {
+                    drawWiiUMiiFigure(r, mii, fTex, mx, my - 26.f, cp.miiScale * 0.88f, m_decoTime + phase, hop, focused, focused, plazaA);
+                }
+            }
+
+            // 2. Floating Glossy Game Icon Pillar
+            if (hasGame) {
+                const float floatY = std::sin(m_decoTime * 1.9f + static_cast<float>(c) * 0.9f) * 5.f;
+                const nxui::Rect iconBox{cp.x - cp.iconSz * 0.5f, cp.y - cp.iconSz * 0.5f + floatY, cp.iconSz, cp.iconSz};
+                drawAppTile(pg[(size_t)gIdx], iconBox, 22.f, focused, plazaA);
+                if (m_wiiuView == 1) {
+                    m_wiiuHits.push_back({iconBox, [this, c, gIdx]() {
+                        m_wiiuZone = 0;
+                        if (m_wiiuPlazaSel == c) {
+                            select(gIdx);
+                            press(1, gIdx);
+                            play();
+                        } else {
+                            m_wiiuPlazaSel = c;
+                            select(gIdx);
+                            m_audio.play("navigation");
+                        }
+                    }});
+                }
+            }
+
+            // 3. Draw foreground Miis gathered around the game icon (m == 0, 1)
+            for (int m = 0; m < 2 && totalMiis > 0; ++m) {
+                const int miiIdx = ((c >= 3 ? (c - 3) * miisPerCluster + m : 12 + c * miisPerCluster + m)) % totalMiis;
+                const PlazaMiiData& mii = m_wiiuMiis[(size_t)miiIdx];
+                auto tIt = m_wiiuMiiTex.find(miiIdx);
+                const nxui::Texture* fTex = (tIt != m_wiiuMiiTex.end() && tIt->second && tIt->second->valid()) ? tIt->second.get() : nullptr;
+
+                const float phase = static_cast<float>(c) * 1.7f + static_cast<float>(m) * 2.4f;
+                const float side = (m == 0) ? -1.f : 1.f;
+                const float mx = cp.x + side * (cp.iconSz * 0.44f + 10.f) + std::sin(m_decoTime * 0.7f + phase) * 8.f;
+                const float my = cp.y + cp.iconSz * 0.66f + 30.f + static_cast<float>(m) * 9.f;
+                const bool tappedJump = (m_wiiuJumpMii == miiIdx && m_wiiuJumpT > 0.f);
+                const float hop = (tappedJump ? std::sin(m_wiiuJumpT * 3.14159f) * 26.f : 0.f)
+                                + (focused && m == 0 ? std::abs(std::sin(m_decoTime * 5.5f)) * 10.f : 0.f);
+
+                drawWiiUMiiFigure(r, mii, fTex, mx, my, cp.miiScale, m_decoTime + phase, hop, focused || tappedJump, focused, plazaA);
+
+                // Tap-a-Mii interaction: makes the Mii hop joyfully & pop a fresh Miiverse speech bubble!
+                if (m_wiiuView == 1) {
+                    const nxui::Rect miiHit{mx - 24.f, my - 68.f, 48.f, 72.f};
+                    m_wiiuHits.push_back({miiHit, [this, miiIdx]() {
+                        m_wiiuJumpMii = miiIdx;
+                        m_wiiuJumpT = 1.f;
+                        m_wiiuBubbleMii = miiIdx;
+                        m_wiiuBubbleTimer = 0.f;
+                        m_audio.play("navigation");
+                    }});
+                }
+
+                // Queue Miiverse speech bubble for focused cluster lead Mii OR rotating active plaza Mii
+                const bool showFocusedBubble = hasGame && focused && m == 0;
+                const bool showChatterBubble = hasGame && !focused && (miiIdx == m_wiiuBubbleMii || tappedJump);
+                if (showFocusedBubble || showChatterBubble) {
+                    const Game& g = pg[(size_t)gIdx];
+                    std::string msg;
+                    if (isRunning(g.id)) msg = tr("Playing now!");
+                    else if (gameCardMarker(g, m_gameCard) == GameCardMarker::Inserted) msg = tr("Game Card inserted!");
+                    else if (nroUpdate(g)) msg = tr("Update available!");
+                    else if (showChatterBubble && musicActuallyPlaying() && ((miiIdx % 3) == 0)) {
+                        const std::string trk = switubeOn() ? m_sp.track : m_audio.trackName();
+                        msg = trk.empty() ? tr("Let's play!") : ("\xE2\x99\xAA " + fit(m_fBody, trk, 160.f, 0.78f));
+                    } else if (g.playSeconds > 0 && showFocusedBubble) {
+                        msg = trf("{t} played!", {playTime(g.playSeconds)});
+                    } else if ((miiIdx % 3) == 0) {
+                        msg = trf("Time to play {game}!", {fit(m_fBody, g.name, 120.f, 0.78f)});
+                    } else if ((miiIdx % 3) == 1) {
+                        msg = tr("Great game!");
+                    } else {
+                        msg = tr("Let's play!");
+                    }
+                    bubbles.push_back({mx, my - 72.f * cp.miiScale - hop, mii.name, msg, showFocusedBubble});
+                }
+            }
+        }
+
+        // Draw Miiverse speech bubbles on top of all Miis & icons so text is always crisp!
+        for (const auto& b : bubbles) drawBubble(b.x, b.y, b.speaker, b.msg, b.accent);
+
+        // Focused game nameplate pill at bottom of Plaza stage + pagination arrows if > 7 games
+        if (plazaCount > 0) {
+            const int fIdx = std::clamp(m_wiiuPlazaOffset + m_wiiuPlazaSel, 0, totalGames - 1);
+            const Game& fg = pg[(size_t)fIdx];
+            const std::string nm = fit(m_fLabel, fg.name, 540.f, 0.90f);
+            const float bw = std::min(620.f, measured(m_fLabel, nm).x * 0.90f + 44.f);
+            const nxui::Rect np{640.f - bw * 0.5f, 540.f, bw, 36.f};
+            drawWiiUGlossPill(r, np, 18.f, kWhite.withAlpha(0.96f), kWiiuCyan.withAlpha(0.85f), plazaA);
+            textMid(r, m_fLabel, nm, np.x + (bw - measured(m_fLabel, nm).x * 0.90f) * 0.5f, np.y + 18.f, kWiiuInk.withAlpha(plazaA), 0.90f);
+        }
+        if (totalGames > 7 && m_wiiuView == 1) {
+            if (m_wiiuPlazaOffset > 0) {
+                const nxui::Rect la{22.f, 286.f, 44.f, 84.f};
+                drawWiiUGlossPill(r, la, 22.f, kWhite.withAlpha(0.90f), nxui::Color(0.75f, 0.84f, 0.92f, 0.9f), plazaA);
+                r.drawTriangle({la.x + 15.f, la.y + 42.f}, {la.x + 28.f, la.y + 30.f}, {la.x + 28.f, la.y + 54.f}, kWiiuCyan.withAlpha(plazaA));
+                m_wiiuHits.push_back({la, [this]() {
+                    m_wiiuPlazaOffset = std::max(0, m_wiiuPlazaOffset - 7);
+                    m_wiiuPlazaSel = 0;
+                    select(m_wiiuPlazaOffset);
+                    m_audio.play("tab_transition");
+                }});
+            }
+            if (m_wiiuPlazaOffset + 7 < totalGames) {
+                const nxui::Rect ra{1214.f, 286.f, 44.f, 84.f};
+                drawWiiUGlossPill(r, ra, 22.f, kWhite.withAlpha(0.90f), nxui::Color(0.75f, 0.84f, 0.92f, 0.9f), plazaA);
+                r.drawTriangle({ra.x + 29.f, ra.y + 42.f}, {ra.x + 16.f, ra.y + 30.f}, {ra.x + 16.f, ra.y + 54.f}, kWiiuCyan.withAlpha(plazaA));
+                m_wiiuHits.push_back({ra, [this]() {
+                    const int n = static_cast<int>(games().size());
+                    if (m_wiiuPlazaOffset + 7 < n) {
+                        m_wiiuPlazaOffset += 7;
+                        m_wiiuPlazaSel = 0;
+                        select(m_wiiuPlazaOffset);
+                        m_audio.play("tab_transition");
+                    }
+                }});
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. TOP BAR (User Mii Bubble + Category Tabs + Search/Sort + Status Pill)
+    // ------------------------------------------------------------------------
+    {
+        const bool onTop = (m_wiiuZone == 2);
+        int topItemIdx = 0;
+
+        // Top-Left: User Mii / Switch Avatar Bubble + Username Pill
+        const nxui::Rect userPill{24.f, 14.f, 196.f, 50.f};
+        drawWiiUGlossPill(r, userPill, 25.f, kWhite.withAlpha(0.94f), nxui::Color(0.75f, 0.84f, 0.92f, 0.95f), a);
+        const nxui::Rect avR{userPill.x + 4.f, userPill.y + 4.f, 42.f, 42.f};
+        // Prefer user's console Mii face if available, else Switch account avatar
+        const nxui::Texture* userMiiTex = (!m_wiiuMiis.empty() && m_wiiuMiis[0].fromConsole && m_wiiuMiiTex.count(0) && m_wiiuMiiTex[0] && m_wiiuMiiTex[0]->valid())
+                                        ? m_wiiuMiiTex[0].get() : nullptr;
+        if (userMiiTex) {
+            r.drawCircle({avR.x + 21.f, avR.y + 21.f}, 21.f, nxui::Color(0.92f, 0.96f, 1.f, a), 24);
+            r.drawTextureRounded(userMiiTex, avR, 21.f, kWhite.withAlpha(a));
+        } else if (m_avatar && m_avatar->valid()) {
+            r.drawTextureRounded(m_avatar.get(), avR, 21.f, kWhite.withAlpha(a));
+        } else {
+            r.drawCircle({avR.x + 21.f, avR.y + 21.f}, 21.f, kWiiuCyan.withAlpha(a), 24);
+            icon(r, "friends", avR.x + 21.f, avR.y + 21.f, 20.f, kWhite.withAlpha(a));
+        }
+        r.drawRoundedRectOutline(avR, kWiiuCyan.withAlpha(0.90f * a), 21.f, 2.f);
+        r.drawCircle({avR.x + 37.f, avR.y + 37.f}, 5.5f, kWhite.withAlpha(a), 12);
+        r.drawCircle({avR.x + 37.f, avR.y + 37.f}, 4.f, (m_online ? kWiiuGreen : kWiiuMuted).withAlpha(a), 12);
+        const std::string uname = fit(m_fPill, m_profileName.empty() ? tr("Player") : m_profileName, 126.f, 0.84f);
+        textMid(r, m_fPill, uname, avR.x + 50.f, userPill.y + 25.f, kWiiuInk.withAlpha(a), 0.84f);
+        if (onTop && m_wiiuTopSel == topItemIdx) drawWiiUFocusRing(r, userPill, 25.f, m_decoTime, a);
+        m_wiiuHits.push_back({userPill, [this]() { openProfile(); }});
+        ++topItemIdx;
+
+        // Top-Right Status Pill (Clock, Battery, Wi-Fi, optional Temp/Free/Now Playing)
+        float rx = 1256.f;
+        const float statY = 39.f;
+        const bool showNP = m_settings.showNowPlaying && musicActuallyPlaying();
+        const std::string npTitle = showNP ? fit(m_fBody, switubeOn() ? m_sp.track : m_audio.trackName(), 120.f, 0.78f) : std::string();
+        const bool showTemp = m_settings.showTemp && m_temp >= 0;
+        const bool showFree = m_settings.showFree && !m_free.empty();
+        const std::string tempStr = showTemp ? (std::to_string(m_temp) + "\xC2\xB0") : std::string();
+        const float statW = 20.f + measured(m_fPill, m_clock).x * 0.86f + 14.f + 26.f + 6.f + measured(m_fPill, m_battery).x * 0.84f
+                          + 28.f + (showTemp ? 36.f + measured(m_fBody, tempStr).x * 0.80f : 0.f)
+                          + (showFree ? 34.f + measured(m_fBody, m_free).x * 0.80f : 0.f);
+        const nxui::Rect statPill{rx - statW, 18.f, statW, 42.f};
+        drawWiiUGlossPill(r, statPill, 21.f, kWhite.withAlpha(0.94f), nxui::Color(0.75f, 0.84f, 0.92f, 0.95f), a);
+        float sx = statPill.x + 14.f;
+        icon(r, "wifi", sx + 8.f, statY, 17.f, (m_online ? kWiiuCyan : kWiiuMuted).withAlpha(a));
+        sx += 24.f;
+        if (showFree) {
+            icon(r, "sdcard", sx + 7.f, statY, 15.f, kWiiuMuted.withAlpha(a));
+            sx += 18.f;
+            textMid(r, m_fBody, m_free, sx, statY, kWiiuInk.withAlpha(a), 0.80f);
+            sx += measured(m_fBody, m_free).x * 0.80f + 12.f;
+        }
+        if (showTemp) {
+            const nxui::Color tc = m_temp >= 60 ? kRed : kWiiuMuted;
+            icon(r, "thermo", sx + 7.f, statY, 15.f, tc.withAlpha(a));
+            sx += 18.f;
+            textMid(r, m_fBody, tempStr, sx, statY, (m_temp >= 60 ? kRed : kWiiuInk).withAlpha(a), 0.80f);
+            sx += measured(m_fBody, tempStr).x * 0.80f + 12.f;
+        }
+        textMid(r, m_fPill, m_clock, sx, statY, kWiiuInk.withAlpha(a), 0.86f);
+        sx += measured(m_fPill, m_clock).x * 0.86f + 12.f;
+        // Wii U Battery icon
+        const int charge = m_battery.empty() ? -1 : std::atoi(m_battery.c_str());
+        const nxui::Rect bat{sx, statY - 7.f, 24.f, 14.f};
+        r.drawRoundedRectOutline(bat, kWiiuInk.withAlpha(0.85f * a), 3.f, 1.8f);
+        r.drawRoundedRect({bat.x + bat.width + 1.f, statY - 3.f, 2.5f, 6.f}, kWiiuInk.withAlpha(0.85f * a), 1.f);
+        if (charge >= 0) {
+            const float fw = (bat.width - 6.f) * clamp01(static_cast<float>(charge) / 100.f);
+            r.drawRoundedRect({bat.x + 3.f, bat.y + 3.f, std::max(2.f, fw), bat.height - 6.f},
+                              (charge <= 15 ? kRed : kWiiuCyan).withAlpha(a), 1.f);
+        }
+        if (m_charging)
+            switchu::battery_drawing::drawLightningBolt(r, {bat.x + 4.f, bat.y - 1.f, 15.f, 16.f}, kWiiuGreen.withAlpha(a),
+                                                        nxui::Color(1.f, 1.f, 1.f, 0.5f * a), 0.f);
+        sx += 30.f;
+        textMid(r, m_fPill, m_battery, sx, statY, kWiiuMuted.withAlpha(a), 0.84f);
+        rx = statPill.x - 10.f;
+
+        if (showNP && !npTitle.empty()) {
+            const float npW = 32.f + measured(m_fBody, npTitle).x * 0.78f + 12.f;
+            const nxui::Rect npPill{rx - npW, 22.f, npW, 34.f};
+            drawWiiUGlossPill(r, npPill, 17.f, kWhite.withAlpha(0.95f), kWiiuCyan.withAlpha(0.75f), a);
+            for (int i = 0; i < 3; ++i) {
+                const float hgt = 4.f + 7.f * (0.5f + 0.5f * std::sin(m_decoTime * (5.2f + i * 1.5f) + i));
+                r.drawRect({npPill.x + 12.f + i * 5.f, statY + 5.f - hgt, 3.f, hgt}, kWiiuCyan.withAlpha(a));
+            }
+            textMid(r, m_fBody, npTitle, npPill.x + 30.f, statY, kWiiuInk.withAlpha(a), 0.78f);
+            m_wiiuHits.push_back({npPill, [this]() { openMusic(); }});
+            rx = npPill.x - 10.f;
+        }
+
+        // Top-Center: Category Tabs (Games, Homebrew, Nintendo, Multimedia...) + Search & Sort Pills
+        const std::vector<int> pages = steamPageList();
+        const float leftLimit = userPill.x + userPill.width + 14.f;
+        const float rightLimit = rx - 8.f;
+        if (rightLimit - leftLimit > 220.f) {
+            // Search & Sort pills right of tabs
+            float cxRight = rightLimit;
+            // Search button
+            const std::string srchKey = mapWiiuBtn(mapBtnName(m_settings.mapSearch));
+            const nxui::Rect srchR{cxRight - 42.f, 18.f, 42.f, 42.f};
+            const int srchIdx = topItemIdx + static_cast<int>(pages.size()) + (m_page == kGames && !topHidden(kTopSort) ? 1 : 0);
+            drawWiiUGlossPill(r, srchR, 21.f, m_searchActive ? kWiiuCyan : kWhite.withAlpha(0.94f),
+                              m_searchActive ? kWiiuCyanDeep : nxui::Color(0.75f, 0.84f, 0.92f, 0.95f), a);
+            icon(r, "search", srchR.x + 21.f, statY, 18.f, (m_searchActive ? kWhite : kWiiuCyan).withAlpha(a));
+            if (onTop && m_wiiuTopSel == srchIdx) drawWiiUFocusRing(r, srchR, 21.f, m_decoTime, a);
+            m_wiiuHits.push_back({srchR, [this]() { openSearch(); }});
+            cxRight = srchR.x - 8.f;
+
+            // Sort pill (on Games page)
+            if (m_page == kGames && !topHidden(kTopSort)) {
+                const std::string sLbl = fit(m_fBody, tr(kSortNames[std::clamp(m_settings.sort, 0, 3)]), 116.f, 0.78f);
+                const float sw = 30.f + measured(m_fBody, sLbl).x * 0.78f + 12.f;
+                const nxui::Rect sortR{cxRight - sw, 20.f, sw, 38.f};
+                const int sortIdx = topItemIdx + static_cast<int>(pages.size());
+                drawWiiUGlossPill(r, sortR, 19.f, kWhite.withAlpha(0.94f), nxui::Color(0.75f, 0.84f, 0.92f, 0.95f), a);
+                icon(r, "sort", sortR.x + 17.f, statY, 15.f, kWiiuCyan.withAlpha(a));
+                textMid(r, m_fBody, sLbl, sortR.x + 29.f, statY, kWiiuInk.withAlpha(a), 0.78f);
+                if (onTop && m_wiiuTopSel == sortIdx) drawWiiUFocusRing(r, sortR, 19.f, m_decoTime, a);
+                m_wiiuHits.push_back({sortR, [this]() { activateTop(kTopSort); }});
+                cxRight = sortR.x - 10.f;
+            }
+
+            // Category Page Pill Bar
+            float tx = leftLimit;
+            for (size_t pi = 0; pi < pages.size(); ++pi) {
+                const int p = pages[pi];
+                const std::string lbl = fit(m_fBody, pageName(p), 96.f, 0.80f);
+                const float pw = measured(m_fBody, lbl).x * 0.80f + 22.f;
+                if (tx + pw > cxRight) break;
+                const nxui::Rect tabR{tx, 20.f, pw, 38.f};
+                const bool active = (p == m_page && !m_searchActive);
+                const bool focused = (onTop && m_wiiuTopSel == topItemIdx + static_cast<int>(pi));
+                drawWiiUGlossPill(r, tabR, 19.f, active ? kWiiuCyan : kWhite.withAlpha(0.88f),
+                                  active ? kWiiuCyanDeep : nxui::Color(0.76f, 0.84f, 0.91f, 0.9f), a);
+                textMid(r, m_fBody, lbl, tabR.x + (pw - measured(m_fBody, lbl).x * 0.80f) * 0.5f, statY,
+                        (active ? kWhite : kWiiuInk).withAlpha(a), 0.80f);
+                if (focused) drawWiiUFocusRing(r, tabR, 19.f, m_decoTime, a);
+                m_wiiuHits.push_back({tabR, [this, p]() { goToPage(p); }});
+                tx += pw + 6.f;
+            }
+            (void)srchKey;
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. AUTHENTIC WII U BOTTOM SYSTEM DOCK + SWAP SCREENS BUTTON + GLYPH BAR
+    // ------------------------------------------------------------------------
+    {
+        // Curved pearl-white Wii U dock deck
+        r.drawRect({0.f, 594.f, 1280.f, 126.f}, nxui::Color(0.955f, 0.976f, 0.996f, 0.92f * a));
+        r.drawRect({0.f, 593.f, 1280.f, 2.f}, nxui::Color(0.75f, 0.84f, 0.92f, 0.85f * a));
+
+        struct WiiuDockBtn {
+            const char* glyph;
+            std::string label;
+            nxui::Color col;
+            int badge;
+            bool playing;
+            std::function<void()> run;
+        };
+        std::vector<WiiuDockBtn> dock;
+        int dms = 0;
+#ifdef SWITCHU_MENU
+        dms = m_discord.started() ? m_discord.unreadDms() : 0;
+#endif
+        dock.push_back({"discord", tr("Discord"), kWiiuGreen, dms, false, [this]() { openDiscord(); }});
+        dock.push_back({"friends", tr("Mii Maker"), nxui::Color(0.96f, 0.51f, 0.13f, 1.f), 0, false, [this]() {
+#ifdef SWITCHU_MENU
+            openSocial();
+#else
+            openUsers();
+#endif
+        }});
+        dock.push_back({"music", tr("Now Playing"), nxui::Color(0.91f, 0.31f, 0.53f, 1.f), 0, musicActuallyPlaying(), [this]() { openMusic(); }});
+        if (!(m_settings.hide & kHideGrid))
+            dock.push_back({"grid", tr("All games"), nxui::Color(1.00f, 0.53f, 0.00f, 1.f), 0, false, [this]() { openGrid(); }});
+        dock.push_back({"bell", tr("Notifications"), nxui::Color(0.93f, 0.33f, 0.29f, 1.f), m_unread, false, [this]() { openNotifications(); }});
+        dock.push_back({"sun", tr("Quick"), nxui::Color(0.07f, 0.70f, 0.66f, 1.f), 0, false, [this]() { openQuick(); }});
+        dock.push_back({"gear", tr("Settings"), nxui::Color(0.43f, 0.50f, 0.58f, 1.f), 0, false, [this]() { openSettings(); }});
+        dock.push_back({"power", tr("Power"), nxui::Color(0.90f, 0.22f, 0.21f, 1.f), 0, false, [this]() { openPower(); }});
+
+        const bool onDock = (m_wiiuZone == 1);
+        const float dockY = 636.f;
+        float dx = 58.f;
+        for (size_t i = 0; i < dock.size(); ++i) {
+            const auto& b = dock[i];
+            const bool foc = onDock && m_wiiuDockSel == static_cast<int>(i);
+            const float rad = foc ? 28.f : 25.f;
+            const nxui::Rect cr{dx - rad, dockY - rad, rad * 2.f, rad * 2.f};
+            r.drawCircle({dx, dockY + 3.f}, rad, nxui::Color(0.06f, 0.16f, 0.28f, 0.16f * a), 24);
+            r.drawCircle({dx, dockY}, rad, kWhite.withAlpha(a), 24);
+            r.drawCircle({dx, dockY}, rad - 3.f, b.col.withAlpha(a), 24);
+            // Glossy top crescent
+            r.pushClipRect({dx - rad, dockY - rad, rad * 2.f, rad * 0.95f});
+            r.drawCircle({dx, dockY}, rad - 3.f, nxui::Color(1.f, 1.f, 1.f, 0.28f * a), 24);
+            r.popClipRect();
+            icon(r, b.glyph, dx, dockY, 22.f, kWhite.withAlpha(a));
+            if (b.playing) {
+                for (int eq = 0; eq < 3; ++eq) {
+                    const float hgt = 3.f + 5.f * (0.5f + 0.5f * std::sin(m_decoTime * (5.2f + eq * 1.6f) + eq));
+                    r.drawRect({dx - 7.f + eq * 5.5f, dockY + 17.f - hgt, 2.5f, hgt}, kWhite.withAlpha(0.92f * a));
+                }
+            }
+            if (b.badge > 0) {
+                const std::string bn = b.badge > 99 ? "99+" : std::to_string(b.badge);
+                const float bw = std::max(18.f, measured(m_fBadge, bn).x * 0.72f + 8.f);
+                r.drawRoundedRect({dx + 8.f, dockY - rad - 2.f, bw, 18.f}, kRed.withAlpha(a), 9.f);
+                textMid(r, m_fBadge, bn, dx + 8.f + (bw - measured(m_fBadge, bn).x * 0.72f) * 0.5f, dockY - rad + 7.f, kWhite.withAlpha(a), 0.72f);
+            }
+            if (foc) {
+                drawWiiUFocusRing(r, cr, rad, m_decoTime, a);
+                // Floating Wii U tooltip above focused dock icon
+                const float lw = measured(m_fBody, b.label).x * 0.80f + 20.f;
+                const nxui::Rect tip{std::clamp(dx - lw * 0.5f, 14.f, 1266.f - lw), 564.f, lw, 26.f};
+                drawWiiUGlossPill(r, tip, 13.f, kWhite.withAlpha(0.97f), kWiiuCyan.withAlpha(0.9f), a);
+                textMid(r, m_fBody, b.label, tip.x + 10.f, tip.y + 13.f, kWiiuInk.withAlpha(a), 0.80f);
+            }
+            m_wiiuHits.push_back({cr, b.run});
+            dx += 74.f;
+        }
+
+        // ICONIC WII U SWAP SCREENS BUTTON (bottom-right aqua pill: GamePad <-> WaraWara Plaza)
+        const int swapDockIdx = static_cast<int>(dock.size());
+        const bool swapFoc = onDock && m_wiiuDockSel == swapDockIdx;
+        const std::string swapWord = m_wiiuView ? tr("Wii U Menu") : tr("WaraWara Plaza");
+        const float swW = std::max(216.f, 54.f + measured(m_fPill, swapWord).x * 0.84f + 22.f);
+        const nxui::Rect swapR{1256.f - swW, 606.f, swW, 56.f};
+        drawWiiUGlossPill(r, swapR, 28.f, kWiiuCyan, kWiiuCyanDeep, a);
+        drawWiiUSwapIcon(r, swapR.x + 30.f, swapR.y + 28.f, m_wiiuView != 0, kWhite.withAlpha(a));
+        textMid(r, m_fPill, swapWord, swapR.x + 56.f, swapR.y + 28.f, kWhite.withAlpha(a), 0.84f);
+        if (swapFoc) drawWiiUFocusRing(r, swapR, 28.f, m_decoTime, a);
+        m_wiiuHits.push_back({swapR, [this]() { toggleWiiuView(); }});
+
+        // Bottom Controller Hint Strip (full Switch / Xbox / PlayStation / Wii Remote glossy glyphs)
+        const float hy = 696.f;
+        auto drawWiiuHintBadge = [&](float bx, const std::string& raw, const std::string& shown, float bw) {
+            const bool isPs = (prof == ControllerGlyphProfile::PlayStation);
+            const bool psFace = isPs && (raw == "A" || raw == "B" || raw == "X" || raw == "Y");
+            if (shown.size() <= 1 || psFace) {
+                r.drawCircle({bx + 10.f, hy + 1.f}, 10.5f, nxui::Color(0.06f, 0.16f, 0.28f, 0.14f * a), 18);
+                r.drawCircle({bx + 10.f, hy}, 10.f, (isPs ? nxui::Color(0.20f, 0.24f, 0.30f, 1.f) : kWhite).withAlpha(a), 18);
+                r.drawRoundedRectOutline({bx, hy - 10.f, 20.f, 20.f}, (raw == "A" ? kWiiuCyan : nxui::Color(0.68f, 0.77f, 0.85f, 1.f)).withAlpha(a), 10.f, 1.4f);
+            } else {
+                r.drawRoundedRect({bx, hy - 10.f, bw, 20.f}, (isPs ? nxui::Color(0.20f, 0.24f, 0.30f, 1.f) : kWhite).withAlpha(a), 10.f);
+                r.drawRoundedRectOutline({bx, hy - 10.f, bw, 20.f}, nxui::Color(0.68f, 0.77f, 0.85f, a), 10.f, 1.3f);
+            }
+            if (psFace) {
+                const float cx = bx + 10.f, d = 4.2f;
+                if (raw == "A") r.drawRoundedRectOutline({cx - 5.f, hy - 5.f, 10.f, 10.f}, nxui::Color(1.f, 0.44f, 0.46f, a), 5.f, 1.8f);
+                else if (raw == "B") {
+                    const nxui::Color c(0.45f, 0.74f, 1.f, a);
+                    r.drawLine({cx - d, hy - d}, {cx + d, hy + d}, c, 1.9f);
+                    r.drawLine({cx + d, hy - d}, {cx - d, hy + d}, c, 1.9f);
+                } else if (raw == "X") {
+                    const nxui::Color c(0.32f, 0.88f, 0.68f, a);
+                    r.drawLine({cx, hy - 4.8f}, {cx + 5.f, hy + 4.f}, c, 1.7f);
+                    r.drawLine({cx + 5.f, hy + 4.f}, {cx - 5.f, hy + 4.f}, c, 1.7f);
+                    r.drawLine({cx - 5.f, hy + 4.f}, {cx, hy - 4.8f}, c, 1.7f);
+                } else {
+                    r.drawRoundedRectOutline({cx - 4.4f, hy - 4.4f, 8.8f, 8.8f}, nxui::Color(0.95f, 0.56f, 0.86f, a), 1.2f, 1.7f);
+                }
+            } else {
+                const float sc = shown.size() > 2 ? 0.68f : 0.76f;
+                const nxui::Color ink = isPs ? kWhite : kWiiuInk;
+                textMid(r, m_fBadge, shown, bx + (bw - measured(m_fBadge, shown).x * sc) * 0.5f, hy, ink.withAlpha(a), sc);
+            }
+        };
+
+        std::vector<std::pair<const char*, std::string>> hints;
+        hints.push_back({"A", m_wiiuZone == 0 ? (m_page == kGames ? tr("Play") : tr("Open")) : tr("Select")});
+        if (m_wiiuZone == 0 && totalGames > 0) hints.push_back({"+", tr("Options")});
+        if (!wiiRemote) hints.push_back({"-", tr("Swap Screens")});
+        hints.push_back({(wiiRemote || m_settings.mapPages == 1) ? "L" : "ZL", tr("Tabs")});
+        if (m_searchActive || m_wiiuZone != 0) hints.push_back({"B", tr("Back")});
+
+        float hx = 1252.f;
+        for (auto it = hints.rbegin(); it != hints.rend(); ++it) {
+            const std::string raw = it->first;
+            const std::string shown = mapWiiuBtn(it->first);
+            const bool psFace = (prof == ControllerGlyphProfile::PlayStation) && (raw == "A" || raw == "B" || raw == "X" || raw == "Y");
+            const float bw = (psFace || shown.size() <= 1) ? 20.f
+                           : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.68f : 0.76f) + 12.f);
+            const float tw = measured(m_fBody, it->second).x * 0.78f;
+            hx -= tw;
+            textMid(r, m_fBody, it->second, hx, hy, kWiiuMuted.withAlpha(a), 0.78f);
+            hx -= 6.f + bw;
+            drawWiiuHintBadge(hx, raw, shown, bw);
+            hx -= 18.f;
+        }
+    }
+}
+
+void CardsActivity::navigateWiiU(int move, bool /*hDown*/, bool upDown, bool downDown, bool aDown, bool bDown) {
+    const auto& pg = games();
+    const int n = static_cast<int>(pg.size());
+    const int dockCount = 8 + ((m_settings.hide & kHideGrid) ? 0 : 1); // 7 or 8 applet circles + Swap Screens button
+    const std::vector<int> pages = steamPageList();
+    const int topCount = 1 + static_cast<int>(pages.size()) + (m_page == kGames && !topHidden(kTopSort) ? 1 : 0) + 1;
+
+    if (m_wiiuZone == 1) { // Bottom Wii U Dock
+        if (move) {
+            const int next = std::clamp(m_wiiuDockSel + move, 0, dockCount - 1);
+            if (next != m_wiiuDockSel) m_audio.play("navigation");
+            m_wiiuDockSel = next;
+        }
+        if (upDown || bDown) {
+            m_wiiuZone = 0;
+            m_audio.play("navigation");
+            return;
+        }
+        if (aDown) {
+            int idx = 0;
+            if (m_wiiuDockSel == idx++) { openDiscord(); return; }
+            if (m_wiiuDockSel == idx++) {
+#ifdef SWITCHU_MENU
+                openSocial();
+#else
+                openUsers();
+#endif
+                return;
+            }
+            if (m_wiiuDockSel == idx++) { openMusic(); return; }
+            if (!(m_settings.hide & kHideGrid) && m_wiiuDockSel == idx++) { openGrid(); return; }
+            if (m_wiiuDockSel == idx++) { openNotifications(); return; }
+            if (m_wiiuDockSel == idx++) { openQuick(); return; }
+            if (m_wiiuDockSel == idx++) { openSettings(); return; }
+            if (m_wiiuDockSel == idx++) { openPower(); return; }
+            toggleWiiuView();
+        }
+        return;
+    }
+
+    if (m_wiiuZone == 2) { // Top Bar
+        if (move) {
+            const int next = std::clamp(m_wiiuTopSel + move, 0, topCount - 1);
+            if (next != m_wiiuTopSel) m_audio.play("navigation");
+            m_wiiuTopSel = next;
+        }
+        if (downDown || bDown) {
+            m_wiiuZone = 0;
+            m_audio.play("navigation");
+            return;
+        }
+        if (aDown) {
+            if (m_wiiuTopSel == 0) { openProfile(); return; }
+            const int pIdx = m_wiiuTopSel - 1;
+            if (pIdx >= 0 && pIdx < static_cast<int>(pages.size())) {
+                goToPage(pages[(size_t)pIdx]);
+                m_wiiuZone = 0;
+                return;
+            }
+            const int afterPages = m_wiiuTopSel - 1 - static_cast<int>(pages.size());
+            if (m_page == kGames && !topHidden(kTopSort) && afterPages == 0) {
+                activateTop(kTopSort);
+                return;
+            }
+            openSearch();
+        }
+        return;
+    }
+
+    // Main Zone (m_wiiuZone == 0): View 0 (5x3 GamePad Grid) vs View 1 (WaraWara Plaza)
+    if (bDown && m_searchActive) {
+        clearSearchFilter();
+        return;
+    }
+    if (n == 0) {
+        if (upDown) { m_wiiuZone = 2; m_audio.play("navigation"); }
+        else if (downDown) { m_wiiuZone = 1; m_audio.play("navigation"); }
+        return;
+    }
+
+    if (m_wiiuView == 0) {
+        // View 0: 5x3 Wii U GamePad Grid
+        const int cur = std::clamp(sel(), 0, n - 1);
+        const int numPages = std::max(1, (n + 14) / 15);
+        m_wiiuGridPage = std::clamp(cur / 15, 0, numPages - 1);
+        const int local = cur - m_wiiuGridPage * 15;
+        const int row = local / 5, col = local % 5;
+
+        if (move < 0) {
+            if (col > 0) select(cur - 1);
+            else if (m_wiiuGridPage > 0) {
+                --m_wiiuGridPage;
+                m_wiiuGridSlide = -110.f;
+                select(std::min(n - 1, m_wiiuGridPage * 15 + row * 5 + 4));
+                m_audio.play("tab_transition");
+            }
+        } else if (move > 0) {
+            if (col < 4 && cur + 1 < n) select(cur + 1);
+            else if (m_wiiuGridPage < numPages - 1) {
+                ++m_wiiuGridPage;
+                m_wiiuGridSlide = 110.f;
+                select(std::min(n - 1, m_wiiuGridPage * 15 + row * 5));
+                m_audio.play("tab_transition");
+            }
+        }
+        if (upDown) {
+            if (row > 0) select(cur - 5);
+            else { m_wiiuZone = 2; m_audio.play("navigation"); }
+        } else if (downDown) {
+            if (row < 2 && cur + 5 < std::min(n, (m_wiiuGridPage + 1) * 15)) select(cur + 5);
+            else { m_wiiuZone = 1; m_audio.play("navigation"); }
+        }
+        if (aDown) {
+            press(1, sel());
+            play();
+        }
+    } else {
+        // View 1: WaraWara Plaza (7 clusters: 0..2 back row, 3..6 front row)
+        const int count = std::min(7, std::max(0, n - m_wiiuPlazaOffset));
+        if (count <= 0) {
+            m_wiiuPlazaOffset = 0;
+            m_wiiuPlazaSel = 0;
+            return;
+        }
+        m_wiiuPlazaSel = std::clamp(m_wiiuPlazaSel, 0, count - 1);
+        if (move < 0) {
+            if (m_wiiuPlazaSel > 0) {
+                --m_wiiuPlazaSel;
+                select(m_wiiuPlazaOffset + m_wiiuPlazaSel);
+                m_audio.play("navigation");
+            } else if (m_wiiuPlazaOffset > 0) {
+                m_wiiuPlazaOffset = std::max(0, m_wiiuPlazaOffset - 7);
+                m_wiiuPlazaSel = std::min(6, n - 1 - m_wiiuPlazaOffset);
+                select(m_wiiuPlazaOffset + m_wiiuPlazaSel);
+                m_audio.play("tab_transition");
+            }
+        } else if (move > 0) {
+            if (m_wiiuPlazaSel + 1 < count) {
+                ++m_wiiuPlazaSel;
+                select(m_wiiuPlazaOffset + m_wiiuPlazaSel);
+                m_audio.play("navigation");
+            } else if (m_wiiuPlazaOffset + 7 < n) {
+                m_wiiuPlazaOffset += 7;
+                m_wiiuPlazaSel = 0;
+                select(m_wiiuPlazaOffset);
+                m_audio.play("tab_transition");
+            }
+        }
+        if (upDown) {
+            if (m_wiiuPlazaSel >= 3) {
+                m_wiiuPlazaSel = std::min(2, m_wiiuPlazaSel - 3);
+                select(m_wiiuPlazaOffset + m_wiiuPlazaSel);
+                m_audio.play("navigation");
+            } else {
+                m_wiiuZone = 2;
+                m_audio.play("navigation");
+            }
+        } else if (downDown) {
+            if (m_wiiuPlazaSel < 3 && count > 3) {
+                m_wiiuPlazaSel = std::min(count - 1, m_wiiuPlazaSel + 3);
+                select(m_wiiuPlazaOffset + m_wiiuPlazaSel);
+                m_audio.play("navigation");
+            } else {
+                m_wiiuZone = 1;
+                m_audio.play("navigation");
+            }
+        }
+        if (aDown) {
+            const int gIdx = std::clamp(m_wiiuPlazaOffset + m_wiiuPlazaSel, 0, n - 1);
+            select(gIdx);
+            press(1, gIdx);
+            play();
+        }
+    }
+}
+
+bool CardsActivity::handleTouchWiiU(float x, float y, bool up) {
+    if (!up) return false;
+    for (auto it = m_wiiuHits.rbegin(); it != m_wiiuHits.rend(); ++it) {
+        if (it->first.contains(x, y)) {
+            auto run = it->second;
+            run();
+            return true;
+        }
     }
     return false;
 }

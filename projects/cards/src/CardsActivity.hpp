@@ -782,6 +782,7 @@ private:
     bool steam() const { return m_settings.style == 4 && !m_settings.gameStyle; }
     bool blades() const { return m_settings.style == 5 && !m_settings.gameStyle; }
     bool metro() const { return m_settings.style == 6 && !m_settings.gameStyle; }
+    bool wiiu() const { return m_settings.style == 7 && !m_settings.gameStyle; }
     // Blades (Xbox 360, 2005) & Metro (Xbox 360, 2012) authentic dashboards.
     void ensureXboxAssets();
     void drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
@@ -815,6 +816,40 @@ private:
     struct MetroTileHit { nxui::Rect rect; int hub = -1; int tileIdx = -1; int page = -1; int gameIdx = -1; std::string action; };
     std::vector<MetroTileHit> m_metroTileHits;
     std::vector<std::pair<nxui::Rect, int>> m_metroTabHits;
+
+    // Wii U Home Menu (style == 7): 2 authentic views (GamePad 5x3 glossy grid + WaraWara Plaza with real console & random Miis)
+    void startWiiuMiis();
+    void pollWiiuMiis();
+    void toggleWiiuView();
+    void drawWiiU(nxui::Renderer& r, float a);
+    void navigateWiiU(int move, bool hDown, bool upDown, bool downDown, bool aDown, bool bDown);
+    bool handleTouchWiiU(float x, float y, bool up);
+    int m_wiiuView = 0;        // 0 = Wii U Menu (5x3 GamePad grid), 1 = WaraWara Plaza (TV view)
+    float m_wiiuViewT = 0.f;   // 0..1 smooth crossfade/zoom between views
+    int m_wiiuGridPage = 0;    // subpage of 15 icons in GamePad 5x3 grid
+    float m_wiiuGridSlide = 0.f;
+    int m_wiiuZone = 0;        // 0 = grid/plaza, 1 = bottom dock, 2 = top bar
+    int m_wiiuDockSel = 0;
+    int m_wiiuTopSel = 0;
+    int m_wiiuPlazaOffset = 0;
+    int m_wiiuPlazaSel = 0;
+    int m_wiiuBubbleMii = 0;
+    float m_wiiuBubbleTimer = 0.f;
+    int m_wiiuJumpMii = -1;
+    float m_wiiuJumpT = 0.f;
+    struct WiiuMiiPixels {
+        int idx = 0, w = 0, h = 0;
+        std::vector<std::uint8_t> rgba;
+    };
+    std::vector<PlazaMiiData> m_wiiuMiis;
+    std::map<int, std::unique_ptr<nxui::Texture>> m_wiiuMiiTex;
+    std::mutex m_wiiuMiiMu;
+    std::vector<PlazaMiiData> m_wiiuMiisReady;
+    std::deque<WiiuMiiPixels> m_wiiuMiiPixReady;
+    bool m_wiiuMiisStarted = false, m_wiiuMiisLoaded = false;
+    std::atomic<bool> m_wiiuMiiStop{false};
+    std::future<void> m_wiiuMiiJob;
+    std::vector<std::pair<nxui::Rect, std::function<void()>>> m_wiiuHits;
 
     nxui::Font m_fMetroPivot, m_fBladeTab;
     bool m_xboxFontsLoaded = false;
