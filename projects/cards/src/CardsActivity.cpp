@@ -1751,13 +1751,14 @@ bool CardsActivity::reserveArtwork(std::uint64_t bytes) {
         for (auto it = m_art.begin(); it != m_art.end(); ++it) {
             const auto id = it->first;
             if ((chosen && chosen->id == id) || (m_locked && id == m_lockGameId) || id == m_bgId || id == m_bgPrevId ||
-                (!it->second.card && !it->second.bg && !it->second.icon)) continue;
+                m_visibleArtIds.count(id) > 0 ||
+                (!it->second.card && !it->second.bg && !it->second.icon && !it->second.logo)) continue;
             if (victim == m_art.end() || it->second.lastAccess < victim->second.lastAccess)
                 victim = it;
         }
         if (victim == m_art.end()) return false;
         auto& a = victim->second;
-        a.card.reset(); a.bg.reset(); a.icon.reset();
+        a.card.reset(); a.bg.reset(); a.icon.reset(); a.logo.reset();
         a.cardAsked = a.bgAsked = a.iconAsked = a.logoAsked = false;
         perfLine("[ART] evicted LRU entry; GPU bytes remain charged until retirement");
         // Never wait for retirement here. Retry admission on a later frame.
@@ -1767,12 +1768,13 @@ bool CardsActivity::reserveArtwork(std::uint64_t bytes) {
 }
 
 void CardsActivity::wantArt() {
+    if ((metro() || blades()) && !m_gamePageOpen && !m_gridOpen) return;
     auto& page = games();
     std::vector<Job> jobs;
     auto add = [&](int i, int what) {
         if (i < 0 || i >= static_cast<int>(page.size())) return;
         const Game& gg = page[(size_t)i];
-        if (gg.action == "grid") return; // All games/cards uses procedural minimalist glyph
+        if (hasMinimalNintendoGlyph(gg.action)) return; // All Titles & Nintendo apps use procedural minimalist glyphs
         Art& a = m_art[gg.id];
         a.lastAccess = ++m_artAccess;
         bool& asked = what == kBackground ? a.bgAsked : what == kIcon ? a.iconAsked : what == kLogo ? a.logoAsked : a.cardAsked;
@@ -1818,7 +1820,8 @@ void CardsActivity::wantArt() {
             auto found = std::find_if(page.begin(), page.end(), [&](const Game& g) { return g.id == it->game.id; });
             const int distance = found == page.end() ? 10000 : std::abs(static_cast<int>(found - page.begin()) - s);
             const int radius = it->what == kCard ? 12 : 2;
-            if (it->what != kLaunch && !(m_locked && it->game.id == m_lockGameId) && distance > radius) {
+            if (it->what != kLaunch && !(m_locked && it->game.id == m_lockGameId)
+                && m_visibleArtIds.count(it->game.id) == 0 && distance > radius) {
                 auto& a = m_art[it->game.id];
                 (it->what == kBackground ? a.bgAsked : it->what == kIcon ? a.iconAsked : it->what == kLogo ? a.logoAsked : a.cardAsked) = false;
                 it = m_jobs.erase(it);
@@ -1900,7 +1903,7 @@ void CardsActivity::takeArt() {
                     : d.what == kLogo       ? &it->second.logoAsked
                     : d.what == kCard       ? &it->second.cardAsked
                                             : nullptr;
-        if (d.what != kLaunch && d.id != selected && !(m_locked && d.id == m_lockGameId)) {
+        if (d.what != kLaunch && d.id != selected && !(m_locked && d.id == m_lockGameId) && m_visibleArtIds.count(d.id) == 0) {
             const auto& page = games();
             const auto found = std::find_if(page.begin(), page.end(), [&](const Game& g) { return g.id == d.id; });
             const int distance = found == page.end() ? 10000 : std::abs(static_cast<int>(found - page.begin()) - sel());
@@ -7399,7 +7402,10 @@ void CardsActivity::drawOptions(nxui::Renderer& r) {
     if (glassCard(g)) {
         frost(r, art, 24.f, glassTint(1.3f * a));
         r.drawRoundedRectOutline(art, nxui::Color(1.f, 1.f, 1.f, 0.18f * a), 24.f, 1.5f);
-        if (tex) {
+        if (hasMinimalNintendoGlyph(g.action)) {
+            const nxui::Color tileCol = m3() ? nxui::Color::lerp(m_m3.primary, m_m3.onSurface, 0.35f) : accent();
+            drawNintendoGlyph(r, g.action, art.x + art.width * 0.5f, art.y + art.height * 0.44f, 118.f, tileCol.withAlpha(a));
+        } else if (tex) {
             const float side = 170.f;
             const nxui::Rect ic{art.x + (art.width - side) * 0.5f, art.y + (art.height - side) * 0.42f, side, side};
             if (!g.action.empty()) r.drawTexture(tex, ic, kWhite.withAlpha(a));
@@ -14093,6 +14099,7 @@ void CardsActivity::draw(nxui::Renderer& r) {
     m_drawMarkMs = 0.f;
     m_drawMarkName = "";
     applyLayout(m3(), halo(), m_settings.gameStyle, steam());
+    if (!blades() && !metro()) m_visibleArtIds.clear();
     if (m3() || steam() || m_introOpen) updateM3(); // (the intro shows the styles in the game's colours; SteamOS's glow)
     drawStep("draw: the background");
     drawBackground(r);
@@ -14266,9 +14273,171 @@ void CardsActivity::drawGameCardGlyph(nxui::Renderer& r, float cx, float cy, flo
     }
 }
 
+bool CardsActivity::hasMinimalNintendoGlyph(const std::string& action) {
+    return action == "grid" || action == "news" || action == "controllers" || action == "browser"
+        || action == "mii" || action == "settings" || action == "eshop" || action == "album"
+        || action == "friends" || action == "nso";
+}
+
+bool CardsActivity::drawNintendoGlyph(nxui::Renderer& r, const std::string& action, float cx, float cy, float size, const nxui::Color& tint) {
+    if (action == "grid") {
+        drawGridGlyph(r, cx, cy, size, tint);
+        return true;
+    }
+    const nxui::Color hi = tint.withAlpha(0.92f * tint.a);
+    const nxui::Color md = tint.withAlpha(0.60f * tint.a);
+    const nxui::Color lo = tint.withAlpha(0.38f * tint.a);
+    const float stroke = std::max(2.f, size * 0.075f);
+
+    if (action == "news") {
+        // Minimalist folded newspaper / news feed card (two-tone translucent rounded shapes).
+        const float w = size * 0.90f, h = size * 0.78f;
+        const nxui::Rect card{cx - w * 0.5f, cy - h * 0.5f, w, h};
+        r.drawRoundedRect(card, lo, size * 0.14f);
+        const float pad = size * 0.10f;
+        // Bold hero headline tile (top-left) + accent square (top-right)
+        r.drawRoundedRect({card.x + pad, card.y + pad, w * 0.46f, h * 0.36f}, hi, size * 0.07f);
+        r.drawRoundedRect({card.x + pad + w * 0.52f, card.y + pad, w - pad * 2.f - w * 0.52f, h * 0.15f}, md, size * 0.04f);
+        r.drawRoundedRect({card.x + pad + w * 0.52f, card.y + pad + h * 0.21f, w - pad * 2.f - w * 0.52f, h * 0.15f}, hi, size * 0.04f);
+        // Clean horizontal article lines below
+        r.drawRoundedRect({card.x + pad, card.y + h * 0.58f, w - pad * 2.f, h * 0.11f}, hi, size * 0.04f);
+        r.drawRoundedRect({card.x + pad, card.y + h * 0.76f, (w - pad * 2.f) * 0.68f, h * 0.11f}, md, size * 0.04f);
+        return true;
+    }
+    if (action == "controllers") {
+        // Minimalist Nintendo Switch Joy-Con pair (translucent left + bold right).
+        const float jw = size * 0.37f, jh = size * 0.88f, gap = size * 0.11f;
+        const float rad = jw * 0.48f;
+        const nxui::Rect lj{cx - gap * 0.5f - jw, cy - jh * 0.5f, jw, jh};
+        const nxui::Rect rj{cx + gap * 0.5f,      cy - jh * 0.5f, jw, jh};
+        r.drawRoundedRect(lj, lo, rad);
+        r.drawRoundedRectOutline(lj, md, rad, std::max(1.5f, size * 0.045f));
+        r.drawRoundedRect(rj, hi, rad);
+        // Left Joy-Con: top stick + 4 D-pad dots
+        r.drawCircle({lj.x + jw * 0.52f, lj.y + jh * 0.28f}, size * 0.075f, hi, 18);
+        const float dcx = lj.x + jw * 0.52f, dcy = lj.y + jh * 0.62f, dr = size * 0.075f, dd = size * 0.032f;
+        r.drawCircle({dcx, dcy - dr}, dd, hi, 12);
+        r.drawCircle({dcx, dcy + dr}, dd, hi, 12);
+        r.drawCircle({dcx - dr, dcy}, dd, hi, 12);
+        r.drawCircle({dcx + dr, dcy}, dd, hi, 12);
+        // Right Joy-Con: subtle inner cutout stick & face buttons
+        const nxui::Color cut(0.08f, 0.10f, 0.14f, 0.42f * tint.a);
+        const float bcx = rj.x + jw * 0.48f, bcy = rj.y + jh * 0.30f;
+        r.drawCircle({bcx, bcy - dr}, dd, cut, 12);
+        r.drawCircle({bcx, bcy + dr}, dd, cut, 12);
+        r.drawCircle({bcx - dr, bcy}, dd, cut, 12);
+        r.drawCircle({bcx + dr, bcy}, dd, cut, 12);
+        r.drawCircle({rj.x + jw * 0.48f, rj.y + jh * 0.64f}, size * 0.075f, cut, 18);
+        return true;
+    }
+    if (action == "browser") {
+        // Minimalist geometric globe + compass meridian.
+        const float rad = size * 0.44f;
+        r.drawCircle({cx, cy}, rad, lo, 32);
+        r.drawRoundedRectOutline({cx - rad, cy - rad, rad * 2.f, rad * 2.f}, hi, rad, stroke);
+        // Meridian oval + equator bar
+        const float mw = rad * 0.92f;
+        r.drawRoundedRectOutline({cx - mw * 0.5f, cy - rad, mw, rad * 2.f}, hi, mw * 0.5f, std::max(1.8f, stroke * 0.78f));
+        r.drawRoundedRect({cx - rad + stroke * 0.5f, cy - stroke * 0.45f, (rad - stroke * 0.5f) * 2.f, stroke * 0.90f}, hi, stroke * 0.45f);
+        r.drawRoundedRect({cx - rad * 0.72f, cy - rad * 0.44f, rad * 1.44f, std::max(1.5f, stroke * 0.65f)}, md, stroke * 0.3f);
+        r.drawRoundedRect({cx - rad * 0.72f, cy + rad * 0.44f - stroke * 0.65f, rad * 1.44f, std::max(1.5f, stroke * 0.65f)}, md, stroke * 0.3f);
+        return true;
+    }
+    if (action == "mii") {
+        // Minimalist stylized Mii character silhouette + creative edit stylus badge.
+        const float headR = size * 0.19f;
+        const float headY = cy - size * 0.19f;
+        r.drawCircle({cx - size * 0.06f, headY}, headR, hi, 24);
+        const float bw = size * 0.60f, bh = size * 0.36f;
+        r.drawRoundedRect({cx - size * 0.06f - bw * 0.5f, cy + size * 0.05f, bw, bh}, lo, bh * 0.48f);
+        r.drawRoundedRect({cx - size * 0.06f - bw * 0.34f, cy + size * 0.09f, bw * 0.68f, bh * 0.56f}, md, bh * 0.30f);
+        // Diagonal minimalist edit stylus at bottom-right
+        const float px0 = cx + size * 0.16f, py0 = cy + size * 0.24f;
+        const float px1 = cx + size * 0.40f, py1 = cy - size * 0.02f;
+        r.drawLine({px0, py0}, {px1, py1}, hi, std::max(3.f, size * 0.10f));
+        r.drawCircle({px0 - size * 0.02f, py0 + size * 0.02f}, size * 0.045f, hi, 12);
+        return true;
+    }
+    if (action == "settings") {
+        // Minimalist 8-tooth geometric gear matching drawGridGlyph's clean two-tone translucency.
+        constexpr float kPi = 3.14159265f;
+        const float rOuter = size * 0.45f, rBody = size * 0.33f, rHole = size * 0.15f;
+        const float tw = size * 0.15f;
+        for (int i = 0; i < 8; ++i) {
+            const float ang = static_cast<float>(i) * (kPi * 0.25f);
+            const float ca = std::cos(ang), sa = std::sin(ang);
+            const float nx = -sa * (tw * 0.5f), ny = ca * (tw * 0.5f);
+            const nxui::Vec2 p0{cx + ca * (rBody * 0.78f) - nx, cy + sa * (rBody * 0.78f) - ny};
+            const nxui::Vec2 p1{cx + ca * rOuter - nx * 0.80f,   cy + sa * rOuter - ny * 0.80f};
+            const nxui::Vec2 p2{cx + ca * rOuter + nx * 0.80f,   cy + sa * rOuter + ny * 0.80f};
+            const nxui::Vec2 p3{cx + ca * (rBody * 0.78f) + nx, cy + sa * (rBody * 0.78f) + ny};
+            const nxui::Color tc = (i % 2 == 0) ? hi : md;
+            r.drawQuadColored(p0, p1, p2, p3, tc, tc, tc, tc);
+        }
+        r.drawCircle({cx, cy}, rBody, lo, 28);
+        r.drawRoundedRectOutline({cx - rBody, cy - rBody, rBody * 2.f, rBody * 2.f}, hi, rBody, std::max(2.5f, size * 0.11f));
+        r.drawCircle({cx, cy}, rHole, hi, 20);
+        return true;
+    }
+    if (action == "eshop") {
+        // Minimalist shopping bag with arched handle + bold rounded body.
+        const float hw = size * 0.38f, hh = size * 0.34f;
+        r.drawRoundedRectOutline({cx - hw * 0.5f, cy - size * 0.44f, hw, hh}, md, hw * 0.5f, std::max(2.2f, size * 0.085f));
+        const float bw = size * 0.78f, bh = size * 0.62f;
+        const nxui::Rect bag{cx - bw * 0.5f, cy - size * 0.18f, bw, bh};
+        r.drawRoundedRect(bag, hi, size * 0.14f);
+        // Translucent front pocket bar & handle rivet dots
+        r.drawRoundedRect({bag.x + bw * 0.16f, bag.y + bh * 0.44f, bw * 0.68f, bh * 0.30f},
+                          nxui::Color(0.08f, 0.10f, 0.14f, 0.28f * tint.a), size * 0.07f);
+        r.drawCircle({cx - hw * 0.36f, bag.y + bh * 0.20f}, size * 0.042f, nxui::Color(0.08f, 0.10f, 0.14f, 0.36f * tint.a), 12);
+        r.drawCircle({cx + hw * 0.36f, bag.y + bh * 0.20f}, size * 0.042f, nxui::Color(0.08f, 0.10f, 0.14f, 0.36f * tint.a), 12);
+        return true;
+    }
+    if (action == "album") {
+        // Minimalist rounded photo frame with layered mountain peaks & sun.
+        const float w = size * 0.90f, h = size * 0.76f;
+        const nxui::Rect fr{cx - w * 0.5f, cy - h * 0.5f, w, h};
+        r.drawRoundedRect(fr, lo, size * 0.14f);
+        r.drawRoundedRectOutline(fr, md, size * 0.14f, std::max(1.8f, size * 0.055f));
+        // Secondary back peak + primary front peak
+        const float baseY = fr.bottom() - size * 0.10f;
+        r.drawTriangle({fr.x + w * 0.38f, baseY}, {fr.x + w * 0.68f, fr.y + h * 0.38f}, {fr.right() - size * 0.09f, baseY}, md);
+        r.drawTriangle({fr.x + size * 0.09f, baseY}, {fr.x + w * 0.37f, fr.y + h * 0.26f}, {fr.x + w * 0.70f, baseY}, hi);
+        // Sun circle in upper-right sky
+        r.drawCircle({fr.right() - w * 0.24f, fr.y + h * 0.26f}, size * 0.095f, hi, 18);
+        return true;
+    }
+    if (action == "friends") {
+        // Minimalist duo of friend silhouettes (bold foreground + translucent companion).
+        // Companion (right, behind)
+        const float cx2 = cx + size * 0.20f;
+        r.drawCircle({cx2, cy - size * 0.14f}, size * 0.14f, lo, 20);
+        r.drawRoundedRect({cx2 - size * 0.22f, cy + size * 0.06f, size * 0.44f, size * 0.28f}, lo, size * 0.13f);
+        // Primary user (left, foreground)
+        const float cx1 = cx - size * 0.11f;
+        r.drawCircle({cx1, cy - size * 0.18f}, size * 0.18f, hi, 24);
+        r.drawRoundedRect({cx1 - size * 0.30f, cy + size * 0.05f, size * 0.60f, size * 0.34f}, hi, size * 0.16f);
+        return true;
+    }
+    if (action == "nso") {
+        // Minimalist Switch Online icon (paired solid & translucent Joy-Con silhouettes).
+        const float jw = size * 0.38f, jh = size * 0.84f, gap = size * 0.08f, rad = jw * 0.46f;
+        r.drawRoundedRect({cx - gap * 0.5f - jw, cy - jh * 0.5f, jw, jh}, hi, rad);
+        r.drawRoundedRect({cx + gap * 0.5f, cy - jh * 0.5f, jw, jh}, lo, rad);
+        r.drawCircle({cx - gap * 0.5f - jw * 0.5f, cy - jh * 0.18f}, size * 0.08f, nxui::Color(0.08f, 0.10f, 0.14f, 0.36f * tint.a), 16);
+        r.drawCircle({cx + gap * 0.5f + jw * 0.5f, cy + jh * 0.16f}, size * 0.08f, hi, 16);
+        return true;
+    }
+    return false;
+}
+
 void CardsActivity::icon(nxui::Renderer& r, const char* name, float cx, float cy, float size, const nxui::Color& tint) {
     if (name && std::strcmp(name, "grid") == 0) {
         drawGridGlyph(r, cx, cy, size, tint);
+        return;
+    }
+    if (name && std::strncmp(name, "sys_", 4) == 0 && hasMinimalNintendoGlyph(name + 4)) {
+        drawNintendoGlyph(r, name + 4, cx, cy, size, tint);
         return;
     }
     if (name && std::strcmp(name, "gamecard") == 0) {
@@ -15268,11 +15437,11 @@ void CardsActivity::drawCardExtras(nxui::Renderer& r) {
             const float side = ((nintendo ? 160.f : 150.f) + 8.f * t) * sc;
             const nxui::Rect iconRect{card.x + (card.width - side) * 0.5f, card.y + ((nintendo ? 36.f : 40.f) - 4.f * t) * sc,
                                       side, side};
-            if (g.action == "grid") {
-                // Minimalist adaptive 2x2 translucent squares (no solid circle backing).
+            if (hasMinimalNintendoGlyph(g.action)) {
+                // Minimalist adaptive translucent icons matching All Titles (no solid circle backing).
                 const nxui::Color tileCol = m3() ? nxui::Color::lerp(m_m3.primary, m_m3.onSurface, 0.35f) : accent();
-                drawGridGlyph(r, iconRect.x + iconRect.width * 0.5f, iconRect.y + iconRect.height * 0.5f, 102.f * sc,
-                              tileCol.withAlpha(alpha));
+                drawNintendoGlyph(r, g.action, iconRect.x + iconRect.width * 0.5f, iconRect.y + iconRect.height * 0.5f, 102.f * sc,
+                                  tileCol.withAlpha(alpha));
             } else if (tex) {
                 const float a = alpha * artIn;
                 if (nintendo) {
@@ -15430,7 +15599,10 @@ void CardsActivity::drawLaunch(nxui::Renderer& r) {
     auto drawFace = [&](const nxui::Rect& rect, float radius) {
         if (glass) {
             frost(r, rect, radius, nxui::Color(0.10f, 0.12f, 0.17f, 0.55f));
-            if (const nxui::Texture* ic = art && valid(art->card) ? art->card.get() : nullptr) {
+            if (g && hasMinimalNintendoGlyph(g->action)) {
+                drawNintendoGlyph(r, g->action, rect.x + rect.width * 0.5f, rect.y + rect.height * 0.44f,
+                                  std::min(rect.width, rect.height) * 0.44f, accent());
+            } else if (const nxui::Texture* ic = art && valid(art->card) ? art->card.get() : nullptr) {
                 const float side = std::min(rect.width, rect.height) * 0.6f;
                 drawIcon(ic, faceRect(ic, {rect.x + (rect.width - side) * 0.5f, rect.y + (rect.height - side) * 0.42f, side, side},
                                       rect.width * 0.86f), 1.f);
@@ -15567,7 +15739,10 @@ void CardsActivity::drawPanel(nxui::Renderer& r, float a) {
 
     const nxui::Rect iconRect{panel.x + 25.f + dx, panel.y + 20.f, 78.f, 78.f};
     float picRight = gs == 4 ? panel.x + 10.f : iconRect.x + iconRect.width; // (Zelda: just the words)
-    if (const nxui::Texture* ic = gs == 4 ? nullptr : gameIconTexture()) {
+    if (gs != 4 && hasMinimalNintendoGlyph(g.action)) {
+        const nxui::Color tileCol = accent();
+        drawNintendoGlyph(r, g.action, iconRect.x + iconRect.width * 0.5f, iconRect.y + iconRect.height * 0.5f, 58.f, tileCol.withAlpha(da));
+    } else if (const nxui::Texture* ic = gs == 4 ? nullptr : gameIconTexture()) {
         auto art = m_art.find(g.id);
         if (art != m_art.end() && art->second.iconKind == ArtKind::Title) {
             // Its own picture, no background: a little bigger, at its own shape (a logo is wide; the name moves along).
@@ -16961,7 +17136,12 @@ void CardsActivity::drawPanelM3(nxui::Renderer& r, float a) {
 
     // On the left: its title picture (Settings > Look > Title pictures) or its icon.
     float tx = panel.x + 30.f + dx;
-    if (const nxui::Texture* ic = gameIconTexture()) {
+    if (hasMinimalNintendoGlyph(g.action)) {
+        const nxui::Rect box{tx, cy - 52.f, 104.f, 104.f};
+        const nxui::Color tileCol = nxui::Color::lerp(c.primary, c.onSurface, 0.35f);
+        drawNintendoGlyph(r, g.action, box.x + box.width * 0.5f, box.y + box.height * 0.5f, 68.f, tileCol.withAlpha(da));
+        tx += box.width + 26.f;
+    } else if (const nxui::Texture* ic = gameIconTexture()) {
         auto art = m_art.find(g.id);
         if (art != m_art.end() && art->second.iconKind == ArtKind::Title) {
             const float aspect = ic->height() > 0 ? static_cast<float>(ic->width()) / static_cast<float>(ic->height()) : 1.f;
@@ -17818,6 +17998,12 @@ void CardsActivity::drawGrid(nxui::Renderer& r) {
     }
     // A card's picture: its cover, else its very small one.
     auto cover = [&](const Game& g, const nxui::Rect& at, float radius) {
+        if (hasMinimalNintendoGlyph(g.action)) {
+            r.drawRoundedRect(at, (md ? m_m3.surfaceHigh : nxui::Color(1.f, 1.f, 1.f, 0.10f)).withAlpha(a), radius);
+            const nxui::Color tileCol = md ? nxui::Color::lerp(m_m3.primary, m_m3.onSurface, 0.35f) : accent();
+            drawNintendoGlyph(r, g.action, at.x + at.width * 0.5f, at.y + at.height * 0.5f, std::min(at.width, at.height) * 0.52f, tileCol.withAlpha(a));
+            return true;
+        }
         const auto art = m_art.find(g.id);
         const auto th = m_thumbs.find(g.id);
         const bool full = art != m_art.end() && art->second.card && art->second.card->valid();
@@ -18746,8 +18932,43 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
     }
 }
 
+void CardsActivity::requestVisibleArt(const Game& g, bool wantBg, bool wantLogo) {
+    if (hasMinimalNintendoGlyph(g.action)) return;
+    m_visibleArtIds.insert(g.id);
+    Art& a = m_art[g.id];
+    a.lastAccess = ++m_artAccess;
+    if (m_time < a.retryAt) return;
+
+    std::vector<Job> addJobs;
+    if (!a.card && !a.cardAsked) {
+        a.cardAsked = true;
+        addJobs.push_back({g, kCard, m_artGen});
+    }
+    if (wantBg && g.action.empty() && !a.bg && !a.bgAsked) {
+        a.bgAsked = true;
+        addJobs.push_back({g, kBackground, m_artGen});
+    }
+    if (wantLogo && g.action.empty() && !a.logo && !a.logoAsked) {
+        a.logoAsked = true;
+        addJobs.push_back({g, kLogo, m_artGen});
+    }
+    if (addJobs.empty()) return;
+    {
+        std::lock_guard<std::mutex> lk(m_mu);
+        for (auto& j : addJobs) {
+            if (m_jobs.size() >= 28) {
+                (j.what == kBackground ? a.bgAsked : j.what == kLogo ? a.logoAsked : a.cardAsked) = false;
+                continue;
+            }
+            m_jobs.push_back(std::move(j));
+        }
+    }
+    m_cv.notify_all();
+}
+
 void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
     ensureXboxAssets();
+    m_visibleArtIds.clear();
     m_bladeSpineHits.clear();
     m_bladeRowHits.clear();
     m_bladeGamerHit = {};
@@ -19182,16 +19403,26 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
             const nxui::Rect ic{lp.x + 16.f, ry + 6.f, 34.f, 34.f};
             if (isLibrary) {
                 const Game& g = page[(size_t)i];
-                const auto artIt = m_art.find(g.id);
                 const bool onCart = m_gameCard.status == GameCardStatus::Ready && m_gameCard.contains(g.id);
-                if (g.action == "grid") {
-                    drawGameCardGlyph(r, ic.x + 17.f, ic.y + 17.f, 22.f, isSel ? cink : kWhite.withAlpha(A), true);
-                } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
-                    r.drawTextureRounded(artIt->second.icon.get(), ic, 5.f, kWhite.withAlpha(A));
-                } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
-                    drawCover(r, artIt->second.card.get(), ic, 5.f, kWhite.withAlpha(A));
+                if (hasMinimalNintendoGlyph(g.action)) {
+                    drawNintendoGlyph(r, g.action, ic.x + 17.f, ic.y + 17.f, 24.f, isSel ? cink : kWhite.withAlpha(A));
                 } else {
-                    r.drawRoundedRect(ic, nxui::Color(0.f, 0.f, 0.f, 0.25f * A), 5.f);
+                    requestVisibleArt(g, false, false);
+                    const auto artIt = m_art.find(g.id);
+                    const auto thIt = m_thumbs.find(g.id);
+                    const bool sqIcon = artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()
+                                     && artIt->second.iconKind == ArtKind::Icon;
+                    if (sqIcon) {
+                        r.drawTextureRounded(artIt->second.icon.get(), ic, 5.f, kWhite.withAlpha(A));
+                    } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
+                        drawCover(r, artIt->second.card.get(), ic, 5.f, kWhite.withAlpha(A),
+                                  artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                    } else if (thIt != m_thumbs.end() && thIt->second.tex && thIt->second.tex->valid()) {
+                        drawCover(r, thIt->second.tex.get(), ic, 5.f, kWhite.withAlpha(A),
+                                  thIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                    } else {
+                        r.drawRoundedRect(ic, nxui::Color(0.f, 0.f, 0.f, 0.25f * A), 5.f);
+                    }
                 }
                 const bool running = isRunning(g.id);
                 const float badgePad = (running ? 20.f : 0.f) + (onCart ? 22.f : 0.f);
@@ -19236,32 +19467,41 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
 
             if (isLibrary) {
                 const Game& g = page[(size_t)curSel];
-                const auto artIt = m_art.find(g.id);
                 const float artH = std::min(220.f, dp.height - 160.f - npH);
                 const nxui::Rect artBox{dp.x + 16.f, dp.y + 18.f, dp.width - 32.f, std::max(120.f, artH)};
                 r.drawRoundedRect(artBox, nxui::Color(0.12f, 0.14f, 0.18f, A), 8.f);
-                if (g.action == "grid") {
-                    drawGameCardGlyph(r, artBox.x + artBox.width * 0.5f, artBox.y + artBox.height * 0.5f, 88.f, kWhite.withAlpha(0.92f * A), true);
-                } else if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()) {
-                    drawCover(r, artIt->second.bg.get(), artBox, 8.f, kWhite.withAlpha(A));
-                    if (artIt->second.logo && artIt->second.logo->valid()) {
-                        r.drawGradientRect({artBox.x, artBox.bottom() - 78.f, artBox.width, 78.f},
-                                           nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.65f * A));
-                        const float lw = static_cast<float>(artIt->second.logo->width());
-                        const float lh = static_cast<float>(artIt->second.logo->height());
-                        const float s = std::min((artBox.width - 28.f) / std::max(1.f, lw), 76.f / std::max(1.f, lh));
-                        r.drawTexture(artIt->second.logo.get(),
-                                      {artBox.x + (artBox.width - lw * s) * 0.5f, artBox.bottom() - lh * s - 10.f, lw * s, lh * s},
-                                      kWhite.withAlpha(A));
+                if (hasMinimalNintendoGlyph(g.action)) {
+                    drawNintendoGlyph(r, g.action, artBox.x + artBox.width * 0.5f, artBox.y + artBox.height * 0.5f,
+                                      96.f, bladeGloss(base, 1.45f).withAlpha(A));
+                } else {
+                    requestVisibleArt(g, true, true);
+                    const auto artIt = m_art.find(g.id);
+                    const auto thIt = m_thumbs.find(g.id);
+                    if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()) {
+                        drawCover(r, artIt->second.bg.get(), artBox, 8.f, kWhite.withAlpha(A));
+                        if (artIt->second.logo && artIt->second.logo->valid()) {
+                            r.drawGradientRect({artBox.x, artBox.bottom() - 78.f, artBox.width, 78.f},
+                                               nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.65f * A));
+                            const float lw = static_cast<float>(artIt->second.logo->width());
+                            const float lh = static_cast<float>(artIt->second.logo->height());
+                            const float s = std::min((artBox.width - 28.f) / std::max(1.f, lw), 76.f / std::max(1.f, lh));
+                            r.drawTexture(artIt->second.logo.get(),
+                                          {artBox.x + (artBox.width - lw * s) * 0.5f, artBox.bottom() - lh * s - 10.f, lw * s, lh * s},
+                                          kWhite.withAlpha(A));
+                        }
+                    } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
+                        drawCover(r, artIt->second.card.get(), artBox, 8.f, kWhite.withAlpha(A),
+                                  artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                    } else if (thIt != m_thumbs.end() && thIt->second.tex && thIt->second.tex->valid()) {
+                        drawCover(r, thIt->second.tex.get(), artBox, 8.f, kWhite.withAlpha(A),
+                                  thIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                    } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()
+                               && artIt->second.iconKind == ArtKind::Icon) {
+                        const float side = std::min(artBox.width, artBox.height) * 0.72f;
+                        r.drawTextureRounded(artIt->second.icon.get(),
+                                             {artBox.x + (artBox.width - side) * 0.5f, artBox.y + (artBox.height - side) * 0.5f, side, side},
+                                             14.f, kWhite.withAlpha(A));
                     }
-                } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
-                    drawCover(r, artIt->second.card.get(), artBox, 8.f, kWhite.withAlpha(A),
-                              artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
-                } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
-                    const float side = std::min(artBox.width, artBox.height) * 0.72f;
-                    r.drawTextureRounded(artIt->second.icon.get(),
-                                         {artBox.x + (artBox.width - side) * 0.5f, artBox.y + (artBox.height - side) * 0.5f, side, side},
-                                         14.f, kWhite.withAlpha(A));
                 }
                 r.drawRoundedRectOutline(artBox, nxui::Color(1.f, 1.f, 1.f, 0.24f * A), 8.f, 1.f);
 
@@ -19488,6 +19728,7 @@ bool CardsActivity::handleTouchBlades(float x, float y, bool up, bool down, bool
 // -----------------------------------------------------------------------------
 void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
     ensureXboxAssets();
+    m_visibleArtIds.clear();
     m_metroTileHits.clear();
     m_metroTabHits.clear();
     m_metroProfileHit = {};
@@ -19907,35 +20148,50 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
                     nxui::Color(0.36f, 0.37f, 0.40f, ta), 0.90f);
             darkCaption = true;
         } else if (gp) {
-            const auto artIt = m_art.find(gp->id);
-            r.drawRect(rc, mtDark.withAlpha(ta));
-            if (gp->action == "grid") {
+            if (hasMinimalNintendoGlyph(gp->action)) {
+                // Minimalist adaptive Nintendo app glyph on flat Xbox green Metro tile (zero texture churn).
                 r.drawRect(rc, mtGreen.withAlpha(ta));
-                drawGameCardGlyph(r, rc.x + rc.width * 0.5f, rc.y + (rc.height - 28.f) * 0.5f, 52.f, kWhite.withAlpha(ta), true);
-            } else if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid() && (rc.width > 200.f || rc.height > 200.f)) {
-                drawCover(r, artIt->second.bg.get(), rc, 0.f, kWhite.withAlpha(ta));
-                if (t.spotlight && artIt->second.logo && artIt->second.logo->valid()) {
-                    const float lw = static_cast<float>(artIt->second.logo->width());
-                    const float lh = static_cast<float>(artIt->second.logo->height());
-                    const float s = std::min((rc.width - 44.f) / std::max(1.f, lw), 92.f / std::max(1.f, lh));
-                    r.drawTexture(artIt->second.logo.get(),
-                                  {rc.x + 18.f, rc.bottom() - 42.f - lh * s, lw * s, lh * s}, kWhite.withAlpha(ta));
+                const float gsz = std::clamp(std::min(rc.width, rc.height - 28.f) * 0.44f, 44.f, 84.f);
+                drawNintendoGlyph(r, gp->action, rc.x + rc.width * 0.5f, rc.y + (rc.height - 28.f) * 0.5f, gsz, kWhite.withAlpha(ta));
+            } else {
+                // Fixed deterministic artwork mode per unscaled tile size:
+                // - Hero/Spotlight slots (>= 340x240): hero bg (+ logo on spotlight), fallback card/thumb.
+                // - Standard tiles (173x130, 231x130): ALWAYS box/grid card (fallback thumb, or square icon).
+                // Never switches a standard tile between bg/card/icon/logo -> eliminates all flickering!
+                const bool heroSlot = (t.w >= 340.f && t.h >= 240.f);
+                requestVisibleArt(*gp, heroSlot, heroSlot && t.spotlight);
+                const auto artIt = m_art.find(gp->id);
+                const auto thIt = m_thumbs.find(gp->id);
+                r.drawRect(rc, mtDark.withAlpha(ta));
+                if (heroSlot && artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()) {
+                    drawCover(r, artIt->second.bg.get(), rc, 0.f, kWhite.withAlpha(ta));
+                    if (t.spotlight && artIt->second.logo && artIt->second.logo->valid()) {
+                        const float lw = static_cast<float>(artIt->second.logo->width());
+                        const float lh = static_cast<float>(artIt->second.logo->height());
+                        const float s = std::min((rc.width - 44.f) / std::max(1.f, lw), 92.f / std::max(1.f, lh));
+                        r.drawTexture(artIt->second.logo.get(),
+                                      {rc.x + 18.f, rc.bottom() - 42.f - lh * s, lw * s, lh * s}, kWhite.withAlpha(ta));
+                    }
+                } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
+                    drawCover(r, artIt->second.card.get(), rc, 0.f, kWhite.withAlpha(ta),
+                              artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                } else if (thIt != m_thumbs.end() && thIt->second.tex && thIt->second.tex->valid()) {
+                    drawCover(r, thIt->second.tex.get(), rc, 0.f, kWhite.withAlpha(ta),
+                              thIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()
+                           && artIt->second.iconKind == ArtKind::Icon) {
+                    if (heroSlot) {
+                        const float side = std::min(rc.width, rc.height - 36.f) * 0.72f;
+                        r.drawTexture(artIt->second.icon.get(),
+                                      {rc.x + (rc.width - side) * 0.5f, rc.y + (rc.height - 34.f - side) * 0.5f, side, side},
+                                      kWhite.withAlpha(ta));
+                    } else {
+                        drawCover(r, artIt->second.icon.get(), rc, 0.f, kWhite.withAlpha(ta));
+                    }
                 }
-            } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
-                drawCover(r, artIt->second.card.get(), rc, 0.f, kWhite.withAlpha(ta),
-                          artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
-            } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
-                if (rc.width > 200.f || rc.height > 200.f) {
-                    const float side = std::min(rc.width, rc.height - 36.f) * 0.72f;
-                    r.drawTexture(artIt->second.icon.get(),
-                                  {rc.x + (rc.width - side) * 0.5f, rc.y + (rc.height - 34.f - side) * 0.5f, side, side},
-                                  kWhite.withAlpha(ta));
-                } else {
-                    drawCover(r, artIt->second.icon.get(), rc, 0.f, kWhite.withAlpha(ta));
-                }
+                // Authentic crisp 34px semi-opaque flat Metro caption strip along the bottom!
+                r.drawRect({rc.x, rc.bottom() - 34.f, rc.width, 34.f}, nxui::Color(0.f, 0.f, 0.f, 0.58f * ta));
             }
-            // Authentic crisp 34px semi-opaque flat Metro caption strip along the bottom!
-            r.drawRect({rc.x, rc.bottom() - 34.f, rc.width, 34.f}, nxui::Color(0.f, 0.f, 0.f, 0.58f * ta));
         } else {
             // Flat Xbox 360 Green System / Live Action Tile
             r.drawRect(rc, t.tileColor.withAlpha(ta));

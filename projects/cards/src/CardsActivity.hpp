@@ -34,6 +34,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -810,6 +811,8 @@ private:
     bool m_xboxFontsLoaded = false;
     bool m_xboxScoreLoaded = false;
     int m_xboxGamerscore = 0;
+    std::set<std::uint64_t> m_visibleArtIds;
+    void requestVisibleArt(const Game& g, bool wantBg, bool wantLogo);
     void drawTopBarSteam(nxui::Renderer& r, float a);
     void drawPanelSteam(nxui::Renderer& r, float a);
     void drawDotsSteam(nxui::Renderer& r);
@@ -931,6 +934,8 @@ private:
     void icon(nxui::Renderer& r, const char* name, float cx, float cy, float size, const nxui::Color& tint);
     void drawGridGlyph(nxui::Renderer& r, float cx, float cy, float size, const nxui::Color& tint);
     void drawGameCardGlyph(nxui::Renderer& r, float cx, float cy, float size, const nxui::Color& tint, bool required = false);
+    static bool hasMinimalNintendoGlyph(const std::string& action);
+    bool drawNintendoGlyph(nxui::Renderer& r, const std::string& action, float cx, float cy, float size, const nxui::Color& tint);
     bool cardRect(int index, nxui::Rect& card, float& chosen);
     const nxui::Texture* gameIconTexture();
     nxui::Color accent(float a = 1.f) const;
