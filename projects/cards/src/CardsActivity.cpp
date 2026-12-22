@@ -347,26 +347,11 @@ std::string companionText() {
     std::ifstream f(kCompanionFile);
     return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
 }
-bool companionOn() { return companionText().find("\"enabled\":true") != std::string::npos; }
-std::string companionKey() {
-    const std::string text = companionText();
-    const size_t at = text.find("\"key\":\"");
-    return at == std::string::npos || text.size() < at + 7 + 32 ? std::string() : text.substr(at + 7, 32);
-}
-std::string setCompanion(bool on) { // (a new key the first time) the key
-    std::string key = companionKey();
-    if (key.size() != 32) {
-        unsigned char bytes[16];
-        randomGet(bytes, sizeof(bytes));
-        key.clear();
-        for (unsigned char b : bytes) {
-            char hex[3];
-            std::snprintf(hex, sizeof(hex), "%02x", b);
-            key += hex;
-        }
-    }
-    std::ofstream(kCompanionFile, std::ios::trunc) << "{\"enabled\":" << (on ? "true" : "false") << ",\"key\":\"" << key << "\"}\n";
-    return key;
+bool companionOn() { return false; } // Companion app disabled for now
+std::string companionKey() { return {}; }
+std::string setCompanion(bool /*on*/) {
+    std::ofstream(kCompanionFile, std::ios::trunc) << "{\"enabled\":false,\"key\":\"\"}\n";
+    return {};
 }
 
 // The companion app's changes to the settings: HOME's daemon leaves them in
@@ -826,7 +811,7 @@ bool CardsActivity::onCreate() {
     m_settings.load();
     ControllerDetector::instance().setOverride(static_cast<GlyphOverride>(std::clamp(m_settings.glyphOverride, 0, 8)));
     ControllerDetector::instance().init();
-    takePhoneSettings(m_settings); // (changed from the companion app while HOME was closed)
+    // Companion app disabled for now.
 #ifdef SWITCHU_MENU
     NxtifyAuth::ensureBootFlag();
     m_bootAutoPlayArmed = m_atBoot && m_settings.autoPlayMusic && m_settings.music;
@@ -1615,8 +1600,8 @@ void CardsActivity::worker(int index) {
         const Game look = forLookup(job.game); // (renamed: its pictures are found by its real name)
         std::vector<std::uint8_t> data;
         // Covers, backgrounds, icons and logos as shown last time (by size, box art, SteamGridDB or not).
-        const int shownW = job.what == kCard     ? static_cast<int>(300.f * m_pictureScale)
-                         : job.what == kIcon     ? static_cast<int>(160.f * m_pictureScale)
+        const int shownW = job.what == kCard     ? static_cast<int>(420.f * m_pictureScale)
+                         : job.what == kIcon     ? static_cast<int>(256.f * m_pictureScale)
                          : job.what == kLogo     ? 640
                                                  : 1280;
         const std::string shown =
@@ -1626,13 +1611,12 @@ void CardsActivity::worker(int index) {
                                              : job.what == kLogo ? "l" : "b")
                                              + (job.what == kLogo || key.empty() ? "" : "k") + "." + std::to_string(shownW))
                 : std::string();
-        // A cover's very small copy: on the SD card (read for every card at once when HOME
-        // starts) and kept under the cover (one let go shows that until it's back, not a blank).
+        // A cover's small fallback copy: kept crisp (128px) so scrolling never shows blurry 64px mush.
         auto makeSmall = [&]() {
             done.small = done.rgba;
             done.sw = done.w;
             done.sh = done.h;
-            shrink(done.small, done.sw, done.sh, 64);
+            scaleDown(done.small, done.sw, done.sh, 128);
         };
         if (!shown.empty() && readShown(shown, done.rgba, done.w, done.h, done.kind)) {
             // (ready as it is; a cover kept before the small copies existed gets its own now)
@@ -1672,19 +1656,18 @@ void CardsActivity::worker(int index) {
             if (px) {
                 done.rgba.assign(px, px + static_cast<size_t>(w) * h * 4);
                 stbi_image_free(px);
-                // Backgrounds sharp: scaled to the screen's 1280 (halving a 1280 banner to 640, or a
-                // box cover to 300, and stretching it was the blur); an icon a wash of its colours;
-                // cards as drawn.
+                // Crisp exact downscaling (scaleDown) instead of destructive power-of-2 halving (shrink)
+                // so covers and 256x256 homebrew icons stay razor-sharp across all themes.
                 const int maxW = job.what == kLaunch ? 1280
                                : job.what == kLogo ? 640
-                               : job.what == kIcon ? static_cast<int>(160.f * m_pictureScale)
-                               : job.what == kCard ? static_cast<int>(300.f * m_pictureScale) // drawn ~250 wide
+                               : job.what == kIcon ? static_cast<int>(256.f * m_pictureScale)
+                               : job.what == kCard ? static_cast<int>(420.f * m_pictureScale)
                                : done.kind == ArtKind::Icon ? 32
                                                             : 1280;
-                if (job.what == kBackground || job.what == kLaunch || job.what == kLogo) scaleDown(done.rgba, w, h, maxW);
-                else if (job.what == kCard && done.kind == ArtKind::Icon) // an app's icon, on glass ~150 wide: a
-                    scaleDown(done.rgba, w, h, static_cast<int>(160.f * m_pictureScale)); // 256 one took 4x the memory
-                else shrink(done.rgba, w, h, maxW);
+                if (job.what == kCard && done.kind == ArtKind::Icon)
+                    scaleDown(done.rgba, w, h, static_cast<int>(256.f * m_pictureScale));
+                else
+                    scaleDown(done.rgba, w, h, maxW);
                 done.w = w;
                 done.h = h;
                 // Kept as shown, when it's the picture for good (not one standing in while the
@@ -1760,13 +1743,29 @@ void CardsActivity::worker(int index) {
 bool CardsActivity::reserveArtwork(std::uint64_t bytes) {
     auto used = [&]() { return app().gpu().imageMemoryUsed(); };
     while (bytes > kArtworkBudget || used() > kArtworkBudget - bytes) {
-        auto victim = m_art.end();
         const Game* chosen = current();
+        auto isProtected = [&](std::uint64_t id) {
+            return (chosen && chosen->id == id) || (m_locked && id == m_lockGameId)
+                || id == m_bgId || id == m_bgPrevId || m_visibleArtIds.count(id) > 0;
+        };
+        // Pass 1: Evict heavy (~3.6MB) non-visible backgrounds first so visible/nearby covers stay crisp and cached!
+        auto bgVictim = m_art.end();
         for (auto it = m_art.begin(); it != m_art.end(); ++it) {
-            const auto id = it->first;
-            if ((chosen && chosen->id == id) || (m_locked && id == m_lockGameId) || id == m_bgId || id == m_bgPrevId ||
-                m_visibleArtIds.count(id) > 0 ||
-                (!it->second.card && !it->second.bg && !it->second.icon && !it->second.logo)) continue;
+            if (isProtected(it->first) || !it->second.bg) continue;
+            if (bgVictim == m_art.end() || it->second.lastAccess < bgVictim->second.lastAccess)
+                bgVictim = it;
+        }
+        if (bgVictim != m_art.end()) {
+            bgVictim->second.bg.reset();
+            bgVictim->second.bgAsked = false;
+            perfLine("[ART] evicted LRU background; preserving covers");
+            return false;
+        }
+        // Pass 2: Evict oldest non-visible full entry only when no non-visible backgrounds remain.
+        auto victim = m_art.end();
+        for (auto it = m_art.begin(); it != m_art.end(); ++it) {
+            if (isProtected(it->first)
+                || (!it->second.card && !it->second.bg && !it->second.icon && !it->second.logo)) continue;
             if (victim == m_art.end() || it->second.lastAccess < victim->second.lastAccess)
                 victim = it;
         }
@@ -1775,7 +1774,6 @@ bool CardsActivity::reserveArtwork(std::uint64_t bytes) {
         a.card.reset(); a.bg.reset(); a.icon.reset(); a.logo.reset();
         a.cardAsked = a.bgAsked = a.iconAsked = a.logoAsked = false;
         perfLine("[ART] evicted LRU entry; GPU bytes remain charged until retirement");
-        // Never wait for retirement here. Retry admission on a later frame.
         return false;
     }
     return true;
@@ -4127,35 +4125,8 @@ void CardsActivity::pumpDaemon() {
                 if ((n.payload & switchu::ns::AppViewFlag_IsGameCardInserted) || m_gameCard.contains(n.app_id))
                     invalidateGameCard();
                 break;
-            case M::CompanionLaunch: { // the companion app: play it, as if chosen here (not past the lock screen)
-                std::string nro; // (app_id 1: the homebrew in companion_nro.txt)
-                if (n.app_id == 1)
-                    if (FILE* f = std::fopen("sdmc:/config/TheLauncherNX/companion_nro.txt", "r")) {
-                        char line[512] = {};
-                        if (std::fgets(line, sizeof(line), f)) nro = line;
-                        std::fclose(f);
-                    }
-                auto bare = [](const std::string& p) { return p.rfind("sdmc:", 0) == 0 ? p.substr(5) : p; };
-                if (!m_locked && !m_asleep)
-                    for (const auto& page : m_pages)
-                        for (const Game& g : page)
-                            if ((nro.empty() ? g.id == n.app_id : !g.path.empty() && bare(g.path) == bare(nro)) && g.action.empty()) {
-                                const Game copy = g;
-                                if (copy.path.empty()) launchGame(copy);
-                                else openNro(copy.path);
-                                return;
-                            }
-                break;
-            }
-            case M::CompanionSettings: // the companion app changed some settings: in use now
-                if (takePhoneSettings(m_settings)) {
-                    applyLayout(m3(), halo(), m_settings.gameStyle, steam());
-                    applyTheme();
-                    m_clock24 = m_settings.clock24;
-                    m_audio.setMusic(homeMusic(), m_settings.musicVolume);
-                    m_audio.setShuffle(m_settings.shuffle);
-                    m_audio.setSounds(m_settings.sounds, m_settings.soundVolume);
-                }
+            case M::CompanionLaunch: // Companion app disabled for now.
+            case M::CompanionSettings:
                 break;
             case M::BatteryStatusChanged:
                 m_battery = std::to_string(switchu::smi::batteryPayloadPercentage(n.payload)) + "%";
@@ -5003,11 +4974,11 @@ const IntroKey kIntroKeys[] = {
     {"-", "Notifications"},
     {"HOME", "Back here from a game"},
 };
-const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro", "Wii U"};
+const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro"};
 const char* const kGameStyleNames[] = {"Off", "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro", "Wii U",
+const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro",
                                       "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-constexpr int kAllStyles = 12;
+constexpr int kAllStyles = 11;
 
 // One file out of a zip (a Themezer theme: its background, image.jpg).
 bool unzipOne(const std::string& zip, const char* name, const std::string& out) {
@@ -5030,7 +5001,7 @@ bool unzipOne(const std::string& zip, const char* name, const std::string& out) 
     if (!ok) std::remove(out.c_str());
     return ok;
 }
-constexpr int kStyles = 8;
+constexpr int kStyles = 7;
 } // namespace
 
 std::vector<CardsActivity::IntroStep> CardsActivity::introSteps() const {
@@ -5121,12 +5092,12 @@ void CardsActivity::updateIntro(float dt) {
         goToPage(kGames, 0);
         return;
     }
-    if (step.kind == kIntroStyle) { // 2 balanced rows: 0..5 top, 6..11 bottom
+    if (step.kind == kIntroStyle) { // 2 rows: 0..5 top, 6..10 bottom
         const int cur = unifiedStyleIndex();
         int nextIdx = cur;
         if (left && cur > 0) nextIdx = cur - 1;
         else if (right && cur < kAllStyles - 1) nextIdx = cur + 1;
-        else if (down && cur < 6) nextIdx = std::min(kAllStyles - 1, cur + 6);
+        else if (down && cur < 6) nextIdx = std::min(kAllStyles - 1, 6 + std::min(cur, 4));
         else if (up && cur >= 6) nextIdx = cur - 6;
         if (nextIdx != cur) {
             applyUnifiedStyle(nextIdx);
@@ -5182,14 +5153,25 @@ void CardsActivity::drawStylePreview(nxui::Renderer& r, const nxui::Rect& tile, 
     toHsl(m_m3Seed.a > 0.f ? m_m3Seed : accent(), h, s, l);
     if (style == 3) s = 0.f; // (Snow: no colour)
     const float p = s < 0.08f ? s : std::clamp(s * 1.25f, 0.45f, 0.9f), n = std::min(1.f, s / 0.6f);
-    std::vector<const nxui::Texture*> covers;
-    for (const Game& g : m_pages[kGames]) {
+    // Deterministically lock preview covers to the first 4 games (never shifting as covers load/evict!).
+    std::vector<const nxui::Texture*> covers(4, nullptr);
+    const size_t previewN = std::min<size_t>(4, m_pages[kGames].size());
+    for (size_t i = 0; i < previewN; ++i) {
+        const Game& g = m_pages[kGames][i];
+        m_visibleArtIds.insert(g.id);
         auto it = m_art.find(g.id);
-        if (it != m_art.end() && it->second.card && it->second.card->valid()) covers.push_back(it->second.card.get());
-        if (covers.size() == 4) break;
+        if (it != m_art.end() && it->second.card && it->second.card->valid()) {
+            it->second.lastAccess = ++m_artAccess;
+            covers[i] = it->second.card.get();
+        } else {
+            auto th = m_thumbs.find(g.id);
+            if (th != m_thumbs.end() && th->second.tex && th->second.tex->valid())
+                covers[i] = th->second.tex.get();
+        }
     }
     auto cover = [&](const nxui::Rect& at, float radius, int i) {
-        if (i < static_cast<int>(covers.size())) drawCover(r, covers[(size_t)i], at, radius, kWhite.withAlpha(a));
+        const nxui::Texture* cTex = (i >= 0 && i < 4) ? covers[(size_t)i] : nullptr;
+        if (cTex) drawCover(r, cTex, at, radius, kWhite.withAlpha(a));
         else r.drawRoundedRect(at, hsl(h + 0.08f * static_cast<float>(i), 0.35f * n, 0.45f, a), radius);
     };
     r.pushClipRect(tile);
@@ -5282,41 +5264,8 @@ void CardsActivity::drawStylePreview(nxui::Renderer& r, const nxui::Rect& tile, 
         r.drawRect(R(878.f, 449.f, 173.f, 130.f), mtG);
         // Peeking right Social hub (pale silver Gamer Card, 42% alpha)
         r.drawRect(R(1206.f, 181.f, 160.f, 398.f), nxui::Color(0.91f, 0.91f, 0.92f, 0.42f * a));
-    } else if (style == 7) { // Wii U Home Menu (GamePad 5x3 glossy grid + WaraWara Plaza)
-        r.drawGradientRect(tile, nxui::Color(0.96f, 0.98f, 1.f, a), nxui::Color(0.83f, 0.91f, 0.97f, a));
-        // Soft floating WaraWara bokeh shapes
-        r.drawCircle({tile.x + 180.f * k, tile.y + 160.f * k}, 70.f * k, nxui::Color(1.f, 1.f, 1.f, 0.45f * a), 16);
-        r.drawCircle({tile.x + 1090.f * k, tile.y + 240.f * k}, 90.f * k, nxui::Color(0.14f, 0.78f, 0.95f, 0.14f * a), 16);
-        // Top-left Mii circle + top-center page pill
-        r.drawCircle({tile.x + 62.f * k, tile.y + 38.f * k}, 24.f * k, kWhite.withAlpha(a), 16);
-        r.drawRoundedRectOutline(R(38.f, 14.f, 48.f, 48.f), nxui::Color(0.f, 0.60f, 0.78f, a), 24.f * k, 1.5f);
-        r.drawRoundedRect(R(420.f, 18.f, 440.f, 40.f), kWhite.withAlpha(0.92f * a), 20.f * k);
-        r.drawRoundedRect(R(434.f, 24.f, 118.f, 28.f), nxui::Color(0.f, 0.60f, 0.78f, a), 14.f * k);
-        // Authentic 5x3 glossy Wii U icon grid
-        for (int row = 0; row < 3; ++row) {
-            for (int col = 0; col < 5; ++col) {
-                const nxui::Rect cell = R(237.f + 166.f * static_cast<float>(col), 96.f + 146.f * static_cast<float>(row), 136.f, 132.f);
-                const int idx = row * 5 + col;
-                if (idx < 5) {
-                    r.drawRoundedRect(cell, kWhite.withAlpha(a), 24.f * k);
-                    cover(R(cell.x / k - tile.x / k + 4.f, cell.y / k - tile.y / k + 4.f, 128.f, 124.f), 20.f * k, idx);
-                } else {
-                    r.drawRoundedRect(cell, nxui::Color(1.f, 1.f, 1.f, 0.55f * a), 24.f * k);
-                    r.drawRoundedRectOutline(cell, nxui::Color(0.75f, 0.84f, 0.92f, 0.8f * a), 24.f * k, 1.f);
-                }
-                if (idx == 0)
-                    r.drawRoundedRectOutline(R(232.f, 91.f, 146.f, 142.f), nxui::Color(0.08f, 0.74f, 0.96f, a), 28.f * k, 2.5f);
-            }
-        }
-        // Bottom pearl dock + glossy colored applet circles + iconic aqua Swap Screens pill
-        r.drawRoundedRect(R(0.f, 594.f, 1280.f, 126.f), nxui::Color(0.96f, 0.98f, 1.f, 0.94f * a), 0.f);
-        const nxui::Color dockCols[] = {{0.33f, 0.76f, 0.16f, a}, {0.96f, 0.51f, 0.13f, a}, {0.91f, 0.31f, 0.53f, a},
-                                        {1.f, 0.53f, 0.f, a}, {0.07f, 0.70f, 0.66f, a}, {0.43f, 0.50f, 0.58f, a}};
-        for (int i = 0; i < 6; ++i)
-            r.drawCircle({tile.x + (110.f + 94.f * static_cast<float>(i)) * k, tile.y + 636.f * k}, 28.f * k, dockCols[i], 16);
-        r.drawRoundedRect(R(1038.f, 606.f, 206.f, 58.f), nxui::Color(0.f, 0.60f, 0.78f, a), 29.f * k);
-    } else if (style >= 8 && style <= 11) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
-        const int gs = style - 7;
+    } else if (style >= 7 && style <= 10) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
+        const int gs = style - 6;
         if (gs == 1) { // Mario Kart
             r.drawGradientRect(tile, nxui::Color(0.10f, 0.25f, 0.58f, a), nxui::Color(0.85f, 0.14f, 0.18f, a));
             for (int i = 0; i < 4; ++i) cover(R(144.f + 260.f * static_cast<float>(i), 110.f, 220.f, 310.f), 24.f * k, i);
@@ -5491,7 +5440,7 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
             }
             break;
         }
-        case kIntroStyle: { // all 12 unified styles in 2 balanced rows (6 top, 6 bottom)
+        case kIntroStyle: { // all 11 unified styles in 2 rows (6 top, 5 bottom)
             centred(m_fHead, "Pick a style", 96.f + rise, ink.withAlpha(ea));
             centred(m_fBody, "It changes as you choose. Settings > Customisation > Style changes it later.", 138.f + rise, quiet.withAlpha(ea));
             const int cur = unifiedStyleIndex();
@@ -5499,7 +5448,7 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
             for (int i = 0; i < kAllStyles; ++i) {
                 const bool on = cur == i;
                 const bool row2 = i >= 6;
-                const int cols = 6, col = row2 ? i - 6 : i;
+                const int cols = row2 ? 5 : 6, col = row2 ? i - 6 : i;
                 const float x0 = (1280.f - tw * cols - gap * (cols - 1)) * 0.5f;
                 const float y0 = row2 ? 392.f : 206.f;
                 const float de = easeOut(m_introStepIn * 1.6f - 0.05f * static_cast<float>(i));
@@ -8848,15 +8797,15 @@ bool CardsActivity::musicActuallyPlaying() const {
 }
 
 int CardsActivity::unifiedStyleIndex() const {
-    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 7 + m_settings.gameStyle;
-    return std::clamp(m_settings.style, 0, 7);
+    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 6 + m_settings.gameStyle;
+    return std::clamp(m_settings.style, 0, 6);
 }
 
 void CardsActivity::applyUnifiedStyle(int idx) {
     idx = std::clamp(idx, 0, kAllStyles - 1);
-    if (idx >= 8) {
+    if (idx >= 7) {
         m_settings.style = 0;
-        m_settings.gameStyle = idx - 7;
+        m_settings.gameStyle = idx - 6;
     } else {
         m_settings.style = idx;
         m_settings.gameStyle = 0;
@@ -8896,7 +8845,7 @@ void CardsActivity::updateStylePicker(float dt) {
     int next = m_stylePickerSel;
     if (left && m_stylePickerSel > 0) next = m_stylePickerSel - 1;
     else if (right && m_stylePickerSel < kAllStyles - 1) next = m_stylePickerSel + 1;
-    else if (down && m_stylePickerSel < 6) next = std::min(kAllStyles - 1, m_stylePickerSel + 6);
+    else if (down && m_stylePickerSel < 6) next = std::min(kAllStyles - 1, 6 + std::min(m_stylePickerSel, 4));
     else if (up && m_stylePickerSel >= 6) next = m_stylePickerSel - 6;
     if (next != m_stylePickerSel) {
         m_stylePickerSel = next;
@@ -8935,7 +8884,7 @@ void CardsActivity::drawStylePicker(nxui::Renderer& r) {
     for (int i = 0; i < kAllStyles; ++i) {
         const bool on = m_stylePickerSel == i;
         const bool row2 = i >= 6;
-        const int cols = 6, col = row2 ? i - 6 : i;
+        const int cols = row2 ? 5 : 6, col = row2 ? i - 6 : i;
         const float x0 = (1280.f - tw * cols - gap * (cols - 1)) * 0.5f;
         const float y0 = row2 ? 392.f : 206.f;
         nxui::Rect tile{x0 + (tw + gap) * static_cast<float>(col), y0, tw, th};
@@ -10852,15 +10801,7 @@ void CardsActivity::buildSettings() {
                 std::ofstream("sdmc:/config/TheLauncherNX/presence.json", std::ios::trunc) << (on ? "{\"enabled\":true}\n" : "{\"enabled\":false}\n");
                 if (on) say("Your Discord profile shows the game you're playing.");
             }, "Your account, your risk"));
-        items.push_back(toggle("Companion app", []() { return companionOn(); }, [this]() {
-            const bool on = !companionOn();
-            setCompanion(on);
-            if (on) openCompanionQr();
-        }, "Your Switch on your phone"));
-        items.push_back(action("Pair a phone", [this]() {
-            setCompanion(true);
-            openCompanionQr();
-        }));
+        // Companion app disabled for now.
         MenuItem padTest = action("Test buttons and sticks", [this]() { openPadTest(); });
         padTest.detail = "Sticks, buttons and the touch screen";
         items.push_back(std::move(padTest));
@@ -15992,6 +15933,7 @@ void CardsActivity::drawCards(nxui::Renderer& r) {
         float t = 0.f;
         if (!cardRect(i, card, t)) continue;
         const Game& g = page[(size_t)i];
+        m_visibleArtIds.insert(g.id);
         if (glassCard(g)) continue; // glass: drawn over the blur (drawCardExtras)
         const float k = std::max(0.f, static_cast<float>(i) - m_scroll + 1.f);
         const float term = (m_intro - 0.1f - 0.07f * k) / 0.5f;
@@ -16011,25 +15953,27 @@ void CardsActivity::drawCards(nxui::Renderer& r) {
                           nxui::Color(0.f, 0.f, 0.f, shadow * alpha), kCardRadius + 3.f);
         if (soft()) softSurface(r, card, kCardRadius, m_m3.surface, alpha); // (Soft: raised off the surface)
         auto it = m_art.find(g.id);
+        if (it != m_art.end()) it->second.lastAccess = ++m_artAccess;
         const bool haveCard = it != m_art.end() && it->second.card && it->second.card->valid();
         const nxui::Texture* tex = haveCard ? it->second.card.get() : nullptr;
         const float artIn = haveCard ? easeOut((m_time - it->second.cardIn) / 0.35f) : 0.f;
-        // The very small cover: there at once (read for every game while HOME
-        // started), drawn until the full one fades in over it.
+        // The small cover fallback (now crisp 128px): drawn only while the full cover is loading.
         const auto th = m_thumbs.find(g.id);
         const nxui::Texture* thumbTex =
             th != m_thumbs.end() && th->second.tex && (!haveCard || artIn < 1.f) ? th->second.tex.get() : nullptr;
         const float thumbIn = thumbTex ? easeOut(std::min(1.f, (m_time - th->second.in) / 0.2f)) : 0.f;
-        if (thumbTex) {
+        // Under the art (and while it's coming): the name on glass (or SteamOS slate).
+        const bool steamWide = steam() && t > 0.5f;
+        const nxui::Texture* steamHero = (steamWide && it != m_art.end() && it->second.bg && it->second.bg->valid()
+                                          && it->second.bgKind != ArtKind::Icon
+                                          && it->second.bg->width() >= 256
+                                          && it->second.bg->width() > it->second.bg->height())
+                                         ? it->second.bg.get() : nullptr;
+        if (thumbTex && !steamHero) {
             const auto pf = fitOf(g.id, false);
             drawCover(r, thumbTex, card, kCardRadius, kWhite.withAlpha(alpha * thumbIn),
                       th->second.kind == ArtKind::Box ? 0.125f : 0.f, 0.f, pf.zoom, pf.x, pf.y); // (trimmed as the full one is)
         }
-        // Under the art (and while it's coming): the name on glass (or SteamOS slate).
-        const bool steamWide = steam() && t > 0.5f;
-        const nxui::Texture* steamHero = (steamWide && it != m_art.end() && it->second.bg && it->second.bg->valid()
-                                          && it->second.bg->width() >= it->second.bg->height())
-                                         ? it->second.bg.get() : nullptr;
         if (artIn < 1.f && !thumbTex && !steamHero) {
             r.drawRoundedRect(card, (steam() ? kSteamCard : nxui::Color(0.28f, 0.31f, 0.40f, 1.f)).withAlpha(0.90f * alpha), kCardRadius);
             if (landed) {
@@ -16135,29 +16079,45 @@ void CardsActivity::drawCardExtras(nxui::Renderer& r) {
                 r.popClipRect();
             }
             auto it = m_art.find(g.id);
+            if (it != m_art.end()) it->second.lastAccess = ++m_artAccess;
             const nxui::Texture* tex = it != m_art.end() && it->second.card && it->second.card->valid() ? it->second.card.get()
                                                                                                         : nullptr;
             const float artIn = tex ? easeOut((m_time - it->second.cardIn) / 0.35f) : 0.f;
-            // The icon inside the card's border, with room around it. Nintendo's
-            // (HomeNX's own pictures) as they're drawn; an app's square icon rounded.
+            // Strictly clip interior of glassCard to `card` so icons & labels NEVER overflow their frame!
+            r.pushClipRect(card);
             const bool nintendo = !g.action.empty();
             const float sc = steam() ? std::min(1.f, card.height / 280.f) : std::min(1.f, card.height / kCardH);
-            const float side = ((nintendo ? (steam() ? 112.f : 160.f) : (steam() ? 108.f : 150.f)) + 8.f * t) * sc;
+            const float rawSide = ((nintendo ? (steam() ? 112.f : 160.f) : (steam() ? 108.f : 150.f)) + 8.f * t) * sc;
+            const float maxSideW = std::max(16.f, card.width - 24.f);
+            const float maxSideH = std::max(16.f, card.height - (steam() ? 86.f : 112.f));
+            const float side = std::min({rawSide, maxSideW, maxSideH});
             const nxui::Rect iconRect{card.x + (card.width - side) * 0.5f,
-                                      card.y + ((steam() ? 28.f : (nintendo ? 36.f : 40.f)) - 4.f * t) * sc,
+                                      card.y + ((steam() ? 24.f : (nintendo ? 36.f : 40.f)) - 4.f * t) * sc,
                                       side, side};
             if (hasMinimalNintendoGlyph(g.action)) {
                 // Minimalist adaptive translucent icons matching All Titles (no solid circle backing).
                 const nxui::Color tileCol = steam() ? (t > 0.5f ? kWhite : kSteamBlue)
                                           : m3() ? nxui::Color::lerp(m_m3.primary, m_m3.onSurface, 0.35f) : accent();
                 drawNintendoGlyph(r, g.action, iconRect.x + iconRect.width * 0.5f, iconRect.y + iconRect.height * 0.5f,
-                                  (steam() ? 84.f : 102.f) * sc, tileCol.withAlpha(alpha));
+                                  std::min((steam() ? 84.f : 102.f) * sc, side * 0.85f), tileCol.withAlpha(alpha));
             } else if (tex) {
                 const float a = alpha * artIn;
                 if (nintendo) {
                     r.drawTexture(tex, iconRect, kWhite.withAlpha(a));
                 } else {
-                    const nxui::Rect face = faceRect(tex, iconRect, card.width - 24.f);
+                    nxui::Rect face = faceRect(tex, iconRect, maxSideW);
+                    if (face.width > maxSideW) {
+                        const float k = maxSideW / face.width;
+                        face.width *= k;
+                        face.height *= k;
+                    }
+                    if (face.height > maxSideH) {
+                        const float k = maxSideH / face.height;
+                        face.width *= k;
+                        face.height *= k;
+                    }
+                    face.x = card.x + (card.width - face.width) * 0.5f;
+                    face.y = iconRect.y + (side - face.height) * 0.5f;
                     const float round = steam() ? 12.f : (face.height < side ? 16.f : 34.f);
                     r.drawRoundedRect({face.x, face.y + 6.f, face.width, face.height},
                                       nxui::Color(0.f, 0.f, 0.f, 0.18f * a), round); // a soft shadow under it
@@ -16166,13 +16126,13 @@ void CardsActivity::drawCardExtras(nxui::Renderer& r) {
             } else if (!nintendo) {
                 r.drawRoundedRect(iconRect, nxui::Color(1.f, 1.f, 1.f, 0.08f * alpha), steam() ? 12.f : 34.f);
             }
-            if (landed) {
-                const float maxLabelW = std::max(60.f, card.width - 24.f);
-                const float ts = steam() ? 0.86f : card.width / kCardW;
+            if (landed && card.width >= 56.f) {
+                const float maxLabelW = std::max(32.f, card.width - 24.f);
+                const float ts = steam() ? 0.86f : std::min(1.f, card.width / kCardW);
                 const float fitted = fitScale(m_fLabel, g.name, maxLabelW / ts), ns = fitted * ts;
                 const std::string name = fit(m_fLabel, g.name, maxLabelW, ns);
                 r.drawText(name, {card.x + (card.width - measured(m_fLabel, name).x * ns) * 0.5f,
-                                  iconRect.y + side + (steam() ? 22.f : 26.f) * sc},
+                                  iconRect.y + side + (steam() ? 20.f : 26.f) * sc},
                            &m_fLabel, kWhite.withAlpha(alpha), ns);
                 const std::string about = !g.action.empty() ? g.author
                                         : g.path.empty() ? lastPlayed(g.lastPlayed) // installed: a forwarder, a game without a cover
@@ -16180,9 +16140,10 @@ void CardsActivity::drawCardExtras(nxui::Renderer& r) {
                 const float bts = steam() ? 0.80f : ts;
                 const std::string by = fit(m_fBody, about, maxLabelW, bts);
                 r.drawText(by, {card.x + (card.width - measured(m_fBody, by).x * bts) * 0.5f,
-                                iconRect.y + side + (steam() ? 48.f : 58.f) * sc}, &m_fBody,
+                                iconRect.y + side + (steam() ? 46.f : 58.f) * sc}, &m_fBody,
                            nxui::Color(0.62f, 0.67f, 0.73f, alpha), bts);
             }
+            r.popClipRect();
             if (steam()) r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.10f * alpha), kCardRadius, 1.f);
             else if (!m3()) r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.20f * alpha), kCardRadius, 1.5f);
             if (nroUpdate(g)) { // a newer version: a green "Update" tag in the corner
@@ -20331,10 +20292,15 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
                     drawNintendoGlyph(r, g.action, artBox.x + artBox.width * 0.5f, artBox.y + artBox.height * 0.5f,
                                       96.f, bladeGloss(base, 1.45f).withAlpha(A));
                 } else {
-                    requestVisibleArt(g, true, true);
+                    const bool wantHero = !g.homebrew || g.fetchArt;
+                    requestVisibleArt(g, wantHero, wantHero);
                     const auto artIt = m_art.find(g.id);
                     const auto thIt = m_thumbs.find(g.id);
-                    if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()) {
+                    const bool realBg = wantHero && artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()
+                                     && artIt->second.bgKind != ArtKind::Icon
+                                     && artIt->second.bg->width() >= 256
+                                     && artIt->second.bg->width() > artIt->second.bg->height();
+                    if (realBg) {
                         drawCover(r, artIt->second.bg.get(), artBox, 8.f, kWhite.withAlpha(A));
                         if (artIt->second.logo && artIt->second.logo->valid()) {
                             r.drawGradientRect({artBox.x, artBox.bottom() - 78.f, artBox.width, 78.f},
@@ -20347,8 +20313,16 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
                                           kWhite.withAlpha(A));
                         }
                     } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
-                        drawCover(r, artIt->second.card.get(), artBox, 8.f, kWhite.withAlpha(A),
-                                  artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                        if (artIt->second.kind == ArtKind::Icon) {
+                            // Crisp native 256x256 homebrew icon centered cleanly (never stretched/blurred!)
+                            const float side = std::min(artBox.width - 24.f, artBox.height - 20.f);
+                            r.drawTextureRounded(artIt->second.card.get(),
+                                                 {artBox.x + (artBox.width - side) * 0.5f, artBox.y + (artBox.height - side) * 0.5f, side, side},
+                                                 16.f, kWhite.withAlpha(A));
+                        } else {
+                            drawCover(r, artIt->second.card.get(), artBox, 8.f, kWhite.withAlpha(A),
+                                      artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                        }
                     } else if (thIt != m_thumbs.end() && thIt->second.tex && thIt->second.tex->valid()) {
                         drawCover(r, thIt->second.tex.get(), artBox, 8.f, kWhite.withAlpha(A),
                                   thIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
@@ -21015,12 +20989,16 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
                 // - Hero/Spotlight slots (>= 340x240): hero bg (+ logo on spotlight), fallback card/thumb.
                 // - Standard tiles (173x130, 231x130): ALWAYS box/grid card (fallback thumb, or square icon).
                 // Never switches a standard tile between bg/card/icon/logo -> eliminates all flickering!
-                const bool heroSlot = (t.w >= 340.f && t.h >= 240.f);
+                const bool heroSlot = (t.w >= 340.f && t.h >= 240.f) && (!gp->homebrew || gp->fetchArt);
                 requestVisibleArt(*gp, heroSlot, heroSlot && t.spotlight);
                 const auto artIt = m_art.find(gp->id);
                 const auto thIt = m_thumbs.find(gp->id);
                 r.drawRect(rc, mtDark.withAlpha(ta));
-                if (heroSlot && artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()) {
+                const bool realBg = heroSlot && artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()
+                                 && artIt->second.bgKind != ArtKind::Icon
+                                 && artIt->second.bg->width() >= 256
+                                 && artIt->second.bg->width() > artIt->second.bg->height();
+                if (realBg) {
                     drawCover(r, artIt->second.bg.get(), rc, 0.f, kWhite.withAlpha(ta));
                     if (t.spotlight && artIt->second.logo && artIt->second.logo->valid()) {
                         const float lw = static_cast<float>(artIt->second.logo->width());
@@ -21030,8 +21008,15 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
                                       {rc.x + 18.f, rc.bottom() - 42.f - lh * s, lw * s, lh * s}, kWhite.withAlpha(ta));
                     }
                 } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
-                    drawCover(r, artIt->second.card.get(), rc, 0.f, kWhite.withAlpha(ta),
-                              artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                    if (artIt->second.kind == ArtKind::Icon && t.w >= 340.f) {
+                        const float side = std::min(rc.width - 28.f, rc.height - 46.f);
+                        r.drawTexture(artIt->second.card.get(),
+                                      {rc.x + (rc.width - side) * 0.5f, rc.y + (rc.height - 34.f - side) * 0.5f, side, side},
+                                      kWhite.withAlpha(ta));
+                    } else {
+                        drawCover(r, artIt->second.card.get(), rc, 0.f, kWhite.withAlpha(ta),
+                                  artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                    }
                 } else if (thIt != m_thumbs.end() && thIt->second.tex && thIt->second.tex->valid()) {
                     drawCover(r, thIt->second.tex.get(), rc, 0.f, kWhite.withAlpha(ta),
                               thIt->second.kind == ArtKind::Box ? 0.125f : 0.f);

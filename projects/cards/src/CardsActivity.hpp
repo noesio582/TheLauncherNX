@@ -782,7 +782,7 @@ private:
     bool steam() const { return m_settings.style == 4 && !m_settings.gameStyle; }
     bool blades() const { return m_settings.style == 5 && !m_settings.gameStyle; }
     bool metro() const { return m_settings.style == 6 && !m_settings.gameStyle; }
-    bool wiiu() const { return m_settings.style == 7 && !m_settings.gameStyle; }
+    bool wiiu() const { return false; } // Disabled for now
     // Blades (Xbox 360, 2005) & Metro (Xbox 360, 2012) authentic dashboards.
     void ensureXboxAssets();
     void drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
