@@ -815,6 +815,7 @@ private:
     nxui::Rect m_metroProfileHit{};
     struct MetroTileHit { nxui::Rect rect; int hub = -1; int tileIdx = -1; int page = -1; int gameIdx = -1; std::string action; };
     std::vector<MetroTileHit> m_metroTileHits;
+    std::vector<MetroTileHit> m_metroNavTiles;
     std::vector<std::pair<nxui::Rect, int>> m_metroTabHits;
 
     // Wii U Home Menu (style == 7): 2 authentic views (GamePad 5x3 glossy grid + WaraWara Plaza with real console & random Miis)
@@ -1393,6 +1394,8 @@ private:
     std::string m_updateError;
     std::atomic<float> m_updateDownload{0.f}, m_updateInstall{0.f};
     std::atomic<int> m_updateStage{0};
+    bool m_bootUpdateStarted = false;
+    bool m_bootUpdateNotified = false;
 #endif
 };
 

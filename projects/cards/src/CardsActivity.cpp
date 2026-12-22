@@ -13335,6 +13335,28 @@ void CardsActivity::onUpdate(float dt) {
     m_time += dt;
     if (!app().deepIdle()) m_decoTime += dt;
     updateNotices(dt);
+#ifdef SWITCHU_MENU
+    if (m_atBoot && !g_safeStart && !m_bootUpdateStarted && m_netUp && !m_locked && !m_asleep && m_time > 3.0f) {
+        m_bootUpdateStarted = true;
+        if (static_cast<Update>(m_update.load()) == Update::Idle) runUpdate();
+    }
+    if (m_bootUpdateStarted && !m_bootUpdateNotified && !m_locked && !m_asleep) {
+        const Update ust = static_cast<Update>(m_update.load());
+        if (ust == Update::Available) {
+            m_bootUpdateNotified = true;
+            std::string tag;
+            {
+                std::lock_guard<std::mutex> lk(m_mu);
+                tag = m_release.shown();
+            }
+            notifyCard(tr("Update available"),
+                       trf("TheLauncherNX {version} is ready in Settings > Info.", {tag}),
+                       "download");
+        } else if (ust == Update::UpToDate || ust == Update::Failed) {
+            m_bootUpdateNotified = true;
+        }
+    }
+#endif
     updateStorage();
     perfMark("start-up");
     keepTextCachesSmall();
@@ -14332,11 +14354,10 @@ void CardsActivity::onUpdate(float dt) {
             allowOpts = false;
             if (!m_metroOnHeader) {
                 const int curT = m_metroLastTile[std::clamp(m_metroHub, 0, 15)];
-                for (const auto& h : m_metroTileHits) {
-                    if (h.hub == m_metroHub && h.tileIdx == curT && h.gameIdx >= 0) {
-                        allowOpts = true;
-                        break;
-                    }
+                if (curT >= 0 && curT < static_cast<int>(m_metroNavTiles.size())
+                    && m_metroNavTiles[(size_t)curT].hub == m_metroHub
+                    && m_metroNavTiles[(size_t)curT].gameIdx >= 0) {
+                    allowOpts = true;
                 }
             }
         } else if (wiiu()) {
@@ -20809,6 +20830,13 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
     if (!curTiles.empty()) curTile = std::clamp(curTile, 0, static_cast<int>(curTiles.size()) - 1);
     else curTile = 0;
 
+    m_metroNavTiles.clear();
+    m_metroNavTiles.reserve(curTiles.size());
+    for (int i = 0; i < static_cast<int>(curTiles.size()); ++i) {
+        const auto& t = curTiles[(size_t)i];
+        m_metroNavTiles.push_back({{t.x, t.y, t.w, t.h}, m_metroHub, i, t.page, t.gameIdx, t.action});
+    }
+
     // Auto-rotate Home spotlight every 7s when not focused.
     const bool spotFocused = !curTiles.empty() && !m_metroOnHeader && curTiles[(size_t)curTile].spotlight;
     if (!spotFocused && m_metroSpotTimer >= 7.f) {
@@ -21161,11 +21189,10 @@ void CardsActivity::navigateMetro(int moveX, bool stepX, bool repUp, bool repDow
         return;
     }
 
-    // Collect tiles for current hub from the most recent frame's hit list (already exact!).
-    std::vector<MetroTileHit> tiles;
-    for (const auto& h : m_metroTileHits)
-        if (h.hub == m_metroHub) tiles.push_back(h);
-    std::sort(tiles.begin(), tiles.end(), [](const MetroTileHit& a, const MetroTileHit& b) { return a.tileIdx < b.tileIdx; });
+    // Use ALL unculled tiles of the active hub (in hub-local coords) so 2D navigation
+    // traverses every game/app offscreen to the right before switching hubs.
+    if (!m_metroNavTiles.empty() && m_metroNavTiles[0].hub != m_metroHub) return;
+    const auto& tiles = m_metroNavTiles;
 
     int& cur = m_metroLastTile[m_metroHub];
     if (tiles.empty()) {
