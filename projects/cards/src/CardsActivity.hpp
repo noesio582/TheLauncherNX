@@ -500,6 +500,9 @@ private:
     NxtifyAuth m_nxtifyAuth;
 #endif
     bool m_nxtifyPairOpen = false;
+    std::string m_nxtifyQrUrl;
+    std::vector<std::uint8_t> m_nxtifyQr;
+    int m_nxtifyQrSize = 0;
     void openNxtifyPair();
     void closeNxtifyPair();
     void updateNxtifyPair();

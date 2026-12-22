@@ -8526,19 +8526,18 @@ void CardsActivity::drawReturn(nxui::Renderer& r) {
 void CardsActivity::openNxtifyPair() {
 #ifdef SWITCHU_MENU
     m_nxtifyAuth.refreshStatus();
-    // Always keep watching the background Spotify service too (it may already own port 7864).
     m_switube.setUseNxtify(true);
     m_switube.start();
     m_switube.setWatching(true);
     m_spWatch = true;
     m_nxtifyPollT = 0.f;
+    m_nxtifyQrUrl.clear();
+    m_nxtifyQr.clear();
+    m_nxtifyQrSize = 0;
     std::string error;
     if (!m_nxtifyAuth.beginPairing(error)) {
-        // If port 7864 is busy because NXtify background service is already listening on it, still open modal!
-        if (error.find("7864") == std::string::npos && error.find("busy") == std::string::npos) {
-            say(error.empty() ? "Could not start Spotify pairing" : error);
-            return;
-        }
+        say(error.empty() ? "Could not start Spotify pairing" : error);
+        return;
     }
     m_nxtifyPairOpen = true;
     m_audio.play("show_modal");
@@ -8593,14 +8592,14 @@ void CardsActivity::updateNxtifyPair() {
 void CardsActivity::drawNxtifyPair(nxui::Renderer& r) {
 #ifdef SWITCHU_MENU
     if (!m_nxtifyPairOpen) return;
-    r.drawRect({0.f, 0.f, 1280.f, 720.f}, nxui::Color(0.f, 0.f, 0.f, 0.55f));
-    const nxui::Rect card{310.f, 160.f, 660.f, 396.f};
-    frost(r, card, 34.f, nxui::Color(0.08f, 0.09f, 0.13f, 0.94f));
+    r.drawRect({0.f, 0.f, 1280.f, 720.f}, nxui::Color(0.f, 0.f, 0.f, 0.62f));
+    const nxui::Rect card{210.f, 130.f, 860.f, 460.f};
+    frost(r, card, 34.f, nxui::Color(0.08f, 0.09f, 0.13f, 0.96f));
     r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.16f), 34.f, 1.5f);
-    icon(r, "music", card.x + 46.f, card.y + 46.f, 28.f, kWhite);
-    textMid(r, m_fTitle, "Spotify", card.x + 72.f, card.y + 46.f, kWhite);
-    const std::string hint = "B Close";
-    textMid(r, m_fBody, hint, card.x + card.width - 36.f - measured(m_fBody, hint).x, card.y + 46.f, kMuted.withAlpha(0.8f));
+    icon(r, "music", card.x + 48.f, card.y + 46.f, 28.f, kWhite);
+    textMid(r, m_fTitle, "Spotify", card.x + 76.f, card.y + 46.f, kWhite);
+    const std::string hint = tr("B Close");
+    textMid(r, m_fBody, hint, card.x + card.width - 38.f - measured(m_fBody, hint).x, card.y + 46.f, kMuted.withAlpha(0.85f));
 
     const NxtifyAuth::State st = m_nxtifyAuth.state();
     std::string status = m_nxtifyAuth.statusText();
@@ -8609,31 +8608,87 @@ void CardsActivity::drawNxtifyPair(nxui::Renderer& r) {
         status = m_nxtifyAuth.error();
         tone = kRed;
     } else if (status.empty()) {
-        status = "Waiting for Spotify on this Wi-Fi...";
+        status = tr("Requesting pairing code...");
+    } else {
+        status = tr(status.c_str());
     }
-    status = fit(m_fPill, status, card.width - 72.f);
-    textMid(r, m_fPill, status, card.x + 40.f, card.y + 122.f, tone);
 
     if (st == NxtifyAuth::State::Installing) {
-        const std::string l1 = "Downloading the Spotify background service from GitHub.";
-        const std::string l2 = "Keep your Switch connected to Wi-Fi until it finishes.";
-        textMid(r, m_fBody, fit(m_fBody, l1, card.width - 80.f), card.x + 40.f, card.y + 190.f, kMuted);
-        textMid(r, m_fBody, fit(m_fBody, l2, card.width - 80.f), card.x + 40.f, card.y + 226.f, kMuted);
-    } else {
-        const std::string l1 = "1. Open Spotify on your phone or PC (same Wi-Fi)";
-        const std::string l2 = "2. Tap Connect to a device and pick 'Nintendo Switch'";
-        const std::string l3 = "Playback runs in the background — no extra app needed.";
-        textMid(r, m_fBody, fit(m_fBody, l1, card.width - 80.f), card.x + 40.f, card.y + 182.f, kWhite.withAlpha(0.9f));
-        textMid(r, m_fBody, fit(m_fBody, l2, card.width - 80.f), card.x + 40.f, card.y + 218.f, kWhite.withAlpha(0.9f));
-        textMid(r, m_fBody, fit(m_fBody, l3, card.width - 80.f), card.x + 40.f, card.y + 266.f, kMuted.withAlpha(0.75f), 0.88f);
-        // Premium requirement warning badge.
-        const nxui::Rect warn{card.x + 36.f, card.y + 306.f, card.width - 72.f, 44.f};
-        r.drawRoundedRect(warn, nxui::Color(1.f, 0.72f, 0.22f, 0.16f), 12.f);
-        r.drawRoundedRectOutline(warn, nxui::Color(1.f, 0.72f, 0.22f, 0.55f), 12.f, 1.5f);
-        const std::string wp = tr("Requires a Spotify Premium account.");
-        textMid(r, m_fBody, fit(m_fBody, wp, warn.width - 28.f, 0.88f), warn.x + 14.f, warn.y + 22.f,
-                nxui::Color(1.f, 0.84f, 0.46f, 1.f), 0.88f);
+        textMid(r, m_fPill, fit(m_fPill, status, card.width - 80.f), card.x + 40.f, card.y + 132.f, tone);
+        const std::string l1 = tr("Downloading the Spotify background service from GitHub.");
+        const std::string l2 = tr("Keep your Switch connected to Wi-Fi until it finishes.");
+        textMid(r, m_fBody, fit(m_fBody, l1, card.width - 80.f), card.x + 40.f, card.y + 206.f, kMuted);
+        textMid(r, m_fBody, fit(m_fBody, l2, card.width - 80.f), card.x + 40.f, card.y + 244.f, kMuted);
+        return;
     }
+
+    const float leftW = 540.f;
+    textMid(r, m_fPill, fit(m_fPill, status, leftW), card.x + 40.f, card.y + 108.f, tone);
+
+    const std::string rawUrl = m_nxtifyAuth.verifyUrl();
+    const std::string shortUrl = (rawUrl.rfind("https://", 0) == 0) ? rawUrl.substr(8)
+                               : (rawUrl.empty() ? "spotify.com/pair" : rawUrl);
+    const std::string l1 = std::string("1. ") + tr("Open on your phone or PC:") + "  " + shortUrl;
+    const std::string l2 = std::string("2. ") + tr("Enter this code:");
+    const std::string l3 = std::string("3. ") + tr("Approve access to link Spotify.");
+    textMid(r, m_fBody, fit(m_fBody, l1, leftW), card.x + 40.f, card.y + 158.f, kWhite.withAlpha(0.92f));
+    textMid(r, m_fBody, fit(m_fBody, l2, leftW), card.x + 40.f, card.y + 196.f, kWhite.withAlpha(0.92f));
+
+    // Prominent 6-char pairing code badge
+    const nxui::Rect codeBox{card.x + 40.f, card.y + 222.f, 340.f, 78.f};
+    r.drawRoundedRect(codeBox, nxui::Color(0.118f, 0.843f, 0.376f, 0.16f), 18.f);
+    r.drawRoundedRectOutline(codeBox, nxui::Color(0.118f, 0.843f, 0.376f, 0.68f), 18.f, 2.f);
+    const std::string codeStr = m_nxtifyAuth.userCode().empty() ? "..." : m_nxtifyAuth.userCode();
+    const float codeScale = 1.65f;
+    const float codeW = measured(m_fTitle, codeStr).x * codeScale;
+    textMid(r, m_fTitle, codeStr, codeBox.x + (codeBox.width - codeW) * 0.5f, codeBox.y + codeBox.height * 0.5f, kWhite, codeScale);
+
+    textMid(r, m_fBody, fit(m_fBody, l3, leftW), card.x + 40.f, card.y + 332.f, kMuted.withAlpha(0.88f), 0.92f);
+
+    // Premium requirement warning badge.
+    const nxui::Rect warn{card.x + 40.f, card.y + 382.f, leftW, 44.f};
+    r.drawRoundedRect(warn, nxui::Color(1.f, 0.72f, 0.22f, 0.16f), 12.f);
+    r.drawRoundedRectOutline(warn, nxui::Color(1.f, 0.72f, 0.22f, 0.55f), 12.f, 1.5f);
+    const std::string wp = tr("Requires a Spotify Premium account.");
+    textMid(r, m_fBody, fit(m_fBody, wp, warn.width - 28.f, 0.88f), warn.x + 14.f, warn.y + 22.f,
+            nxui::Color(1.f, 0.84f, 0.46f, 1.f), 0.88f);
+
+    // Right side: scannable QR code for verification_uri_complete
+    const std::string qrTarget = m_nxtifyAuth.verifyUrlComplete();
+    if (!qrTarget.empty() && qrTarget != m_nxtifyQrUrl) {
+        m_nxtifyQrUrl = qrTarget;
+        const qrcodegen::QrCode qr = qrcodegen::QrCode::encodeText(qrTarget.c_str(), qrcodegen::QrCode::Ecc::MEDIUM);
+        m_nxtifyQrSize = qr.getSize();
+        m_nxtifyQr.assign(static_cast<size_t>(m_nxtifyQrSize * m_nxtifyQrSize), 0);
+        for (int y = 0; y < m_nxtifyQrSize; ++y)
+            for (int x = 0; x < m_nxtifyQrSize; ++x)
+                m_nxtifyQr[static_cast<size_t>(y * m_nxtifyQrSize + x)] = qr.getModule(x, y) ? 1 : 0;
+    }
+
+    const nxui::Rect qa{card.x + card.width - 252.f, card.y + 132.f, 212.f, 212.f};
+    r.drawRoundedRect(qa, kWhite, 18.f);
+    if (m_nxtifyQrSize > 0) {
+        const float cell = std::floor(qa.width / (static_cast<float>(m_nxtifyQrSize) + 4.f));
+        const float ox = qa.x + std::floor((qa.width - cell * m_nxtifyQrSize) * 0.5f);
+        const float oy = qa.y + std::floor((qa.height - cell * m_nxtifyQrSize) * 0.5f);
+        for (int y = 0; y < m_nxtifyQrSize; ++y) {
+            int run = -1;
+            for (int x = 0; x <= m_nxtifyQrSize; ++x) {
+                const bool on = x < m_nxtifyQrSize && m_nxtifyQr[static_cast<size_t>(y * m_nxtifyQrSize + x)];
+                if (on && run < 0) run = x;
+                if (!on && run >= 0) {
+                    r.drawRect({ox + run * cell, oy + y * cell, (x - run) * cell, cell}, nxui::Color(0.f, 0.f, 0.f, 1.f));
+                    run = -1;
+                }
+            }
+        }
+    } else {
+        const std::string wait = "...";
+        textMid(r, m_fTitle, wait, qa.x + (qa.width - measured(m_fTitle, wait).x) * 0.5f, qa.y + qa.height * 0.5f, nxui::Color(0.2f, 0.2f, 0.2f, 0.6f));
+    }
+    const std::string scanLbl = tr("Scan with your phone");
+    const float slw = measured(m_fBody, scanLbl).x * 0.85f;
+    textMid(r, m_fBody, scanLbl, qa.x + (qa.width - slw) * 0.5f, qa.y + qa.height + 24.f, kMuted.withAlpha(0.85f), 0.85f);
 #else
     (void)r;
 #endif
