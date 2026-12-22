@@ -58,6 +58,7 @@ struct Game {
     std::string action;            // a Nintendo page entry: "eshop", "album", ... (see openSystem)
     bool homebrew = false;
     bool fullCard = false;         // a homebrew app drawn as a game's card (+ > Show as a full card)
+    bool fetchArt = false;         // media apps: fetch SteamGridDB covers/backgrounds even when homebrew=true
     std::uint64_t lastPlayed = 0;  // seconds since 1970 (0: never)
     std::uint64_t playSeconds = 0;
     std::uint32_t launches = 0;
@@ -219,6 +220,17 @@ void forgetShown(std::uint64_t id); // its picture changed (chosen, downloaded a
 // busy: another search was running (it's asked again a little later).
 std::vector<std::uint8_t> titleArt(const Game& game, const std::string& key, bool* busy = nullptr);
 std::vector<std::uint8_t> chosenTitleArt(const Game& game); // only + > Title picture's
+std::vector<std::uint8_t> logoArt(const Game& game, const std::string& key, bool* busy = nullptr);
+std::vector<std::uint8_t> chosenLogoArt(const Game& game); // only + > Logo's
+// Steam Storefront game description & metadata (cached per console language on SD).
+struct SteamGameInfo {
+    std::string description;
+    std::string developer;
+    std::string genres;
+    bool found = false;
+    bool offline = false;
+};
+SteamGameInfo fetchSteamGameInfo(const Game& game, const std::string& languageOverride, bool allowNetwork);
 // What's installed of a game (its update's version, else its own), and what was seen
 // last (config/TheLauncherNX/versions.txt): a change reads its name and version again.
 std::uint32_t installedVersion(std::uint64_t id);
@@ -254,6 +266,10 @@ bool chooseCoverArt(const Game& game, const TitleChoice* choice, bool* tooBig = 
 std::vector<TitleChoice> heroChoices(const Game& game, const std::string& key, size_t max = 11,
                                      const std::string& query = {});
 bool chooseHeroArt(const Game& game, const TitleChoice* choice, bool* tooBig = nullptr);
+// + > Logo: SteamGridDB's logos to choose; the one chosen is kept (.logome).
+std::vector<TitleChoice> logoChoices(const Game& game, const std::string& key, size_t max = 15,
+                                     const std::string& query = {});
+bool chooseLogoArt(const Game& game, const TitleChoice* choice);
 // Halves a picture until it's at most maxW wide.
 void shrink(std::vector<std::uint8_t>& rgba, int& w, int& h, int maxW);
 // Scales it to maxW wide exactly (averaging), when it's wider: backgrounds at the screen's size.

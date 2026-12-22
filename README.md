@@ -1,12 +1,12 @@
 # TheLauncherNX
 
-A standalone open-source Nintendo Switch HOME launcher (GPL-3.0), based on [CardsNX](https://github.com/ad3333m/CardsNX) / HomeNX / SwitchU, with its own program IDs, SD paths, installer, and direct Spotify integration via [NXtify](https://github.com/noesio582-boop/NXtify).
+A standalone open-source Nintendo Switch HOME launcher (GPL-3.0), based on [CardsNX](https://github.com/ad3333m/CardsNX) / HomeNX / SwitchU, with its own program IDs, SD paths, installer, and direct Spotify integration via [NXtify](https://github.com/noesio582/NXtify).
 
 > **Note:** TheLauncherNX uses its own separate folders (`sdmc:/switch/TheLauncherNX`, `sdmc:/config/TheLauncherNX`, `sdmc:/switch/TheLauncherNX-Installer`), menu program ID (`0x010000000000FFFE`), and music sysmodule ID (`0x4200000000544C4E`, service `tlnmusic`) so its files and settings never conflict with CardsNX.
 
 ## What's new in TheLauncherNX
 
-- **Direct Spotify integration (via NXtify)**: Replaced the old Spotify Web API phone remote with direct Switch background Spotify playback powered by [NXtify](https://github.com/noesio582-boop/NXtify) (`switify` IPC). Includes built-in Spotify Connect pairing and one-click sysmodule installation, shown directly as **Spotify**.
+- **Direct Spotify integration (via NXtify)**: Replaced the old Spotify Web API phone remote with direct Switch background Spotify playback powered by [NXtify](https://github.com/noesio582/NXtify) (`switify` IPC). Includes built-in Spotify Connect pairing and one-click sysmodule installation, shown directly as **Spotify**.
 - **Conditional music browsing**: In `Settings > Sound`, the browse/setup options for **Spotify** or **YouTube Music** only appear when that music service is currently selected.
 - **Spotify Media app**: Added NXtify to the **Media** page under the name **Spotify**.
 - **Instant Last Played sorting**: Launching or resuming any game/app immediately records its timestamp and moves it to the first (leftmost) position in **Last Played**, preventing stale `pdm` data from pushing it back.
@@ -16,7 +16,7 @@ A standalone open-source Nintendo Switch HOME launcher (GPL-3.0), based on [Card
 
 ## Downloads
 
-Download the compiled files from the [latest release](https://github.com/noesio582-boop/TheLauncherNX/releases/tag/latest):
+Download the compiled files from the [latest release](https://github.com/noesio582/TheLauncherNX/releases/tag/latest):
 
 | File | Description |
 |---|---|
@@ -56,4 +56,4 @@ sdmc:/
 Licensed under **GPL-3.0** (see [LICENSE](LICENSE)).
 
 - Based on [CardsNX](https://github.com/ad3333m/CardsNX) / HomeNX by Adam and SwitchU by PoloNX.
-- Spotify streaming backend powered by [NXtify](https://github.com/noesio582-boop/NXtify).
+- Spotify streaming backend powered by [NXtify](https://github.com/noesio582/NXtify).

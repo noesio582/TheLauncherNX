@@ -58,7 +58,7 @@ struct Settings {
     bool musicInGames = true; // YouTube Music keeps playing when a game starts (Settings > Sound)
     bool sounds = true;
     int soundVolume = 80;     // 0..100
-    bool players = true;      // Nextendo's green dots
+    bool players = false;     // Nextendo's green dots (optional)
     bool motion = true;       // animations (off: things move straight to place)
     bool bgMotion = true;     // the background art drifts
     int startPage = 0;        // (old: the page order's first is where it opens now)
@@ -70,15 +70,21 @@ struct Settings {
     int accent = 0;           // the focus colour (see kAccents)
     int glass = 1;            // 0 clear, 1 frosted, 2 dark
     int layout = 0;           // 0 the row, 1 Halo: the chosen game in the middle (Settings > Look > Layout)
-    int style = 0;            // 0 the glass look, 1 Material 3, 2 Soft, 3 Snow (Settings > Look > Style)
+    int style = 1;            // 0 Basic, 1 Material 3 (default), 2 Soft, 3 Snow, 4 SmokeNX
     int gameCardDisplay = 0;
     int gameCardIcons = 0;
     bool showInsertedGameCardIcon() const { return gameCardIcons >= 1; }
     bool showRequiredGameCardIcon() const { return gameCardIcons == 2; }
-    int launchStyle = 0;      // starting a game: 0 simple fade, 1 splash, 2 card zoom, 3 card flip, 4 dive in, 5 off
+    int launchStyle = 1;      // starting a game: 0 card jump, 1 splash (default), 2 card zoom, 3 card flip, 4 dive in, 5 off
     bool clock24 = true;
-    bool showFree = true;     // free space in the status pill
-    bool showTemp = true;     // the chip's temperature in the status pill (red and said when hot)
+    bool showFree = false;       // free space in the status pill (optional)
+    bool showTemp = false;       // the chip's temperature in the status pill (optional)
+    bool showBell = false;       // notifications bell chip in the status pill (optional)
+    bool showNowPlaying = false; // Now Playing chip in the status pill (optional, off by default)
+    bool statusBarV2 = false;    // migration flag for clean 2-chip default (user+clock, battery)
+    std::vector<std::string> statusBarOrder = {"user", "nowplaying", "players", "bell", "battery", "free", "temp"};
+    std::vector<std::string> sidebarOrder = {"discord", "page:0", "page:1", "page:2", "page:3", "music", "power", "settings"};
+    std::vector<std::string> sidebarHidden;
     bool titlePics = true;    // a 3D picture by the game's name in the panel
     // Homebrew moved by hand (+ > Move to Media / Move to Homebrew): .nro paths,
     // NRO forwarders' title IDs. Out: the ones Media takes by itself, kept out.
@@ -99,9 +105,18 @@ struct Settings {
     std::vector<int> hiddenPages; // pages not shown (ZL / ZR skip them; one always stays)
     bool switube = false;       // SD background player instead of HOME music (legacy settings key)
     bool spotify = false;       // Spotify background player ("switify" IPC / NXtify sysmodule) instead of HOME music / YouTube Music
+    bool autoPlayMusic = false; // Auto-play music when the console boots
+    std::string autoPlayPlaylist; // Specific playlist/track name to start on boot ("" = default)
+    bool nativeKeyboard = false; // Use Nintendo Switch native swkbd instead of TheLauncherNX keyboard
+    enum MapBtn { kMapOff = 0, kMapL = 1, kMapR = 2, kMapZL = 3, kMapZR = 4, kMapY = 5 };
+    int mapDiscord = kMapL;     // Discord shortcut button (Off or L/R/ZL/ZR/Y)
+    int mapQuick = kMapR;       // Quick Settings shortcut button (Off or L/R/ZL/ZR/Y)
+    int mapSearch = kMapY;      // Search shortcut button (L/R/ZL/ZR/Y)
+    int mapPages = 0;           // Switch pages pair: 0 = ZL/ZR, 1 = L/R
+    int glyphOverride = 0;      // Controller glyph profile: 0 = Auto, 1..8 = Switch..WiiUPro
     bool newAtStart = false;    // In Last Played sort, show newly installed / never-played items first (left) instead of last (right)
     std::map<std::string, std::uint64_t> recentTimes; // Persisted local launch timestamps by idText(id)
-    int deckPlay = -1;          // SmokeNX, A on a game: -1 not asked yet, 0 straight in, 1 its page first
+    int deckPlay = 1;           // A on a game: -1 not asked yet, 0 straight in, 1 its page first (default)
     int musicPlayer() const { return spotify ? 2 : (switube ? 1 : 0); }
     void setMusicPlayer(int mode) { switube = (mode == 1); spotify = (mode == 2); }
     long long picturesAt = 0;   // when every game's pictures were last made sure of (seconds)
@@ -132,6 +147,68 @@ struct Settings {
         std::sort(hiddenPages.begin(), hiddenPages.end());
         hiddenPages.erase(std::unique(hiddenPages.begin(), hiddenPages.end()), hiddenPages.end());
         if (static_cast<int>(hiddenPages.size()) == count) hiddenPages.erase(hiddenPages.begin());
+    }
+
+    void normalizeSidebar() {
+        auto validId = [](const std::string& id) {
+            if (id == "discord" || id == "music" || id == "power" || id == "settings"
+                || id == "news" || id == "search" || id == "users" || id == "quick")
+                return true;
+            if (id.rfind("page:", 0) == 0) {
+                const int p = std::atoi(id.c_str() + 5);
+                return p >= 0 && p < kMaxPages;
+            }
+            return false;
+        };
+        std::vector<std::string> out;
+        for (const auto& id : sidebarOrder)
+            if (validId(id) && std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id);
+        for (const char* def : {"discord", "page:0", "page:1", "page:2", "page:3", "music", "power", "settings"})
+            if (std::find(out.begin(), out.end(), def) == out.end()) out.push_back(def);
+        const int count = kBuiltinPages + static_cast<int>(customPages.size());
+        for (int p = kBuiltinPages; p < count; ++p) {
+            const std::string id = "page:" + std::to_string(p);
+            if (std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id);
+        }
+        sidebarOrder = std::move(out);
+        sidebarHidden.erase(std::remove_if(sidebarHidden.begin(), sidebarHidden.end(), [&](const std::string& id) {
+            return id == "settings" || !validId(id);
+        }), sidebarHidden.end());
+        std::sort(sidebarHidden.begin(), sidebarHidden.end());
+        sidebarHidden.erase(std::unique(sidebarHidden.begin(), sidebarHidden.end()), sidebarHidden.end());
+    }
+
+    void normalizeStatusBar() {
+        auto validId = [](const std::string& id) {
+            return id == "user" || id == "nowplaying" || id == "players" || id == "bell"
+                || id == "battery" || id == "free" || id == "temp";
+        };
+        std::vector<std::string> out;
+        for (const auto& id : statusBarOrder)
+            if (validId(id) && std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id);
+        for (const char* def : {"user", "nowplaying", "players", "bell", "battery", "free", "temp"})
+            if (std::find(out.begin(), out.end(), def) == out.end()) out.push_back(def);
+        statusBarOrder = std::move(out);
+    }
+
+    static bool isValidMapBtn(int b) { return b >= kMapOff && b <= kMapY; }
+    static bool isPageBtn(int pages, int b) {
+        return pages == 1 ? (b == kMapL || b == kMapR) : (b == kMapZL || b == kMapZR);
+    }
+    void normalizeControls() {
+        mapPages = (mapPages == 1) ? 1 : 0;
+        if (!isValidMapBtn(mapDiscord)) mapDiscord = kMapL;
+        if (!isValidMapBtn(mapQuick)) mapQuick = kMapR;
+        if (!isValidMapBtn(mapSearch) || mapSearch == kMapOff) mapSearch = kMapY;
+        const bool badPages = isPageBtn(mapPages, mapDiscord) || isPageBtn(mapPages, mapQuick) || isPageBtn(mapPages, mapSearch);
+        const bool collide = (mapDiscord != kMapOff && (mapDiscord == mapQuick || mapDiscord == mapSearch))
+                          || (mapQuick != kMapOff && mapQuick == mapSearch);
+        if (badPages || collide) {
+            mapPages = 0;
+            mapDiscord = kMapL;
+            mapQuick = kMapR;
+            mapSearch = kMapY;
+        }
     }
 
     static constexpr const char* kPath = "sdmc:/config/TheLauncherNX/settings.json";
@@ -179,7 +256,7 @@ struct Settings {
             if (j.contains("fits") && j["fits"].is_object())
                 for (const auto& [key, v] : j["fits"].items())
                     if (v.is_array() && v.size() == 3 && v[0].is_number() && v[1].is_number() && v[2].is_number())
-                        fits[key] = {std::clamp(v[0].get<float>(), 1.f, 4.f), std::clamp(v[1].get<float>(), -.5f, .5f),
+                        fits[key] = {std::clamp(v[0].get<float>(), 0.25f, 4.f), std::clamp(v[1].get<float>(), -.5f, .5f),
                                      std::clamp(v[2].get<float>(), -.5f, .5f)};
             folders.clear();
             if (j.contains("folders") && j["folders"].is_array())
@@ -208,8 +285,27 @@ struct Settings {
             gameCardIcons = std::clamp(j.value("gameCardIcons", gameCardIcons), 0, 2);
             launchStyle = j.value("launchStyle", launchStyle);
             clock24 = j.value("clock24", clock24);
-            showFree = j.value("showFree", showFree);
-            showTemp = j.value("showTemp", showTemp);
+            statusBarV2 = j.value("statusBarV2", false);
+            if (statusBarV2) {
+                showFree = j.value("showFree", showFree);
+                showTemp = j.value("showTemp", showTemp);
+                showBell = j.value("showBell", showBell);
+                showNowPlaying = j.value("showNowPlaying", showNowPlaying);
+                players = j.value("players", players);
+            } else {
+                showFree = false;
+                showTemp = false;
+                showBell = false;
+                showNowPlaying = false;
+                players = false;
+                statusBarV2 = true;
+            }
+            if (j.contains("statusBarOrder") && j["statusBarOrder"].is_array())
+                statusBarOrder = j["statusBarOrder"].get<std::vector<std::string>>();
+            if (j.contains("sidebarOrder") && j["sidebarOrder"].is_array())
+                sidebarOrder = j["sidebarOrder"].get<std::vector<std::string>>();
+            if (j.contains("sidebarHidden") && j["sidebarHidden"].is_array())
+                sidebarHidden = j["sidebarHidden"].get<std::vector<std::string>>();
             titlePics = j.value("titlePics", titlePics);
             mediaIn = j.value("mediaIn", mediaIn);
             mediaOut = j.value("mediaOut", mediaOut);
@@ -233,6 +329,14 @@ struct Settings {
             switube = j.value("switube", switube);
             spotify = j.value("spotify", spotify) || j.value("nxtify", false);
             if (spotify) switube = false;
+            autoPlayMusic = j.value("autoPlayMusic", autoPlayMusic);
+            autoPlayPlaylist = j.value("autoPlayPlaylist", autoPlayPlaylist);
+            nativeKeyboard = j.value("nativeKeyboard", nativeKeyboard);
+            mapDiscord = j.value("mapDiscord", mapDiscord);
+            mapQuick = j.value("mapQuick", mapQuick);
+            mapSearch = j.value("mapSearch", mapSearch);
+            mapPages = j.value("mapPages", mapPages);
+            glyphOverride = std::clamp(j.value("glyphOverride", glyphOverride), 0, 8);
             newAtStart = j.value("newAtStart", newAtStart);
             if (j.contains("recentTimes") && j["recentTimes"].is_object()) {
                 for (auto it = j["recentTimes"].begin(); it != j["recentTimes"].end(); ++it) {
@@ -258,6 +362,9 @@ struct Settings {
         } catch (...) {
         }
         normalizePages();
+        normalizeControls();
+        normalizeSidebar();
+        normalizeStatusBar();
     }
 
     void save() const {
@@ -265,8 +372,8 @@ struct Settings {
                             {"sounds", sounds}, {"soundVolume", soundVolume}, {"players", players},
                             {"motion", motion}, {"bgMotion", bgMotion}, {"startPage", startPage}, {"pageOrder", pageOrder},
                             {"sortOrder", sort}, {"haze", haze}, {"boxArt", boxArt}, {"accent", accent},
-                            {"glass", glass}, {"style", style}, {"layout", layout}, {"launchStyle", launchStyle}, {"clock24", clock24}, {"showFree", showFree}, {"showTemp", showTemp}, {"titlePics", titlePics}, {"mediaIn", mediaIn}, {"mediaOut", mediaOut}, {"gamesIn", gamesIn}, {"gamesOut", gamesOut}, {"fullCards", fullCards}, {"nroHash", nroHash}, {"titles", titles}, {"askUser", askUser}, {"panelApp", panelApp},
-                            {"lockScreen", lockScreen}, {"lockOffWhenDocked", lockOffWhenDocked}, {"lockMusic", lockMusic}, {"keepHomebrew", keepHomebrew}, {"hbPath", hbPath}, {"hbHost", hbHost}, {"hiddenCards", hiddenCards}, {"sheetBack", sheetBack}, {"sheetBackRow", sheetBackRow}, {"hiddenPages", hiddenPages}, {"switube", switube}, {"spotify", spotify}, {"newAtStart", newAtStart}, {"recentTimes", recentTimes}, {"deckPlay", deckPlay}, {"picturesAt", picturesAt}, {"achSeenAt", achSeenAt},{"intro2", introDone}, {"wallpaper", wallpaper}, {"names", names},
+                            {"glass", glass}, {"style", style}, {"layout", layout}, {"launchStyle", launchStyle}, {"clock24", clock24}, {"showFree", showFree}, {"showTemp", showTemp}, {"showBell", showBell}, {"showNowPlaying", showNowPlaying}, {"statusBarV2", statusBarV2}, {"statusBarOrder", statusBarOrder}, {"sidebarOrder", sidebarOrder}, {"sidebarHidden", sidebarHidden}, {"titlePics", titlePics}, {"mediaIn", mediaIn}, {"mediaOut", mediaOut}, {"gamesIn", gamesIn}, {"gamesOut", gamesOut}, {"fullCards", fullCards}, {"nroHash", nroHash}, {"titles", titles}, {"askUser", askUser}, {"panelApp", panelApp},
+                            {"lockScreen", lockScreen}, {"lockOffWhenDocked", lockOffWhenDocked}, {"lockMusic", lockMusic}, {"keepHomebrew", keepHomebrew}, {"hbPath", hbPath}, {"hbHost", hbHost}, {"hiddenCards", hiddenCards}, {"sheetBack", sheetBack}, {"sheetBackRow", sheetBackRow}, {"hiddenPages", hiddenPages}, {"switube", switube}, {"spotify", spotify}, {"autoPlayMusic", autoPlayMusic}, {"autoPlayPlaylist", autoPlayPlaylist}, {"nativeKeyboard", nativeKeyboard}, {"mapDiscord", mapDiscord}, {"mapQuick", mapQuick}, {"mapSearch", mapSearch}, {"mapPages", mapPages}, {"newAtStart", newAtStart}, {"recentTimes", recentTimes}, {"deckPlay", deckPlay}, {"picturesAt", picturesAt}, {"achSeenAt", achSeenAt},{"intro2", introDone}, {"wallpaper", wallpaper}, {"names", names},
                             {"sheetOrder", sheetOrder}, {"user", user}, {"lastGame", lastGame}, {"listsAt", listsAt}, {"perfLog", perfLog}, {"language", language},
                             {"orderGames", order[0]}, {"orderHomebrew", order[1]}, {"orderNintendo", order[2]},
                             {"orderMedia", order[3]}};
@@ -287,6 +394,7 @@ struct Settings {
         j["lockGameTitle"] = lockGameTitle;
         j["gameCardDisplay"] = gameCardDisplay;
         j["gameCardIcons"] = gameCardIcons;
+        j["glyphOverride"] = glyphOverride;
         writeLater(kPath, j.dump(2));
     }
 };

@@ -950,11 +950,12 @@ bool download(const std::string& url, const std::string& path) {
 
 std::vector<std::uint8_t> cardArt(const Game& game, const std::string& key, bool boxArt, ArtKind& kind) {
     if (!game.action.empty()) { // the Nintendo page
+        if (game.action == "grid") return {};
         kind = ArtKind::Icon;
         return readFile(systemIconPath(game.action));
     }
     const std::string base = std::string(kCacheDir) + "/" + hexId(game.id);
-    if (game.homebrew && !game.fullCard) { // apps have no box art: their icon makes the card (unless one was chosen)
+    if (game.homebrew && !game.fullCard && !game.fetchArt) { // apps have no box art: their icon makes the card (unless one was chosen or media app)
         if (boxArt && std::filesystem::exists(base + ".coverme")) {
             const auto mine = readFile(base + ".coverme");
             if (opensHere(std::string(mine.begin(), mine.end()))) return mine; // (one saved that can't open: ignored)
@@ -1024,7 +1025,10 @@ std::vector<std::uint8_t> cardArt(const Game& game, const std::string& key, bool
 
 std::vector<std::uint8_t> backgroundArt(const Game& game, const std::string& key, ArtKind& kind) {
     kind = ArtKind::Icon;
-    if (!game.action.empty()) return readFile(systemIconPath(game.action));
+    if (!game.action.empty()) {
+        if (game.action == "grid") return {};
+        return readFile(systemIconPath(game.action));
+    }
     kind = ArtKind::Banner;
     const std::string chosen = std::string(kCacheDir) + "/" + hexId(game.id) + ".bgme"; // chosen by hand (+ > Background)
     if (std::filesystem::exists(chosen)) {
@@ -1032,7 +1036,7 @@ std::vector<std::uint8_t> backgroundArt(const Game& game, const std::string& key
         if (opensHere(std::string(mine.begin(), mine.end()))) return mine; // (one saved that can't open: the usual one)
     }
     kind = ArtKind::Icon;
-    if (game.homebrew) return gameIcon(game); // drawn huge and soft: its colours
+    if (game.homebrew && !game.fetchArt) return gameIcon(game); // drawn huge and soft: its colours
     kind = ArtKind::Banner;
     const std::string path = std::string(kCacheDir) + "/" + hexId(game.id) + ".bg";
     if (std::filesystem::exists(path)) return readFile(path);
@@ -1519,7 +1523,7 @@ void forgetArt(std::uint64_t id) {
     std::error_code ec;
     const std::string kept = std::string(kCacheDir) + "/kept";
     std::filesystem::create_directories(kept, ec);
-    for (const char* ext : {".grid", ".box", ".card", ".bg", ".title2"}) {
+    for (const char* ext : {".grid", ".box", ".card", ".bg", ".title2", ".logo", ".logo2"}) {
         const std::string path = std::string(kCacheDir) + "/" + hexId(id) + ext;
         if (!std::filesystem::exists(path, ec) || std::filesystem::file_size(path, ec) == 0) continue;
         const std::string aside = kept + "/" + hexId(id) + ext;
@@ -1831,6 +1835,463 @@ bool chooseTitleArt(const Game& game, const TitleChoice* choice) {
     writeFile(base + ".titleme", data); // empty: its own icon
     forgetShown(game.id); // (the old one is kept as shown too)
     return true;
+}
+
+std::vector<std::uint8_t> chosenLogoArt(const Game& game) {
+    const std::string path = std::string(kCacheDir) + "/" + hexId(game.id) + ".logome";
+    std::error_code ec;
+    return std::filesystem::exists(path, ec) ? readFile(path) : std::vector<std::uint8_t>();
+}
+
+std::vector<std::uint8_t> logoArt(const Game& game, const std::string& key, bool* busy) {
+    const std::string base = std::string(kCacheDir) + "/" + hexId(game.id);
+    std::error_code ec;
+    if (std::filesystem::exists(base + ".logome", ec)) return readFile(base + ".logome");
+    const std::string path = base + ".logo2";
+    if (std::filesystem::exists(path, ec)) return readFile(path); // empty: SteamGridDB had none
+    if (key.empty()) return {};
+    static std::atomic<bool> searchingLogo{false};
+    if (searchingLogo.exchange(true)) {
+        if (busy) *busy = true;
+        return {};
+    }
+    struct Done {
+        ~Done() { searchingLogo = false; }
+    } done;
+    const std::vector<Game> names = searchNames(game);
+    const std::string query = "types=static&mimes=image/png&nsfw=false&humor=false";
+    bool answered = false;
+    std::string got;
+    for (const Game& g : names) {
+        // SteamGridDB logos are transparent PNGs; do not reject tightly-cropped ones with clearEdges.
+        got = steamGridDbPicture(g, key, "logos", query, false, &answered, 6);
+        if (!got.empty()) break;
+    }
+    if (got.empty() && keptBack(game.id, ".logo2")) return readFile(path);
+    if (answered) writeFile(path, got);
+    return std::vector<std::uint8_t>(got.begin(), got.end());
+}
+
+std::vector<TitleChoice> logoChoices(const Game& game, const std::string& key, size_t max, const std::string& query) {
+    std::vector<TitleChoice> out;
+    if (key.empty()) return out;
+    std::set<std::string> seen;
+    std::string body;
+    for (const long long gameId : pickerGames(game, key, query))
+        for (const auto& [url, thumb] : steamGridDbAssets(gameId, key, "logos",
+                                                          "types=static&mimes=image/png&nsfw=false&humor=false", 20, nullptr)) {
+            if (out.size() >= max || url.empty() || !seen.insert(url).second) continue;
+            if ((thumb.empty() || get(thumb, body) != 200 || !isPicture(body)) && (get(url, body) != 200 || !isPicture(body)))
+                continue;
+            int w = 0, h = 0;
+            stbi_uc* px = decodePicture(reinterpret_cast<const stbi_uc*>(body.data()), static_cast<int>(body.size()), w, h);
+            if (!px) continue;
+            TitleChoice c;
+            c.url = url;
+            c.clear = clearEdges(px, w, h);
+            c.rgba.assign(px, px + static_cast<size_t>(w) * h * 4);
+            stbi_image_free(px);
+            shrink(c.rgba, w, h, 320);
+            c.w = w;
+            c.h = h;
+            out.push_back(std::move(c));
+        }
+    return out;
+}
+
+bool chooseLogoArt(const Game& game, const TitleChoice* choice) {
+    const std::string base = std::string(kCacheDir) + "/" + hexId(game.id);
+    std::error_code ec;
+    std::filesystem::remove(base + ".logo", ec);
+    std::filesystem::remove(base + ".logo2", ec);
+    forgetShown(game.id);
+    if (!choice) {
+        writeFile(base + ".logome", std::string()); // empty: no logo (text title)
+        return true;
+    }
+    std::string data;
+    if (!chosenBytes(*choice, data, nullptr)) return false;
+    writeFile(base + ".logome", data);
+    return true;
+}
+
+namespace {
+std::string steamLangParam(const std::string& langOverride) {
+    std::string tag = langOverride.empty() ? nxui::I18n::detectSystemLanguageTag() : langOverride;
+    tag = tag.substr(0, tag.find('-'));
+    for (char& ch : tag) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    if (tag == "es") return "spanish";
+    if (tag == "fr") return "french";
+    if (tag == "de") return "german";
+    if (tag == "it") return "italian";
+    if (tag == "pt") return "brazilian";
+    if (tag == "ja") return "japanese";
+    if (tag == "ko") return "koreana";
+    if (tag == "zh") return "schinese";
+    if (tag == "ru") return "russian";
+    if (tag == "nl") return "dutch";
+    if (tag == "pl") return "polish";
+    return "english";
+}
+
+std::string wikiLangCode(const std::string& langOverride) {
+    std::string tag = langOverride.empty() ? nxui::I18n::detectSystemLanguageTag() : langOverride;
+    tag = tag.substr(0, tag.find('-'));
+    for (char& ch : tag) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    if (tag == "es" || tag == "fr" || tag == "de" || tag == "it" || tag == "pt"
+        || tag == "ja" || tag == "ko" || tag == "zh" || tag == "ru" || tag == "nl" || tag == "pl")
+        return tag;
+    return "en";
+}
+
+std::string cleanHtmlText(const std::string& in) {
+    std::string stripped;
+    stripped.reserve(in.size());
+    bool inTag = false;
+    for (size_t i = 0; i < in.size(); ++i) {
+        const char ch = in[i];
+        if (ch == '<') { inTag = true; stripped += ' '; continue; }
+        if (ch == '>') { inTag = false; continue; }
+        if (!inTag) stripped += ch;
+    }
+    auto replaceAll = [](std::string& s, const char* from, const char* to) {
+        const size_t fl = std::strlen(from), tl = std::strlen(to);
+        size_t pos = 0;
+        while ((pos = s.find(from, pos)) != std::string::npos) {
+            s.replace(pos, fl, to);
+            pos += tl;
+        }
+    };
+    replaceAll(stripped, "&amp;", "&");
+    replaceAll(stripped, "&quot;", "\"");
+    replaceAll(stripped, "&#39;", "'");
+    replaceAll(stripped, "&apos;", "'");
+    replaceAll(stripped, "&lt;", "<");
+    replaceAll(stripped, "&gt;", ">");
+    replaceAll(stripped, "&nbsp;", " ");
+    replaceAll(stripped, "&mdash;", "-");
+    replaceAll(stripped, "&ndash;", "-");
+    std::string out;
+    out.reserve(stripped.size());
+    bool prevSpace = true;
+    for (char ch : stripped) {
+        const bool ws = ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n';
+        if (ws) {
+            if (!prevSpace) out += ' ';
+            prevSpace = true;
+        } else {
+            out += ch;
+            prevSpace = false;
+        }
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
+}
+} // namespace
+
+bool decodeUtf8(const std::string& s, size_t& i, std::uint32_t& cp) {
+    if (i >= s.size()) return false;
+    const unsigned char b0 = static_cast<unsigned char>(s[i]);
+    if (b0 < 0x80) { cp = b0; i += 1; return true; }
+    if ((b0 & 0xE0) == 0xC0 && i + 1 < s.size()) {
+        cp = ((b0 & 0x1Fu) << 6) | (static_cast<unsigned char>(s[i + 1]) & 0x3Fu);
+        i += 2;
+        return true;
+    }
+    if ((b0 & 0xF0) == 0xE0 && i + 2 < s.size()) {
+        cp = ((b0 & 0x0Fu) << 12)
+           | ((static_cast<unsigned char>(s[i + 1]) & 0x3Fu) << 6)
+           | (static_cast<unsigned char>(s[i + 2]) & 0x3Fu);
+        i += 3;
+        return true;
+    }
+    if ((b0 & 0xF8) == 0xF0 && i + 3 < s.size()) {
+        cp = ((b0 & 0x07u) << 18)
+           | ((static_cast<unsigned char>(s[i + 1]) & 0x3Fu) << 12)
+           | ((static_cast<unsigned char>(s[i + 2]) & 0x3Fu) << 6)
+           | (static_cast<unsigned char>(s[i + 3]) & 0x3Fu);
+        i += 4;
+        return true;
+    }
+    cp = b0;
+    i += 1;
+    return true;
+}
+
+bool isCjkOrWeirdScript(std::uint32_t cp) {
+    return (cp >= 0x3000 && cp <= 0x303F)   // CJK symbols & punctuation
+        || (cp >= 0x3040 && cp <= 0x30FF)   // Hiragana & Katakana
+        || (cp >= 0x31F0 && cp <= 0x31FF)   // Katakana phonetic extensions
+        || (cp >= 0x3200 && cp <= 0x33FF)   // Enclosed CJK & compatibility
+        || (cp >= 0x3400 && cp <= 0x4DBF)   // CJK Unified Ext A
+        || (cp >= 0x4E00 && cp <= 0x9FFF)   // CJK Unified Ideographs (Kanji/Hanzi)
+        || (cp >= 0xAC00 && cp <= 0xD7AF)   // Hangul Syllables
+        || (cp >= 0xF900 && cp <= 0xFAFF)   // CJK Compatibility Ideographs
+        || (cp >= 0xFF00 && cp <= 0xFFEF)   // Halfwidth & Fullwidth forms
+        || (cp >= 0x20000 && cp <= 0x2FA1F) // CJK Extensions B-F
+        || cp == 0x200B || cp == 0x200C || cp == 0x200D || cp == 0xFEFF || cp == 0x00AD; // Zero-width / soft hyphen
+}
+
+std::string cleanWikiExtract(const std::string& raw) {
+    std::string s = cleanHtmlText(raw);
+
+    // 1. Strip any parenthetical blocks containing CJK/Japanese characters, MediaWiki braces, or "tdl." glosses.
+    std::string noParen;
+    noParen.reserve(s.size());
+    for (size_t i = 0; i < s.size();) {
+        size_t j = i;
+        std::uint32_t cp = 0;
+        decodeUtf8(s, j, cp);
+        if (cp == '(' || cp == 0xFF08) {
+            int depth = 1;
+            size_t k = j;
+            bool drop = false;
+            while (k < s.size() && depth > 0) {
+                size_t next = k;
+                std::uint32_t inner = 0;
+                decodeUtf8(s, next, inner);
+                if (inner == '(' || inner == 0xFF08) ++depth;
+                else if (inner == ')' || inner == 0xFF09) --depth;
+                else if (inner == '{' || inner == '}' || isCjkOrWeirdScript(inner)) {
+                    if (inner != 0x200B && inner != 0x200C && inner != 0x200D && inner != 0xFEFF && inner != 0x00AD)
+                        drop = true;
+                }
+                k = next;
+            }
+            if (depth == 0) {
+                const std::string block = s.substr(i, k - i);
+                if (block.find("tdl.") != std::string::npos || block.find("lit.") != std::string::npos)
+                    drop = true;
+                if (drop) {
+                    noParen += ' ';
+                    i = k;
+                    continue;
+                }
+            }
+        }
+        noParen.append(s, i, j - i);
+        i = j;
+    }
+
+    // 2. Remove remaining {...} (including nested {{{2}}}) and [...] citation/wikilink blocks, plus stray CJK/zero-width chars.
+    std::string stripped;
+    stripped.reserve(noParen.size());
+    int braceDepth = 0;
+    int bracketDepth = 0;
+    for (size_t i = 0; i < noParen.size();) {
+        size_t next = i;
+        std::uint32_t cp = 0;
+        decodeUtf8(noParen, next, cp);
+        if (cp == '{') { ++braceDepth; i = next; continue; }
+        if (cp == '}') { if (braceDepth > 0) --braceDepth; i = next; continue; }
+        if (cp == '[') { ++bracketDepth; i = next; continue; }
+        if (cp == ']') { if (bracketDepth > 0) --bracketDepth; i = next; continue; }
+        if (braceDepth > 0 || bracketDepth > 0) { i = next; continue; }
+        if (isCjkOrWeirdScript(cp)) { i = next; continue; }
+        stripped.append(noParen, i, next - i);
+        i = next;
+    }
+
+    // 3. Normalize whitespace and clean dangling punctuation left after removals.
+    std::string out;
+    out.reserve(stripped.size());
+    bool prevSpace = true;
+    for (size_t i = 0; i < stripped.size(); ++i) {
+        const char ch = stripped[i];
+        if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') {
+            if (!prevSpace) { out += ' '; prevSpace = true; }
+        } else if (ch == ',' && !out.empty() && (out.back() == ',' || out.back() == ' ')) {
+            while (!out.empty() && out.back() == ' ') out.pop_back();
+            if (out.empty() || out.back() != ',') out += ',';
+            prevSpace = false;
+        } else if ((ch == '.' || ch == ';' || ch == ':' || ch == '?') && !out.empty() && out.back() == ' ') {
+            out.back() = ch;
+            prevSpace = false;
+        } else {
+            out += ch;
+            prevSpace = false;
+        }
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
+}
+
+SteamGameInfo fetchSteamGameInfo(const Game& game, const std::string& languageOverride, bool allowNetwork) {
+    SteamGameInfo info;
+    if (!game.action.empty()) return info;
+    const std::string lang = steamLangParam(languageOverride);
+    const std::string cachePath = std::string(kCacheDir) + "/" + hexId(game.id) + ".info3_" + lang + ".json";
+    std::error_code ec;
+    if (std::filesystem::exists(cachePath, ec)) {
+        try {
+            std::ifstream in(cachePath);
+            const auto j = nlohmann::json::parse(in);
+            info.found = j.value("found", false);
+            info.description = j.value("description", std::string());
+            info.developer = j.value("developer", std::string());
+            info.genres = j.value("genres", std::string());
+            return info;
+        } catch (...) {
+        }
+    }
+    if (!allowNetwork) {
+        info.offline = true;
+        return info;
+    }
+    long long appId = 0;
+    bool steamNetOk = false;
+    const std::vector<Game> names = searchNames(game);
+    for (const Game& candidate : names) {
+        const std::string keyName = nameKey(candidate.name);
+        if (keyName.empty()) continue;
+        std::string body;
+        const long st = get("https://store.steampowered.com/api/storesearch/?term=" + percentEncode(candidate.name) + "&l=english&cc=US", body);
+        if (st == 0) continue;
+        if (st == 200) steamNetOk = true;
+        if (st != 200) continue;
+        try {
+            const auto j = nlohmann::json::parse(body);
+            if (!j.contains("items") || !j["items"].is_array() || j["items"].empty()) continue;
+            long long bestId = 0;
+            for (const auto& item : j["items"]) {
+                const std::string nm = nameKey(item.value("name", std::string()));
+                if (!nm.empty() && nm == keyName) { bestId = item.value("id", 0LL); break; }
+            }
+            if (bestId <= 0 && keyName.size() >= 4) {
+                for (const auto& item : j["items"]) {
+                    const std::string nm = nameKey(item.value("name", std::string()));
+                    if (nm.size() >= 4 && (nm.find(keyName) != std::string::npos || keyName.find(nm) != std::string::npos)) {
+                        bestId = item.value("id", 0LL);
+                        break;
+                    }
+                }
+            }
+            if (bestId > 0) { appId = bestId; break; }
+        } catch (...) {
+        }
+    }
+    auto fetchDetails = [&](const std::string& l, bool& netFail) {
+        std::string body;
+        const long st = get("https://store.steampowered.com/api/appdetails?appids=" + std::to_string(appId) + "&l=" + l + "&cc=US", body);
+        if (st == 0) { netFail = true; return false; }
+        steamNetOk = true;
+        if (st != 200) return false;
+        try {
+            const auto j = nlohmann::json::parse(body);
+            const std::string idStr = std::to_string(appId);
+            if (!j.contains(idStr) || !j[idStr].value("success", false) || !j[idStr].contains("data")) return false;
+            const auto& d = j[idStr]["data"];
+            if (info.description.empty()) info.description = cleanHtmlText(d.value("short_description", std::string()));
+            if (info.developer.empty() && d.contains("developers") && d["developers"].is_array()) {
+                for (const auto& dev : d["developers"]) {
+                    if (!dev.is_string()) continue;
+                    const std::string s = dev.get<std::string>();
+                    if (!s.empty()) info.developer += (info.developer.empty() ? "" : ", ") + s;
+                }
+            }
+            if (info.genres.empty() && d.contains("genres") && d["genres"].is_array()) {
+                int gn = 0;
+                for (const auto& gobj : d["genres"]) {
+                    if (gn >= 3) break;
+                    const std::string s = gobj.value("description", std::string());
+                    if (!s.empty()) {
+                        info.genres += (info.genres.empty() ? "" : ", ") + s;
+                        ++gn;
+                    }
+                }
+            }
+            return true;
+        } catch (...) {
+            return false;
+        }
+    };
+    if (appId > 0) {
+        bool netFail = false;
+        fetchDetails(lang, netFail);
+        if (info.description.empty() && lang != "english") {
+            fetchDetails("english", netFail);
+        }
+        info.found = !info.description.empty() || !info.developer.empty() || !info.genres.empty();
+    }
+    // Fallback to Wikipedia MediaWiki API (great for Nintendo exclusives & never blocked by Nintendo dns.mitm).
+    bool wikiNetOk = false;
+    if (!info.found) {
+        const std::string wLang = wikiLangCode(languageOverride);
+        auto tryWiki = [&](const std::string& l) {
+            for (const Game& candidate : names) {
+                const std::string keyName = nameKey(candidate.name);
+                if (keyName.empty()) continue;
+                std::string body;
+                const std::string q = candidate.name + " video game";
+                const std::string url = "https://" + l + ".wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="
+                                      + percentEncode(q) + "&gsrlimit=4&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json";
+                const long st = get(url, body, {"User-Agent: TheLauncherNX/1.0"});
+                if (st == 0) continue;
+                if (st == 200) wikiNetOk = true;
+                if (st != 200) continue;
+                try {
+                    const auto j = nlohmann::json::parse(body);
+                    if (!j.contains("query") || !j["query"].contains("pages") || !j["query"]["pages"].is_object()) continue;
+                    std::string bestExtract;
+                    int bestScore = -1;
+                    for (const auto& [_, page] : j["query"]["pages"].items()) {
+                        if (!page.is_object()) continue;
+                        const std::string title = page.value("title", std::string());
+                        const std::string extract = cleanWikiExtract(page.value("extract", std::string()));
+                        if (extract.size() < 40) continue;
+                        std::string exLow = extract;
+                        for (char& ch : exLow) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                        if (exLow.find("may refer to") != std::string::npos
+                            || exLow.find("puede referirse a") != std::string::npos
+                            || exLow.find("desambiguaci") != std::string::npos)
+                            continue;
+                        const std::string tn = nameKey(title);
+                        int score = 0;
+                        if (tn == keyName) score += 100;
+                        else if (keyName.size() >= 4 && !tn.empty()
+                                 && (tn.find(keyName) != std::string::npos || keyName.find(tn) != std::string::npos))
+                            score += 50;
+                        else continue;
+                        if (exLow.find("videojuego") != std::string::npos || exLow.find("video game") != std::string::npos
+                            || exLow.find("nintendo") != std::string::npos || exLow.find("switch") != std::string::npos
+                            || exLow.find("jeu vid") != std::string::npos || exLow.find("videospiel") != std::string::npos
+                            || exLow.find("videogioco") != std::string::npos || exLow.find("jogo eletr") != std::string::npos)
+                            score += 30;
+                        const int idx = page.value("index", 10);
+                        score -= idx;
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestExtract = extract;
+                        }
+                    }
+                    if (!bestExtract.empty()) {
+                        info.description = std::move(bestExtract);
+                        info.found = true;
+                        return true;
+                    }
+                } catch (...) {
+                }
+            }
+            return false;
+        };
+        tryWiki(wLang);
+        if (!info.found && wLang != "en") {
+            tryWiki("en");
+        }
+    }
+    if (!steamNetOk && !wikiNetOk && !info.found) {
+        info.offline = true;
+        return info;
+    }
+    nlohmann::json cache{
+        {"appId", appId},
+        {"found", info.found},
+        {"description", info.description},
+        {"developer", info.developer},
+        {"genres", info.genres},
+    };
+    writeLater(cachePath, cache.dump(2));
+    return info;
 }
 
 std::vector<std::uint8_t> scaledDown(const std::uint8_t* rgba, int& w, int& h, int maxW) {

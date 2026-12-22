@@ -1,10 +1,13 @@
 -- Helper: resolve a devkitPro tool by name
 local function dkp_tool(name)
     local DEVKITPRO = os.getenv("DEVKITPRO") or "/opt/devkitpro"
-    local full = path.join(DEVKITPRO, "tools", "bin", name)
+    local ext = is_host("windows") and ".exe" or ""
+    local full = path.join(DEVKITPRO, "tools", "bin", name .. ext)
+    if os.isfile(full) then return full end
+    full = path.join(DEVKITPRO, "tools", "bin", name)
     if os.isfile(full) then return full end
     -- fall back to PATH (distro packages put tools in /usr/bin)
-    return name
+    return name .. ext
 end
 
 -- Rule: switch
@@ -58,10 +61,11 @@ rule("switch")
 
         if format == "nro" then
             -- NRO 
+            local title    = target:values("switch.title") or name
             local nacpfile = path.join(outdir, name .. ".nacp")
             cprint("${color.build.target}generating${clear} %s", path.filename(nacpfile))
             os.vrunv(dkp_tool("nacptool"),
-                     {"--create", name, author, version, nacpfile})
+                     {"--create", title, author, version, nacpfile})
 
             local nrofile = path.join(outdir, name .. ".nro")
             local args    = {elf, nrofile, "--nacp=" .. nacpfile}

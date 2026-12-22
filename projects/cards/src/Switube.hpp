@@ -20,7 +20,7 @@ class Switube {
 public:
     struct Now {
         bool connected = false, active = false, playing = false, shuffle = false, autoAdvance = false, canSeek = false;
-        bool online = false;
+        bool online = false, authenticated = false;
         int repeat = 0; // UI order: off, all, one (Switube's wire order differs)
         int progressMs = 0, durationMs = 0, volume = -1;
         std::string track, artist, cover;
@@ -51,6 +51,7 @@ public:
     Now now() const;
     bool copyIfChanged(Now& snapshot) const;
     void command(Cmd cmd, int value = 0);
+    void pauseNow();
     void browse(Browse cmd, std::uint64_t generation = 0, unsigned index = 0, std::string query = {});
     bool takePage(Page& page);
     std::string takeError();

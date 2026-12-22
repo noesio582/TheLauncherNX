@@ -19,6 +19,7 @@ public:
     ~NxtifyAuth() { cancel(); }
 
     bool serviceInstalled() const;
+    static void ensureBootFlag();
     bool signedIn() const;
     std::string username() const;
     void refreshStatus();

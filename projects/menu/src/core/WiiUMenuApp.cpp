@@ -1533,7 +1533,7 @@ void WiiUMenuApp::activateNextendo() {
         });
         if (m_dialog) {
             m_audio.playSfx(Sfx::ModalShow);
-            m_dialog->show(i18n.tr("nextendo.getting_title", "Getting Nextendo"),
+            m_dialog->show(i18n.tr("nextendo.getting_title", "Getting LinkSol"),
                            i18n.tr("nextendo.getting_body",
                                    "Its app (Prelude, 25 MB) isn't on the SD card, so HomeNX is downloading it. "
                                    "It opens when it's here."),
@@ -1553,16 +1553,16 @@ void WiiUMenuApp::activateNextendo() {
         focusManager().setFocus(m_dialog.get());
     };
     if (path.empty() || !std::filesystem::exists(path, ec)) {
-        explain(i18n.tr("nextendo.missing_title", "Nextendo isn't there"),
+        explain(i18n.tr("nextendo.missing_title", "LinkSol isn't there"),
                 i18n.tr("nextendo.missing_body", "HomeNX looked for") + " " + path + ". "
-                    + i18n.tr("nextendo.choose", "Choose its .nro in Settings > HomeNX > Nextendo app."));
+                    + i18n.tr("nextendo.choose", "Choose its .nro in Settings > HomeNX > LinkSol app."));
         return;
     }
 #ifdef SWITCHU_MENU
     if (!loaderReadyOrExplain()) return;
     const std::uint64_t host = homebrewHostTitleId();
     if (host == 0) {
-        explain(i18n.tr("nextendo.no_host_title", "Nextendo needs a game"),
+        explain(i18n.tr("nextendo.no_host_title", "LinkSol needs a game"),
                 i18n.tr("nextendo.no_host_body",
                         "It runs as an application, which borrows an installed game to run in. "
                         "Install any game, then try again."));
@@ -1582,7 +1582,7 @@ void WiiUMenuApp::activateNextendo() {
             m_fadeTarget = 0.f; // stay in HOME
             if (!m_dialog) return;
             auto& tr = nxui::I18n::instance();
-            m_dialog->show(tr.tr("nextendo.failed_title", "Nextendo didn't start"),
+            m_dialog->show(tr.tr("nextendo.failed_title", "LinkSol didn't start"),
                            tr.tr("nextendo.failed_body", "It only runs as an application, and that didn't start."),
                            {{tr.tr("button.ok", "OK"), [] {}, true}}, 0, {});
             focusManager().setFocus(m_dialog.get());
@@ -6472,7 +6472,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
             activateNextendo();
         } else if (m_dialog) {
             auto& tr = nxui::I18n::instance();
-            m_dialog->show(tr.tr("nextendo.get_failed_title", "Nextendo didn't download"),
+            m_dialog->show(tr.tr("nextendo.get_failed_title", "LinkSol didn't download"),
                            tr.tr("nextendo.get_failed_body", "Check the internet connection, then try again."),
                            {{tr.tr("button.ok", "OK"), [] {}, true}}, 0, {});
             focusManager().setFocus(m_dialog.get());

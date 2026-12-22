@@ -13,6 +13,8 @@
 #include <switch.h>
 #include <nlohmann/json.hpp>
 #include <fstream>
+#include <sys/stat.h>
+#include "NxtifyAuth.hpp"
 #include "smi_commands.hpp"
 #include <nxui/core/ThreadPool.hpp>
 #endif
@@ -216,6 +218,19 @@ void Switube::command(Cmd cmd, int value) {
     m_requests.push_back(std::move(r));
     m_cv.notify_all();
 }
+void Switube::pauseNow() {
+#ifdef SWITCHU_MENU
+    command(Cmd::Pause);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(450);
+    while (std::chrono::steady_clock::now() < deadline) {
+        {
+            std::lock_guard<std::mutex> lock(m_mu);
+            if (m_requests.empty() || !m_watching || m_quit) break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(15));
+    }
+#endif
+}
 void Switube::browse(Browse cmd, std::uint64_t generation, unsigned index, std::string query) {
     std::lock_guard<std::mutex> lock(m_mu);
     if (!m_watching || m_requests.size() >= 32) return;
@@ -249,6 +264,7 @@ void Switube::run() {
     bool startupPending = false, browsing = false;
     auto startupDeadline = Clock::now();
     auto nextPoll = Clock::now();
+    auto lastNxtifyLaunch = Clock::time_point::min();
     std::uint64_t pageGeneration = UINT64_MAX;
     std::uint32_t pageState = UINT32_MAX;
     auto disconnect = [&] {
@@ -307,6 +323,35 @@ void Switube::run() {
                 const auto name = smEncodeName(kNxtifyServiceName);
                 u8 registered = 0;
                 Result rc = tipcDispatchInOut(smGetServiceSessionTipc(), 65100, name, registered);
+                if (R_FAILED(rc) || !(registered & 1)) {
+                    constexpr u64 kNxtifyProgramId = 0x4200000000535754ULL;
+                    constexpr const char* kNxtifyExefs = "sdmc:/atmosphere/contents/4200000000535754/exefs.nsp";
+                    struct stat exefsSt{};
+                    const bool installed = (::stat(kNxtifyExefs, &exefsSt) == 0 && S_ISREG(exefsSt.st_mode));
+                    const auto nowTick = Clock::now();
+                    if (installed && (lastNxtifyLaunch == Clock::time_point::min() ||
+                        nowTick - lastNxtifyLaunch >= std::chrono::seconds(15))) {
+                        NxtifyAuth::ensureBootFlag();
+                        lastNxtifyLaunch = nowTick;
+                        bool running = false;
+                        u64 pid = 0;
+                        if (R_SUCCEEDED(pmdmntInitialize())) {
+                            running = R_SUCCEEDED(pmdmntGetProcessId(&pid, kNxtifyProgramId));
+                            pmdmntExit();
+                        }
+                        if (!running && R_SUCCEEDED(pmshellInitialize())) {
+                            const NcmProgramLocation loc{kNxtifyProgramId, NcmStorageId_None, {}};
+                            pmshellLaunchProgram(0, &loc, &pid);
+                            pmshellExit();
+                        }
+                        for (int i = 0; i < 40 && !m_quit && m_watching; ++i) {
+                            registered = 0;
+                            rc = tipcDispatchInOut(smGetServiceSessionTipc(), 65100, name, registered);
+                            if (R_SUCCEEDED(rc) && (registered & 1)) break;
+                            svcSleepThread(100000000);
+                        }
+                    }
+                }
                 if (R_FAILED(rc) || !(registered & 1)) {
                     Now fallback;
                     std::string coverUrl = readNxtifyArtworkUrl();
@@ -408,6 +453,7 @@ void Switube::run() {
                 if (R_FAILED(rc)) { failed(rc); continue; }
             }
             auto snapshot = decode(status, armGetSystemTick());
+            snapshot.authenticated = (status.service_state != kNxtifyStateWaitingForCredentials);
             std::string coverUrl = readNxtifyArtworkUrl();
             if (snapshot.track.empty()) fillFromNxtifySession(snapshot, coverUrl);
             if (!coverUrl.empty()) snapshot.cover = resolveNxtifyCover(coverUrl);

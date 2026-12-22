@@ -43,13 +43,15 @@ namespace {
 
 constexpr const char* kConfigDir = "sdmc:/config/NXtify";
 constexpr const char* kCredentialsFile = "sdmc:/config/NXtify/credentials.json";
+constexpr const char* kSessionFile = "sdmc:/config/NXtify/session.txt";
+constexpr const char* kPlaybackSessionFile = "sdmc:/config/NXtify/playback-session.json";
 constexpr const char* kNoMigrationFile = "sdmc:/config/NXtify/do-not-import-poc-credentials";
 constexpr const char* kTempZipFile = "sdmc:/config/NXtify/overlay-install.zip";
 constexpr const char* kServiceDir = "sdmc:/atmosphere/contents/4200000000535754";
 constexpr const char* kServiceExefs = "sdmc:/atmosphere/contents/4200000000535754/exefs.nsp";
 constexpr const char* kServiceFlagsDir = "sdmc:/atmosphere/contents/4200000000535754/flags";
 constexpr const char* kServiceBoot2Flag = "sdmc:/atmosphere/contents/4200000000535754/flags/boot2.flag";
-constexpr const char* kLatestReleaseApi = "https://api.github.com/repos/noesio582-boop/NXtify/releases/latest";
+constexpr const char* kLatestReleaseApi = "https://api.github.com/repos/noesio582/NXtify/releases/latest";
 
 constexpr const char* kDeviceName = "Nintendo Switch";
 constexpr const char* kMdnsHost = "switify.local";
@@ -701,6 +703,14 @@ bool NxtifyAuth::serviceInstalled() const {
     return fileExists(kServiceExefs);
 }
 
+void NxtifyAuth::ensureBootFlag() {
+    if (!fileExists(kServiceExefs) || fileExists(kServiceBoot2Flag)) return;
+    ensureDirRecursive(kServiceFlagsDir);
+    if (std::FILE* f = std::fopen(kServiceBoot2Flag, "wb")) {
+        std::fclose(f);
+    }
+}
+
 bool NxtifyAuth::signedIn() const {
     std::lock_guard<std::mutex> lock(m_mu);
     if (!m_metaLoaded) {
@@ -718,6 +728,12 @@ bool NxtifyAuth::signedIn() const {
                     m_username = user;
                 }
             } catch (...) {}
+        }
+        if (!m_signedIn) {
+            struct stat st{};
+            if (::stat(kSessionFile, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 16) {
+                m_signedIn = true;
+            }
         }
     }
     return m_signedIn;
@@ -737,6 +753,8 @@ void NxtifyAuth::refreshStatus() {
 void NxtifyAuth::signOut() {
     ensureDirRecursive(kConfigDir);
     std::remove(kCredentialsFile);
+    std::remove(kSessionFile);
+    std::remove(kPlaybackSessionFile);
     if (std::FILE* f = std::fopen(kNoMigrationFile, "wb")) {
         std::fclose(f);
     }

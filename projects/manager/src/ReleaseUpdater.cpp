@@ -29,7 +29,7 @@ namespace {
 // HomeNX: CI republishes one rolling release tagged "latest" and titles it
 // "HomeNX build <N>" once the frontend zip is uploaded; N is the CI run number.
 constexpr const char* kLatestReleaseUrl =
-    "https://api.github.com/repos/noesio582-boop/TheLauncherNX/releases/tags/latest";
+    "https://api.github.com/repos/noesio582/TheLauncherNX/releases/tags/latest";
 constexpr const char* kWorkRoot = "sdmc:/config/TheLauncherNX/update";
 constexpr const char* kArchivePath = "sdmc:/config/TheLauncherNX/update/SwitchU-update.zip";
 constexpr const char* kArchivePartPath = "sdmc:/config/TheLauncherNX/update/SwitchU-update.zip.part";

@@ -15,7 +15,11 @@ local version_define = string.format('SWITCHU_VERSION="%s"', version)
 
 set_version(version)
 
-add_requires("libsdl", "libsdl_mixer", "libsdl_ttf", "zlib", "libwebp", "nlohmann_json", "fmt", "libcurl", "curlpp", {configs = {toolchains = "devkita64"}})
+if is_host("windows") then
+    add_requires("libsdl", "libsdl_mixer", "libsdl_ttf", "zlib", "libwebp", "nlohmann_json", "libcurl", {configs = {toolchains = "devkita64"}})
+else
+    add_requires("libsdl", "libsdl_mixer", "libsdl_ttf", "zlib", "libwebp", "nlohmann_json", "fmt", "libcurl", "curlpp", {configs = {toolchains = "devkita64"}})
+end
 if get_config("backend") ~= "sdl2" then
     add_requires("deko3d", {configs = {toolchains = "devkita64"}})
     if is_mode("debug") then
@@ -152,21 +156,23 @@ target_end()
 target("atmosphere-stratosphere")
     set_kind("phony")
     set_default(false)
-    if not is_plat("cross") then return end
-
-    on_build(function (target)
-        import("scripts.stamp")
-        local source_dir = path.join(os.projectdir(), "lib/Atmosphere-libs")
-        local library = path.join(source_dir,
-            "libstratosphere/lib/nintendo_nx_arm64_armv8a/release/libstratosphere.a")
-        local revision = stamp.revision(source_dir)
-        if os.isfile(library) and stamp.matches("libstratosphere", revision) then
-            cprint("${color.build.target}cached${clear} libstratosphere")
-            return
-        end
-        os.execv("make", {"-C", "lib/Atmosphere-libs/libstratosphere", "nx_release"})
-        stamp.write("libstratosphere", revision)
-    end)
+    if not is_plat("cross") or is_host("windows") then
+        set_enabled(false)
+    else
+        on_build(function (target)
+            import("scripts.stamp")
+            local source_dir = path.join(os.projectdir(), "lib/Atmosphere-libs")
+            local library = path.join(source_dir,
+                "libstratosphere/lib/nintendo_nx_arm64_armv8a/release/libstratosphere.a")
+            local revision = stamp.revision(source_dir)
+            if os.isfile(library) and stamp.matches("libstratosphere", revision) then
+                cprint("${color.build.target}cached${clear} libstratosphere")
+                return
+            end
+            os.execv("make", {"-C", "lib/Atmosphere-libs/libstratosphere", "nx_release"})
+            stamp.write("libstratosphere", revision)
+        end)
+    end
 target_end()
 
 target("SwitchU")
@@ -198,7 +204,7 @@ target("SwitchU")
     -- (fonts, icons, the GameTDB index) ship in switch/TheLauncherNX/cards/.
     add_files("projects/cards/src/Audio.cpp", "projects/cards/src/CardsActivity.cpp", "projects/cards/src/Library.cpp",
               "projects/cards/src/GameCard.cpp", "projects/cards/src/Mtp.cpp", "projects/cards/src/Switube.cpp", "projects/cards/src/NxtifyAuth.cpp",
-              "projects/cards/src/VideoPlayer.cpp")
+              "projects/cards/src/VideoPlayer.cpp", "projects/cards/src/controller_detector.cpp")
     add_files("projects/updater/src/Catalog.cpp") -- homebrew updates, as the Homebrew Manager finds them
     add_includedirs("projects/cards/src", {public = false})
     add_defines("HOMENX_UPDATER_SHARED_NETWORK")
@@ -220,7 +226,15 @@ target("SwitchU")
         target:add("defines", "CARDS_VIDEO=1") -- (without ffmpeg the player is left out)
     end)
     add_links("minizip")
-    add_packages("nlohmann_json", "fmt", "libsdl", "libsdl_mixer", "libsdl_ttf", "zlib", "libwebp", "libcurl", "curlpp")
+    if is_host("windows") then
+        add_packages("nlohmann_json", "libsdl", "libsdl_mixer", "libsdl_ttf", "zlib", "libwebp", "libcurl")
+        add_includedirs("build/deps/include")
+        add_defines("FMT_HEADER_ONLY")
+        add_linkdirs("build/deps/lib")
+        add_links("curlpp")
+    else
+        add_packages("nlohmann_json", "fmt", "libsdl", "libsdl_mixer", "libsdl_ttf", "zlib", "libwebp", "libcurl", "curlpp")
+    end
     add_linkgroups("SDL2_ttf", "harfbuzz-subset", "harfbuzz", "freetype", "png16", "bz2", "z", {group = true})
     add_linkgroups("SDL2_mixer", "FLAC++", "FLAC", "vorbisidec", "ogg", "modplug", "opusurl", "opusfile", "opus", {group = true})
 
@@ -258,7 +272,7 @@ target("SwitchU")
         local revision = stamp.revision(source_dir)
         if os.isfile(path.join(data_dir, "phondata")) and
            os.isfile(path.join(data_dir, "fr_dict")) and
-           stamp.matches("espeak-ng-data", revision) then
+           (is_host("windows") or stamp.matches("espeak-ng-data", revision)) then
             cprint("${color.build.target}cached${clear} eSpeak NG data")
             return
         end
@@ -287,7 +301,7 @@ target("SwitchU")
     if has_config("homebrew") then
         add_defines("SWITCHU_HOMEBREW")
         set_values("switch.name",    "TheLauncherNX-Home")
-        set_values("switch.author",  "noesio582-boop (based on CardsNX / SwitchU)")
+        set_values("switch.author",  "noesio582 (based on CardsNX / SwitchU)")
         set_values("switch.icon",    "icon.jpg")
         set_values("switch.version", version)
         set_values("switch.romfs",   "romfs")
@@ -295,7 +309,9 @@ target("SwitchU")
         set_values("switch.json",    "SwitchU.json")
         set_values("switch.format",  "nro")
     else
-        add_deps("switchu-daemon")
+        if not is_host("windows") then
+            add_deps("switchu-daemon")
+        end
 
         add_defines("SWITCHU_MENU")
         add_defines("HOMENX_NATIVE_YOUTUBE")
@@ -303,7 +319,7 @@ target("SwitchU")
         add_files("projects/media/online/*.cpp", "projects/media/upstream/NXConsoleLog.cpp")
         add_linkgroups("avformat", "avcodec", "swresample", "avutil", "dav1d", "bz2", "z", {group = true})
         set_values("switch.name",    "thelaunchernx-menu")
-        set_values("switch.author",  "noesio582-boop")
+        set_values("switch.author",  "noesio582")
         set_values("switch.version", version)
         set_values("switch.romfs",   "romfs")
         set_values("switch.json",    "projects/menu/menu.json")
@@ -358,7 +374,8 @@ target("SwitchU-Manager")
     end)
 
     set_values("switch.name",    "TheLauncherNX-Installer")
-    set_values("switch.author",  "noesio582-boop")
+    set_values("switch.title",   "TheLauncherNX")
+    set_values("switch.author",  "noesio582")
     set_values("switch.version", version)
     set_values("switch.romfs",   "build/manager-romfs")
     set_values("switch.icon",    "projects/manager/icon.jpg")
@@ -475,7 +492,7 @@ target("CardsNX")
     end)
 
     set_values("switch.name",    "TheLauncherNX")
-    set_values("switch.author",  "noesio582-boop")
+    set_values("switch.author",  "noesio582")
     set_values("switch.version", version)
     set_values("switch.romfs",   "build/cards-romfs")
     set_values("switch.icon",    "projects/cards/icon.jpg")
@@ -495,7 +512,7 @@ target("HomeNX-Loader")
     add_syslinks("nx")
 
     set_values("switch.name",    "TheLauncherNX-Loader")
-    set_values("switch.author",  "noesio582-boop")
+    set_values("switch.author",  "noesio582")
     set_values("switch.version", version)
     set_values("switch.icon",    "projects/manager/icon.jpg")
     set_values("switch.format",  "nro")
@@ -503,7 +520,10 @@ target_end()
 
 target("switchu-daemon")
     set_kind("binary")
-    if not is_plat("cross") then return end
+    if not is_plat("cross") or is_host("windows") then
+        set_enabled(false)
+    end
+    if is_plat("cross") and not is_host("windows") then
     set_default(not has_config("homebrew"))
 
     set_toolchains("devkita64")
@@ -569,6 +589,7 @@ target("switchu-daemon")
     set_values("switch.tid",     "0100000000001000")
     set_values("switch.json",    "projects/daemon/daemon.json")
     set_values("switch.format",  "nsp")
+    end
 target_end()
 
 target("homenx-video")

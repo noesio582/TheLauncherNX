@@ -264,7 +264,7 @@ Moving background	Fondo en movimiento	Fundo em movimento	Движущийся ф
 The art drifts slowly	La imagen se desplaza despacio	A arte se move devagar	Картинка медленно плывёт	L'image dérive lentement	Das Bild bewegt sich langsam	L'immagine si muove lentamente	画像がゆっくり動きます	图片缓慢移动
 Clock	Reloj	Relógio	Часы	Horloge	Uhr	Orologio	時計	时钟
 Free space in the bar	Espacio libre en la barra	Espaço livre na barra	Свободное место на панели	Espace libre dans la barre	Freier Speicher in der Leiste	Spazio libero nella barra	バーに空き容量を表示	在栏中显示剩余空间
-Nextendo players	Jugadores de Nextendo	Jogadores do Nextendo	Игроки Nextendo	Joueurs Nextendo	Nextendo-Spieler	Giocatori di Nextendo	Nextendoのプレイヤー	Nextendo玩家
+LinkSol players	Jugadores de LinkSol	Jogadores do LinkSol	Игроки LinkSol	Joueurs LinkSol	LinkSol-Spieler	Giocatori di LinkSol	LinkSolのプレイヤー	LinkSol玩家
 Green dots on games played online now	Puntos verdes en los juegos que se juegan online ahora	Pontos verdes nos jogos jogados online agora	Зелёные точки на играх, в которые сейчас играют онлайн	Points verts sur les jeux joués en ligne en ce moment	Grüne Punkte auf Spielen, die gerade online gespielt werden	Puntini verdi sui giochi giocati online ora	いまオンラインで遊ばれているゲームに緑の点	当前有人在线游玩的游戏显示绿点
 Animations	Animaciones	Animações	Анимации	Animations	Animationen	Animazioni	アニメーション	动画
 Lock screen	Pantalla de bloqueo	Tela de bloqueio	Экран блокировки	Écran de verrouillage	Sperrbildschirm	Schermata di blocco	ロック画面	锁屏
@@ -379,11 +379,11 @@ Close CardsNX	Cerrar CardsNX	Fechar o CardsNX	Закрыть CardsNX	Fermer Card
 Still saving the last pictures: try again in a moment.	Aún se están guardando las últimas imágenes: inténtalo en un momento.	Ainda salvando as últimas imagens: tente de novo em instantes.	Последние картинки ещё сохраняются: попробуйте чуть позже.	Les dernières images sont encore en cours d'enregistrement : réessayez dans un instant.	Die letzten Bilder werden noch gespeichert: Versuch es gleich noch mal.	Sto ancora salvando le ultime immagini: riprova tra un attimo.	最後の画像を保存中です。少し待ってからもう一度お試しください。	仍在保存最后的图片：请稍后重试。
 The network isn't up yet.	La red aún no está lista.	A rede ainda não está pronta.	Сеть ещё не готова.	Le réseau n'est pas encore prêt.	Das Netzwerk ist noch nicht bereit.	La rete non è ancora pronta.	ネットワークがまだつながっていません。	网络尚未就绪。
 Saving every game's pictures on the SD card...	Guardando las imágenes de todos los juegos en la tarjeta SD...	Salvando as imagens de todos os jogos no cartão SD...	Сохранение картинок всех игр на SD-карту...	Enregistrement des images de tous les jeux sur la carte SD...	Die Bilder aller Spiele werden auf der SD-Karte gespeichert ...	Salvataggio delle immagini di tutti i giochi sulla scheda SD...	すべてのゲームの画像をSDカードに保存しています...	正在把所有游戏的图片保存到SD卡...
-Nextendo Mode is on already.	El modo Nextendo ya está activado.	O modo Nextendo já está ativado.	Режим Nextendo уже включён.	Le mode Nextendo est déjà activé.	Der Nextendo-Modus ist schon an.	La modalità Nextendo è già attiva.	Nextendoモードはすでにオンです。	Nextendo模式已开启。
+LinkSol Mode is on already.	El modo LinkSol ya está activado.	O modo LinkSol já está ativado.	Режим LinkSol уже включён.	Le mode LinkSol est déjà activé.	Der LinkSol-Modus ist schon an.	La modalità LinkSol è già attiva.	LinkSolモードはすでにオンです。	LinkSol模式已开启。
 Nintendo Mode is on already.	El modo Nintendo ya está activado.	O modo Nintendo já está ativado.	Режим Nintendo уже включён.	Le mode Nintendo est déjà activé.	Der Nintendo-Modus ist schon an.	La modalità Nintendo è già attiva.	Nintendoモードはすでにオンです。	Nintendo模式已开启。
-Still getting Nextendo's app...	Aún descargando la aplicación de Nextendo...	Ainda baixando o app do Nextendo...	Приложение Nextendo ещё загружается...	L'application Nextendo est encore en téléchargement...	Die Nextendo-App wird noch geladen ...	Download dell'app di Nextendo in corso...	Nextendoのアプリを取得中です...	仍在获取Nextendo的应用...
-Connect to the internet to get Nextendo's app.	Conéctate a internet para descargar la aplicación de Nextendo.	Conecte-se à internet para baixar o app do Nextendo.	Подключитесь к интернету, чтобы скачать приложение Nextendo.	Connectez-vous à Internet pour obtenir l'application Nextendo.	Verbinde dich mit dem Internet, um die Nextendo-App zu laden.	Connettiti a Internet per scaricare l'app di Nextendo.	Nextendoのアプリを入手するにはインターネットに接続してください。	请连接互联网以获取Nextendo的应用。
-Getting Nextendo's app (Prelude, 25 MB)...	Descargando la aplicación de Nextendo (Prelude, 25 MB)...	Baixando o app do Nextendo (Prelude, 25 MB)...	Загрузка приложения Nextendo (Prelude, 25 МБ)...	Téléchargement de l'application Nextendo (Prelude, 25 Mo)...	Die Nextendo-App wird geladen (Prelude, 25 MB) ...	Download dell'app di Nextendo (Prelude, 25 MB)...	Nextendoのアプリを取得中（Prelude、25 MB）...	正在获取Nextendo的应用（Prelude，25 MB）...
+Still getting LinkSol's app...	Aún descargando la aplicación de LinkSol...	Ainda baixando o app do LinkSol...	Приложение LinkSol ещё загружается...	L'application LinkSol est encore en téléchargement...	Die LinkSol-App wird noch geladen ...	Download dell'app di LinkSol in corso...	LinkSolのアプリを取得中です...	仍在获取LinkSol的应用...
+Connect to the internet to get LinkSol's app.	Conéctate a internet para descargar la aplicación de LinkSol.	Conecte-se à internet para baixar o app do LinkSol.	Подключитесь к интернету, чтобы скачать приложение LinkSol.	Connectez-vous à Internet pour obtenir l'application LinkSol.	Verbinde dich mit dem Internet, um die LinkSol-App zu laden.	Connettiti a Internet per scaricare l'app di LinkSol.	LinkSolのアプリを入手するにはインターネットに接続してください。	请连接互联网以获取LinkSol的应用。
+Getting LinkSol's app (Prelude, 25 MB)...	Descargando la aplicación de LinkSol (Prelude, 25 MB)...	Baixando o app do LinkSol (Prelude, 25 MB)...	Загрузка приложения LinkSol (Prelude, 25 МБ)...	Téléchargement de l'application LinkSol (Prelude, 25 Mo)...	Die LinkSol-App wird geladen (Prelude, 25 MB) ...	Download dell'app di LinkSol (Prelude, 25 MB)...	LinkSolのアプリを取得中（Prelude、25 MB）...	正在获取LinkSol的应用（Prelude，25 MB）...
 In Prelude, choose {mode}: it switches and restarts the console.	En Prelude, elige {mode}: cambia y reinicia la consola.	No Prelude, escolha {mode}: ele troca e reinicia o console.	В Prelude выберите {mode}: режим переключится и консоль перезапустится.	Dans Prelude, choisissez {mode} : il bascule et redémarre la console.	Wähle in Prelude {mode}: Es wechselt und startet die Konsole neu.	In Prelude, scegli {mode}: cambia e riavvia la console.	Preludeで{mode}を選んでください。切り替えて本体を再起動します。	在Prelude中选择{mode}：将切换并重新启动主机。
 Prelude runs as an application, in an installed game it borrows: install one first.	Prelude se ejecuta como aplicación, dentro de un juego instalado que toma prestado: instala uno primero.	O Prelude roda como aplicativo, dentro de um jogo instalado que ele usa: instale um primeiro.	Prelude работает как приложение внутри установленной игры: сначала установите какую-нибудь игру.	Prelude s'exécute comme une application, dans un jeu installé qu'il emprunte : installez-en un d'abord.	Prelude läuft als Anwendung in einem installierten Spiel, das es sich leiht: Installiere zuerst eins.	Prelude gira come applicazione, dentro un gioco installato che prende in prestito: installane uno prima.	Preludeはインストール済みのゲームを借りてアプリとして動きます。先にゲームをインストールしてください。	Prelude以应用形式运行，需要借用一个已安装的游戏：请先安装一个。
 Prelude didn't start: it only runs as an application.	Prelude no se inició: solo funciona como aplicación.	O Prelude não iniciou: ele só roda como aplicativo.	Prelude не запустился: он работает только как приложение.	Prelude n'a pas démarré : il ne fonctionne que comme application.	Prelude ist nicht gestartet: Es läuft nur als Anwendung.	Prelude non si è avviato: funziona solo come applicazione.	Preludeが起動しませんでした。アプリとしてのみ動きます。	Prelude未能启动：它只能以应用形式运行。
@@ -441,7 +441,7 @@ Saved {n} of {total} games' pictures: config/CardsNX/pictures	Se guardaron las i
 Nothing on SteamGridDB for "{words}". Try fewer words.	Nada en SteamGridDB para "{words}". Prueba con menos palabras.	Nada no SteamGridDB para "{words}". Tente menos palavras.	В SteamGridDB ничего по «{words}». Попробуйте меньше слов.	Rien sur SteamGridDB pour « {words} ». Essayez avec moins de mots.	Nichts auf SteamGridDB für „{words}“. Versuch es mit weniger Wörtern.	Niente su SteamGridDB per "{words}". Prova con meno parole.	SteamGridDBに「{words}」は見つかりませんでした。単語を減らしてみてください。	SteamGridDB上没有“{words}”的结果。试试少用几个词。
 Which game? "{words}"	¿Qué juego? "{words}"	Qual jogo? "{words}"	Какая игра? «{words}»	Quel jeu ? « {words} »	Welches Spiel? „{words}“	Quale gioco? "{words}"	どのゲーム？「{words}」	哪个游戏？“{words}”
 Couldn't delete {game} ({code}).	No se pudo borrar {game} ({code}).	Não foi possível excluir {game} ({code}).	Не удалось удалить {game} ({code}).	Impossible de supprimer {game} ({code}).	{game} konnte nicht gelöscht werden ({code}).	Impossibile eliminare {game} ({code}).	{game}を削除できませんでした ({code})。	无法删除{game} ({code})。
-Nextendo's app didn't download. Check the internet connection.	La aplicación de Nextendo no se descargó. Revisa la conexión a internet.	O app do Nextendo não foi baixado. Verifique a conexão com a internet.	Приложение Nextendo не скачалось. Проверьте подключение к интернету.	L'application Nextendo n'a pas été téléchargée. Vérifiez la connexion Internet.	Die Nextendo-App wurde nicht geladen. Prüfe die Internetverbindung.	L'app di Nextendo non è stata scaricata. Controlla la connessione a Internet.	Nextendoのアプリをダウンロードできませんでした。インターネット接続を確認してください。	Nextendo的应用未能下载。请检查互联网连接。
+LinkSol's app didn't download. Check the internet connection.	La aplicación de LinkSol no se descargó. Revisa la conexión a internet.	O app do LinkSol não foi baixado. Verifique a conexão com a internet.	Приложение LinkSol не скачалось. Проверьте подключение к интернету.	L'application LinkSol n'a pas été téléchargée. Vérifiez la connexion Internet.	Die LinkSol-App wurde nicht geladen. Prüfe die Internetverbindung.	L'app di LinkSol non è stata scaricata. Controlla la connessione a Internet.	LinkSolのアプリをダウンロードできませんでした。インターネット接続を確認してください。	LinkSol的应用未能下载。请检查互联网连接。
 That picture didn't download. Check the internet connection.	Esa imagen no se descargó. Revisa la conexión a internet.	Essa imagem não foi baixada. Verifique a conexão com a internet.	Картинка не скачалась. Проверьте подключение к интернету.	Cette image n'a pas été téléchargée. Vérifiez la connexion Internet.	Dieses Bild wurde nicht geladen. Prüfe die Internetverbindung.	Quell'immagine non è stata scaricata. Controlla la connessione a Internet.	その画像をダウンロードできませんでした。インターネット接続を確認してください。	该图片未能下载。请检查互联网连接。
 {app} is ready: A to open it.	{app} está listo: A para abrirlo.	{app} está pronto: A para abrir.	{app} готово: A — открыть.	{app} est prêt : A pour l'ouvrir.	{app} ist bereit: A öffnet es.	{app} è pronto: A per aprirlo.	{app}の準備ができました。Aで開きます。	{app}已就绪：按A打开。
 {app} didn't download. Check the internet connection.	{app} no se descargó. Revisa la conexión a internet.	{app} não foi baixado. Verifique a conexão com a internet.	{app} не скачалось. Проверьте подключение к интернету.	{app} n'a pas été téléchargé. Vérifiez la connexion Internet.	{app} wurde nicht geladen. Prüfe die Internetverbindung.	{app} non è stato scaricato. Controlla la connessione a Internet.	{app}をダウンロードできませんでした。インターネット接続を確認してください。	{app}未能下载。请检查互联网连接。
@@ -772,7 +772,7 @@ Material 3: a rail, big round shapes and the colours of the chosen game	Material
 {n} apps	{n} apps	{n} apps	Приложений: {n}	{n} applis	{n} Apps	{n} app	アプリ{n}個	{n}个应用
 Soft	Suave	Suave	Мягкий	Doux	Weich	Morbido	ソフト	柔和
 Status bar	Barra de estado	Barra de estado	Строка состояния	Barre d'état	Statusleiste	Barra di stato	ステータスバー	状态栏
-The clock, free space, temperature and Nextendo players	El reloj, el espacio libre, la temperatura y los jugadores de Nextendo	O relógio, o espaço livre, a temperatura e os jogadores do Nextendo	Часы, свободное место, температура и игроки Nextendo	L'horloge, l'espace libre, la température et les joueurs Nextendo	Uhr, freier Speicher, Temperatur und Nextendo-Spieler	L'orologio, lo spazio libero, la temperatura e i giocatori di Nextendo	時計、空き容量、温度、Nextendoのプレイヤー	时钟、可用空间、温度和 Nextendo 玩家
+The clock, free space, temperature and LinkSol players	El reloj, el espacio libre, la temperatura y los jugadores de LinkSol	O relógio, o espaço livre, a temperatura e os jogadores do LinkSol	Часы, свободное место, температура и игроки LinkSol	L'horloge, l'espace libre, la température et les joueurs LinkSol	Uhr, freier Speicher, Temperatur und LinkSol-Spieler	L'orologio, lo spazio libero, la temperatura e i giocatori di LinkSol	時計、空き容量、温度、LinkSolのプレイヤー	时钟、可用空间、温度和 LinkSol 玩家
 Your games and apps, as cards. Here's a quick look around.	Tus juegos y apps, como cartas. Echa un vistazo rápido.	Seus jogos e apps, como cartas. Dê uma olhada rápida.	Ваши игры и приложения в виде карточек. Небольшая экскурсия.	Vos jeux et applis, en cartes. Petit tour rapide.	Deine Spiele und Apps als Karten. Ein kurzer Rundgang.	I tuoi giochi e app, come carte. Un rapido giro.	ゲームとアプリをカードで。さっそく案内します。	你的游戏和应用都是卡片。快速看一看吧。
 Every game you have, as a card. Left and right choose, A plays, + has its options.	Cada juego que tienes, como una carta. Izquierda y derecha eligen, A juega, + tiene sus opciones.	Cada jogo que você tem, como uma carta. Esquerda e direita escolhem, A joga, + tem as opções.	Каждая игра — карточка. Влево и вправо — выбор, A — играть, + — параметры.	Chaque jeu est une carte. Gauche et droite choisissent, A lance, + ouvre ses options.	Jedes Spiel als Karte. Links und rechts wählen, A spielt, + zeigt die Optionen.	Ogni gioco è una carta. Sinistra e destra scelgono, A gioca, + ha le opzioni.	ゲームはすべてカードに。左右で選び、Aで遊び、+でオプション。	每个游戏都是一张卡片。左右选择，A 开始，+ 打开选项。
 Your apps from the SD card. When there's a newer version, its card says so and + updates it.	Tus apps de la tarjeta SD. Si hay una versión nueva, su carta lo dice y + la actualiza.	Seus apps do cartão SD. Se houver uma versão nova, a carta mostra e + atualiza.	Приложения с SD-карты. Если вышла новая версия, карточка покажет, а + обновит.	Vos applis de la carte SD. Une version plus récente s'affiche sur sa carte, + la met à jour.	Deine Apps von der SD-Karte. Gibt es eine neuere Version, zeigt die Karte das, + aktualisiert.	Le tue app dalla scheda SD. Se c'è una versione nuova, la carta lo dice e + la aggiorna.	SDカードのアプリ。新しい版があるとカードに表示され、+で更新できます。	SD 卡里的应用。有新版本时卡片会提示，按 + 更新。
@@ -881,3 +881,140 @@ No achievements for this game yet	Este juego aún no tiene logros	Este jogo aind
 No pictures of this game yet	Aún no hay fotos de este juego	Ainda não há fotos deste jogo	Снимков этой игры пока нет	Pas encore de photos de ce jeu	Noch keine Bilder von diesem Spiel	Ancora nessuna foto di questo gioco	このゲームの写真はまだありません	还没有这款游戏的图片
 Details	Detalles	Detalhes	Подробности	Détails	Details	Dettagli	詳細	详情
 Publisher	Editor	Editora	Издатель	Éditeur	Publisher	Editore	パブリッシャー	发行商
+Welcome to TheLauncherNX	Te damos la bienvenida a TheLauncherNX							
+Your selected provider's music	La música de tu proveedor seleccionado							
+Spotify keeps playing when a game starts	Spotify sigue sonando al empezar un juego							
+Auto-play on startup	Reproducir al encender							
+Start playing music when the console turns on	Empieza a reproducir música al encender la consola							
+Startup playlist	Playlist al encender							
+Choose a specific playlist to start on boot	Elige una playlist específica para iniciar al encender							
+Default (all songs)	Predeterminada (todas las canciones)							
+Default (resume last)	Predeterminada (reanudar la última)							
+Controls	Controles							
+Remap Discord, Quick Settings, Search and Switch pages	Reasigna Discord, Ajustes rápidos, Buscar y Pasar por páginas							
+Switch pages	Pasar por páginas							
+Reset to default	Restablecer controles							
+Controls reset to default.	Controles restablecidos.							
+Move or disable Discord, Quick Settings and Search off L/R first.	Desactiva o mueve Discord, Ajustes rápidos y Buscar fuera de L/R primero.							
+Move Discord, Quick Settings and Search off ZL/ZR first.	Mueve Discord, Ajustes rápidos y Buscar fuera de ZL/ZR primero.							
+Current: {style}	Actual: {style}							
+It changes as you choose.	Cambia mientras eliges.							
+It changes as you choose. Settings > Customisation > Style changes it later.	Cambia mientras eliges. Puedes cambiarlo en Ajustes > Personalización > Estilo.							
+Arrows to choose, A when you like it	Flechas para elegir, A para confirmar							
+Pick a music provider	Elige tu proveedor de música							
+You can change this anytime in Settings > Sound.	Puedes cambiarlo en cualquier momento en Ajustes > Sonido.							
+Local MP3/OGG tracks on your SD card	Canciones MP3/OGG locales en tu tarjeta SD							
+Stream or download music online	Escucha o descarga música en línea							
+Play from Spotify via background service	Reproduce Spotify con el servicio en segundo plano							
+A on a game	A en un juego							
+A starts the game or app, or opens its page with a big Play button	A abre el juego o app, o muestra su página con un botón grande de Jugar							
+Native System Settings	Configuración nativa de la consola							
+Open Nintendo's settings screens or reboot to stock System Settings	Abre pantallas de configuración de Nintendo o reinicia a la configuración nativa							
+Reboot to Nintendo System Settings	Reiniciar a Configuración nativa de Switch							
+Disables TheLauncherNX temporarily; re-enable from Album > TheLauncherNX-Installer	Desactiva TheLauncherNX temporalmente; reactívalo en Álbum > TheLauncherNX-Installer							
+Reboot now	Reiniciar ahora							
+Could not switch to native HOME.	No se pudo cambiar al menú nativo.							
+Internet settings	Configuración de internet							
+User settings	Configuración de usuario							
+Keyboard type	Tipo de teclado							
+Choose between TheLauncherNX's keyboard and the console's native keyboard	Elige entre el teclado de TheLauncherNX o el nativo de la consola							
+Author	Autor							
+File	Archivo							
+Appearance	Apariencia								
+Home & Controls	Inicio y controles								
+Sound & Music	Sonido y música								
+Connections	Conexiones								
+Updates & Info	Actualizaciones e info								
+Launcher Keyboard	Teclado de TheLauncherNX								
+TheLauncherNX keyboard layout: QWERTY, AZERTY or QWERTZ	Distribución del teclado de TheLauncherNX: QWERTY, AZERTY o QWERTZ								
+Now Playing	Está sonando								
+Sidebar	Barra lateral								
+Show, hide and reorder the left sidebar sections	Muestra, oculta y reordena las secciones de la barra lateral								
+Show / hide sections	Mostrar / ocultar secciones								
+Always on	Siempre visible								
+Notifications in status bar	Notificaciones en la barra de estado								
+Show the bell icon chip in the status bar	Muestra el icono de campana en la barra de estado								
+Clock, notifications, free space, temperature and LinkSol players	Reloj, notificaciones, espacio libre, temperatura y jugadores LinkSol								
+Clock screen, password, wallpapers and docked behaviour	Pantalla de reloj, contraseña, fondos y comportamiento en el dock								
+More visual options...	Más opciones visuales...								
+Layout, glass, animations, artwork, SteamGridDB, TV and game card icons	Diseño, cristal, animaciones, portadas, SteamGridDB, TV e iconos del cartucho								
+Page order, visible pages, custom collections and Grid card	Orden de páginas, páginas visibles, colecciones y tarjeta de cuadrícula								
+More home options...	Más opciones de inicio...								
+User prompt, homebrew resume, hidden cards, notifications and reset order	Selector de usuario, reanudar homebrew, tarjetas ocultas, notificaciones y restablecer orden								
+More connection options...	Más opciones de conexión...								
+IP & test details, friends, Discord, companion app and controller settings	IP y pruebas, amigos, Discord, app compañera y ajustes de mandos								
+More console options...	Más opciones de la consola...								
+Date & time, Nintendo theme, TV output, sleep timers, brightness and SD test	Fecha y hora, tema de Nintendo, salida de TV, suspensión, brillo y prueba de SD								
+System info & Advanced...	Información del sistema y avanzado...								
+Firmware, Atmosphere, counts, bug report, tab order and performance log	Firmware, Atmosphere, conteos, informe de errores, orden de pestañas y registro								
+Enable or disable TheLauncherNX	Activar o desactivar TheLauncherNX								
+Pressing A on the cover opens its page; pressing Play/Open launches directly	Al pulsar A en la carátula se abre su página; al pulsar Jugar/Abrir entra directo								
+Disables TheLauncherNX temporarily; re-enable from Album > TheLauncherNX	Desactiva TheLauncherNX temporalmente; reactívalo en Álbum > TheLauncherNX								
+TheLauncherNX isn't there yet: restart the console once.	TheLauncherNX aún no está disponible: reinicia la consola una vez.								
+TheLauncherNX isn't on the SD card yet.	TheLauncherNX aún no está en la tarjeta SD.								
+Sidebar  (< > moves a section)	Barra lateral  (< > mueve una sección)								
+Top item is large; last 3 sit at the bottom	El primero se ve en grande; los últimos 3 van abajo								
+Reset sidebar	Restablecer barra lateral								
+TheLauncherNX opens on the first; ZL / ZR go in this order	TheLauncherNX abre en la primera; ZL / ZR avanzan en este orden								
+TheLauncherNX's words. Same as the console: the one in System Settings	Idioma de TheLauncherNX. Igual que la consola: el de Configuración del sistema								
+Close TheLauncherNX	Cerrar TheLauncherNX								
+Your account, your risk	Tu cuenta, tu riesgo								
+Your Switch on your phone	Tu Switch en tu teléfono								
+TheLauncherNX	TheLauncherNX								
+Logo	Logotipo								
+Text title	Título en texto								
+Summary	Resumen								
+Developer	Desarrollador								
+Genre	Género								
+Loading game details...	Cargando información del juego...								
+You are not connected to the internet. Game details will load once the connection is restored.	No estás conectado a internet. Los datos del juego se cargarán al recuperar la conexión.								
+No description available.	No hay descripción disponible.								
+No screenshots of this game yet	Aún no hay capturas de este juego								
+View	Ver								
+Top	Arriba								
+Middle	Centro								
+Bottom	Abajo								
+Move (↑↓)	Mover (↑↓)								
+Place	Soltar								
+Toggle	Cambiar								
+Show / Hide	Mostrar / ocultar								
+Settings is always visible.	Ajustes siempre está visible.								
+A to grab and move with ↑↓ · inline switch shows or hides	A para tomar y mover con ↑↓ · el interruptor muestra u oculta								
+A to grab and move with ↑↓	A para tomar y mover con ↑↓								
+Basic	Básico							
+Edit Artwork	Editar ilustraciones							
+Cover picture	Imagen de la portada							
+Logo picture	Imagen del logotipo							
+Icon picture	Imagen del icono							
+Crop cover	Recortar portada							
+Crop background	Recortar fondo							
+Search pictures again	Volver a buscar imágenes							
+Sign out of Spotify	Cerrar sesión en Spotify							
+Spotify Premium required for background streaming	Se requiere Spotify Premium para reproducir en segundo plano							
+Requires a Spotify Premium account.	Se requiere una cuenta de Spotify Premium para funcionar.							
+Signed in to Spotify.	Sesión iniciada en Spotify.							
+User & Clock	Usuario y hora							
+Battery	Batería							
+Free space	Espacio libre							
+Temperature	Temperatura							
+Always visible in the status bar.	Siempre visible en la barra de estado.							
+Move (←→)	Mover (←→)							
+A to grab and move with ←→ · inline switch shows or hides	A para tomar y mover con ←→ · el interruptor muestra u oculta							
+Show, hide and reorder status bar tiles left to right	Muestra, oculta y reordena la barra de estado de izquierda a derecha							
+The stick or D-pad moves it. The dim part is cut off.	El joystick o la cruceta la mueven. La parte oscura se recorta.							
+The stick, D-pad or touch moves it. The dim part is cut off.	El joystick, la cruceta o el táctil la mueven. La parte oscura se recorta.							
+Controller glyphs	Glifos del control							
+Wii Remote extension	Extensión del Wii Remote							
+Detected controller	Control detectado							
+None (Wiimote)	Ninguna (Wiimote)							
+Nunchuk	Nunchuk							
+Classic Controller	Classic Controller							
+Classic Controller Pro	Classic Controller Pro							
+Wii Remote	Wii Remote							
+Wii + Nunchuk	Wii + Nunchuk							
+Wii Classic	Wii Classic							
+Wii Classic Pro	Wii Classic Pro							
+Wii U Pro	Wii U Pro							
+Handheld	Portátil							
+Automatically matches the active Bluetooth controller	Se adapta automáticamente al control Bluetooth activo							
+Used when a Wii Remote is detected automatically	Usado cuando se detecta un Wii Remote automáticamente							

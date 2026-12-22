@@ -249,7 +249,7 @@ bool ManagerActivity::onCreate() {
     // the power button, the look tiles and the icons are drawn by drawDecor.
     m_decor = std::make_shared<Painter>([this](nxui::Renderer& r) { drawDecor(r); });
     rootBox().addChild(m_decor);
-    m_titleLabel = std::make_shared<nxui::Label>(tr("manager.title", "TheLauncherNX Installer"));
+    m_titleLabel = std::make_shared<nxui::Label>(tr("manager.title", "TheLauncherNX"));
     m_titleLabel->setFont(&m_titleFont);
     m_titleLabel->setScale(1.2f);
     m_titleLabel->setTextColor(kText);
@@ -453,7 +453,7 @@ void ManagerActivity::refreshPresentation() {
             "Both enabled and disabled override files exist. Resolve the installation manually."));
         m_noticeLabel->setText(tr("manager.operation_blocked", "Operation blocked for safety"));
     } else if (missing) {
-        m_detailLabel->setText(tr("manager.install_hint", "Install it on the right: TheLauncherNX Installer gets the newest build from GitHub."));
+        m_detailLabel->setText(tr("manager.install_hint", "Install it on the right: TheLauncherNX gets the newest build from GitHub."));
         m_noticeLabel->setText("");
     } else {
         m_detailLabel->setText(runtimeEnabled

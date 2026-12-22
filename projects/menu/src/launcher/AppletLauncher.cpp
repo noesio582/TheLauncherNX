@@ -315,7 +315,7 @@ void AppletLauncher::restoreHbmenu() {
 void AppletLauncher::installBundledApps() {
     static const struct { const char* source; const char* dir; const char* target; } kApps[] = {
         {"sdmc:/switch/TheLauncherNX/bin/homenx-toggle.nro", "sdmc:/switch/TheLauncherNX-Installer",
-         "sdmc:/switch/TheLauncherNX-Installer/TheLauncherNX-Installer.nro"},
+         "sdmc:/switch/TheLauncherNX-Installer/TheLauncherNX.nro"},
         {"sdmc:/switch/TheLauncherNX/bin/homebrew-manager.nro", "sdmc:/switch/Homebrew-Manager",
          "sdmc:/switch/Homebrew-Manager/Homebrew-Manager.nro"},
         {"sdmc:/switch/TheLauncherNX/bin/cardsnx.nro", "sdmc:/switch/TheLauncherNX",

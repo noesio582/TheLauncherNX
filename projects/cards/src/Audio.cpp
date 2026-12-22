@@ -312,6 +312,8 @@ void Audio::setMusic(bool on, int volume) {
         m_isPlaying = false;
         m_playing = m_wantTrack = -1;
         g_trackEnded = false;
+        std::lock_guard<std::mutex> lk(g_vizMu);
+        g_vizCount = 0;
         return;
     }
     if (!m_isPlaying && m_wantTrack < 0) g_trackEnded = true; // start one now (update)
@@ -455,7 +457,8 @@ void Audio::togglePause() {
 
 void Audio::spectrum(float* out) const {
     std::lock_guard<std::mutex> lk(g_vizMu);
-    if (!m_open || g_vizCount == 0) {
+    if (!m_open || !m_isPlaying || m_userPaused || m_sysPaused || g_vizCount == 0
+        || armTicksToNs(armGetSystemTick() - g_vizTick) > 250000000ULL) {
         std::fill(out, out + kBands, 0.f);
         return;
     }
@@ -478,6 +481,8 @@ void Audio::playTrack(size_t index) {
 void Audio::pause() {
     m_sysPaused = true;
     if (m_open) Mix_PauseMusic();
+    std::lock_guard<std::mutex> lk(g_vizMu);
+    g_vizCount = 0;
 }
 
 void Audio::resume() {
