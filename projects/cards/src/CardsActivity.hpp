@@ -826,7 +826,8 @@ private:
     void drawPanelSteam(nxui::Renderer& r, float a);
     void drawDotsSteam(nxui::Renderer& r);
     void runDotsSteam(int row);
-    int steamPages() const { const int n = static_cast<int>(m_settings.pageOrder.size()); return pageCount() < n ? pageCount() : n; }
+    std::vector<int> steamPageList() const;
+    int steamPages() const { return static_cast<int>(steamPageList().size()); }
     std::vector<std::pair<nxui::Rect, std::function<void()>>> m_steamHits; // the hints (touch)
     std::vector<nxui::Rect> m_steamDotsHit;                                 // the menu's rows (touch)
     float m_dotsRepeatAt = 0.f, m_dotsDragY = 0.f; // the menu: holding up / down repeats; a finger drags the list

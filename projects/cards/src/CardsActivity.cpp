@@ -81,25 +81,31 @@ void applyLayout(bool m3, bool halo, int gameStyle = 0, bool steam = false) {
                : gameStyle == 2 ? nxui::Rect{40.f, 486.f, 580.f, 210.f}    // (Splatoon: bottom left, the cards step up on the right)
                                 : nxui::Rect{186.f, 503.f, 907.f, 207.f};
     kPanelRadius = m3 ? 46.f : 35.f;
-    // SteamOS: the Deck's row of covers low down, the chosen one at the left edge and a little bigger; no
-    // panel (the name and play time sit over the row, its buttons are in the menu and the hints).
-    kCardW = steam ? 183.f : 240.f;
-    kCardH = steam ? 265.f : 340.f;
-    kCardGrowW = steam ? 17.f : 10.f;
-    kCardGrowH = steam ? 23.f : 14.f;
+    // SteamOS / Steam Deck Big Picture: iconic asymmetric library shelf —
+    // focused card smoothly expands into a wide 352x254 landscape hero card
+    // while neighbors remain crisp 2:3 vertical Steam library capsules.
+    kCardW = steam ? 166.f : 240.f;
+    kCardH = steam ? 248.f : 340.f;
+    kCardGrowW = steam ? 186.f : 10.f;
+    kCardGrowH = steam ? 6.f : 14.f;
     if (steam) {
-        kCardMidY = 506.f;
-        kCardPitch = 199.f;
-        kCardFirstX = 30.f;
-        kCardRadius = 22.f;
+        kCardMidY = 508.f;
+        kCardPitch = 180.f;
+        kCardFirstX = 38.f;
+        kCardRadius = 6.f;
         kPanel = {0.f, 720.f, 0.f, 0.f};
     }
 }
 // Material 3's row runs between the rail and the right edge (the cards at its ends narrow).
 constexpr float kM3Left = 131.f, kM3Right = 1253.f;
 constexpr float kM3CardsRight = 1184.f; // (the cards: four whole ones; the next slides in from here)
-const nxui::Color kSteamBack(0.039f, 0.039f, 0.055f, 1.f); // SteamOS: the dark under everything
-constexpr float kSteamTopY = 36.f;                         // ...and its bar's middle
+const nxui::Color kSteamBack(0.055f, 0.078f, 0.106f, 1.f);    // SteamOS 3.x deep slate (#0E141B)
+const nxui::Color kSteamSurface(0.078f, 0.102f, 0.129f, 1.f); // SteamOS elevated slate (#141A21)
+const nxui::Color kSteamCard(0.102f, 0.133f, 0.173f, 1.f);    // SteamOS card surface (#1A222C)
+const nxui::Color kSteamPill(0.122f, 0.157f, 0.200f, 1.f);    // SteamOS control pill (#1F2833)
+const nxui::Color kSteamBlue(0.102f, 0.624f, 1.f, 1.f);       // Steam Blue accent (#1A9FFF)
+const nxui::Color kSteamGreen(0.349f, 0.749f, 0.251f, 1.f);   // Steam Online / Verified green (#59BF40)
+constexpr float kSteamTopY = 32.f;                            // SteamOS header bar center
 // The top bar: menu, Discord and sort on the left; the pill (you,
 // the time, battery, free space, Nextendo) is centered between sort and the bell;
 // music, power and settings.
@@ -5190,16 +5196,30 @@ void CardsActivity::drawStylePreview(nxui::Renderer& r, const nxui::Rect& tile, 
         r.drawRoundedRectOutline(R(131.f, 125.f, 250.f, 354.f), accent(a), 26.f * k, 2.f);
         r.drawRoundedRect(R(186.f, 503.f, 907.f, 207.f), nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 35.f * k);
         r.drawRoundedRect(R(208.f, 611.f, 262.f, 77.f), kWhite.withAlpha(a), 38.f * k);
-    } else if (style == 4) { // SteamOS: the art fading into the dark, the name, a row of covers, the hints
+    } else if (style == 4) { // SteamOS / Steam Deck Big Picture Mode
         r.drawRect(tile, kSteamBack.withAlpha(a));
-        r.drawGradientRect(R(0.f, 0.f, 1280.f, 540.f), hsl(h, 0.45f * n, 0.42f, a), kSteamBack.withAlpha(a));
-        r.drawRoundedRect(R(30.f, 300.f, 420.f, 34.f), kWhite.withAlpha(0.92f * a), 8.f * k);
-        r.drawRoundedRect(R(30.f, 342.f, 200.f, 16.f), kWhite.withAlpha(0.55f * a), 8.f * k);
-        for (int i = 0; i < 6; ++i)
-            cover(R(i ? 47.f + 199.f * static_cast<float>(i) : 30.f, i ? 374.f : 362.f, i ? 183.f : 200.f, i ? 265.f : 288.f), 22.f * k, i);
-        r.drawRoundedRectOutline(R(28.f, 360.f, 204.f, 292.f), kWhite.withAlpha(0.9f * a), 24.f * k, 2.f);
-        r.drawRoundedRect(R(38.f, 686.f, 43.f, 13.f), kWhite.withAlpha(0.85f * a), 6.f * k);
-        for (int i = 0; i < 3; ++i) r.drawCircle({tile.x + (1000.f + 90.f * static_cast<float>(i)) * k, tile.y + 693.f * k}, 9.f * k, kWhite.withAlpha(0.85f * a), 16);
+        r.drawGradientRect(R(0.f, 0.f, 1280.f, 520.f), hsl(h, 0.42f * n, 0.36f, a), kSteamBack.withAlpha(a));
+        // Header bar: search pill, active Steam Blue underlined tab, square green-framed avatar
+        r.drawRect(R(0.f, 0.f, 1280.f, 64.f), kSteamSurface.withAlpha(0.86f * a));
+        r.drawRoundedRect(R(64.f, 15.f, 180.f, 34.f), kSteamPill.withAlpha(a), 6.f * k);
+        r.drawRoundedRect(R(266.f, 22.f, 74.f, 16.f), kWhite.withAlpha(0.92f * a), 4.f * k);
+        r.drawRect(R(266.f, 54.f, 74.f, 4.f), kSteamBlue.withAlpha(a));
+        r.drawRoundedRect(R(356.f, 22.f, 70.f, 16.f), kWhite.withAlpha(0.35f * a), 4.f * k);
+        r.drawRoundedRect(R(1206.f, 15.f, 36.f, 36.f), kSteamCard.withAlpha(a), 4.f * k);
+        r.drawRoundedRectOutline(R(1206.f, 15.f, 36.f, 36.f), kSteamGreen.withAlpha(a), 4.f * k, 1.5f);
+        // Hero title & metadata
+        r.drawRoundedRect(R(38.f, 236.f, 380.f, 40.f), kWhite.withAlpha(0.92f * a), 6.f * k);
+        r.drawRoundedRect(R(38.f, 290.f, 220.f, 16.f), kWhite.withAlpha(0.50f * a), 4.f * k);
+        // Wide focused hero card + vertical 2:3 Steam library capsules
+        cover(R(38.f, 377.f, 352.f, 254.f), 6.f * k, 0);
+        r.drawRoundedRectOutline(R(38.f, 377.f, 352.f, 254.f), kWhite.withAlpha(0.96f * a), 6.f * k, 2.f);
+        for (int i = 1; i < 6; ++i)
+            cover(R(404.f + 180.f * static_cast<float>(i - 1), 384.f, 166.f, 248.f), 6.f * k, i);
+        // Solid SteamOS bottom footer bar
+        r.drawRect(R(0.f, 670.f, 1280.f, 50.f), kSteamSurface.withAlpha(0.96f * a));
+        r.drawRoundedRect(R(38.f, 684.f, 64.f, 22.f), kWhite.withAlpha(0.90f * a), 4.f * k);
+        for (int i = 0; i < 3; ++i)
+            r.drawCircle({tile.x + (1010.f + 84.f * static_cast<float>(i)) * k, tile.y + 695.f * k}, 9.f * k, kWhite.withAlpha(0.88f * a), 16);
     } else if (style == 5) { // Blades (Xbox 360, 2005)
         r.drawGradientRect(tile, nxui::Color(0.76f, 0.78f, 0.81f, a), nxui::Color(0.56f, 0.58f, 0.61f, a));
         r.drawGradientRect(R(146.f, 0.f, 940.f, 720.f), nxui::Color(0.49f, 0.78f, 0.16f, a), nxui::Color(0.24f, 0.48f, 0.08f, a));
@@ -7649,6 +7669,30 @@ nxui::Rect dotsTile(const nxui::Rect& p, int i) {
 }
 } // namespace
 
+std::vector<int> CardsActivity::steamPageList() const {
+    auto isHidden = [this](const std::string& id) {
+        return std::find(m_settings.sidebarHidden.begin(), m_settings.sidebarHidden.end(), id) != m_settings.sidebarHidden.end();
+    };
+    std::vector<int> pages;
+    for (const std::string& id : m_settings.sidebarOrder) {
+        if (isHidden(id)) continue;
+        if (id.rfind("page:", 0) == 0) {
+            const int p = std::atoi(id.c_str() + 5);
+            if (p >= 0 && p < pageCount() && !pageHidden(p)
+                && std::find(pages.begin(), pages.end(), p) == pages.end())
+                pages.push_back(p);
+        }
+    }
+    // Include any custom pages or visible pages from pageOrder not listed in sidebarOrder.
+    for (int p : m_settings.pageOrder) {
+        if (p >= 0 && p < pageCount() && !pageHidden(p)
+            && std::find(pages.begin(), pages.end(), p) == pages.end())
+            pages.push_back(p);
+    }
+    if (pages.empty() && pageCount() > 0) pages.push_back(0);
+    return pages;
+}
+
 void CardsActivity::openDots() {
     m_dotsTiles.clear();
     // Respect sidebarOrder & sidebarHidden consistently across all styles.
@@ -7699,12 +7743,12 @@ void CardsActivity::openDots() {
     m_dotsVel = 0.f;
     m_dotsFree = m_dotsDragging = false;
     if (steam()) { // SteamOS's list starts on the page you're on
-        if (m_profileName.empty()) // (your name at its top: it said CardsNX until the profile had been opened)
+        if (m_profileName.empty())
             for (const User& u : listUsers())
                 if (u.uid.uid[0] == m_user.uid[0] && u.uid.uid[1] == m_user.uid[1]) m_profileName = u.name;
-        const auto& order = m_settings.pageOrder;
+        const std::vector<int> order = steamPageList();
         const int at = static_cast<int>(std::find(order.begin(), order.end(), m_page) - order.begin());
-        m_dotsRow = std::clamp(at, 0, std::max(0, steamPages() - 1));
+        m_dotsRow = std::clamp(at, 0, std::max(0, static_cast<int>(order.size()) - 1));
     }
     m_dotsIn = m_settings.motion ? 0.f : 1.f;
     m_audio.play("show_modal");
@@ -7781,7 +7825,7 @@ bool CardsActivity::dotsTouch() {
         }
         if (in.isTouching()) {
             const float y = in.touchY();
-            if (!m_dotsDragging && std::abs(y - in.touchStartY()) > 10.f && in.touchStartX() < 322.f) {
+            if (!m_dotsDragging && std::abs(y - in.touchStartY()) > 10.f && in.touchStartX() < 330.f) {
                 m_dotsDragging = m_dotsFree = true;
                 m_dotsDragY = y;
                 m_dotsTouchT = m_time;
@@ -7810,7 +7854,7 @@ bool CardsActivity::dotsTouch() {
                 runDotsSteam(static_cast<int>(i));
                 return true;
             }
-        if (x > 322.f) {
+        if (x > 330.f) {
             m_dotsOpen = false;
             m_audio.play("hide_modal");
         }
@@ -7839,10 +7883,11 @@ bool CardsActivity::dotsTouch() {
 }
 
 void CardsActivity::runDotsSteam(int row) {
-    const int pages = steamPages(), i = row - pages;
+    const std::vector<int> pageList = steamPageList();
+    const int pages = static_cast<int>(pageList.size()), i = row - pages;
     m_dotsOpen = false;
     if (row >= 0 && row < pages) {
-        goToPage(m_settings.pageOrder[(size_t)row]);
+        goToPage(pageList[(size_t)row]);
     } else if (i >= 0 && i < static_cast<int>(m_dotsTiles.size()) && m_dotsTiles[(size_t)i].run) {
         auto run = m_dotsTiles[(size_t)i].run;
         m_audio.play("activation");
@@ -7850,23 +7895,33 @@ void CardsActivity::runDotsSteam(int row) {
     }
 }
 
-// SteamOS's menu: a dark panel down the left, you at the top, then the pages and everything else as rows.
+// Steam Deck / Big Picture STEAM menu: full-height left slate drawer, square online-framed avatar header,
+// inverted solid-white focused row with dark text & icons, Steam Blue active-page bar, and footer hints.
 void CardsActivity::drawDotsSteam(nxui::Renderer& r) {
     const float a = easeOut(m_dotsIn);
-    r.drawRect({0.f, 0.f, 1280.f, 720.f}, nxui::Color(0.f, 0.f, 0.f, 0.55f * a));
-    const nxui::Rect p{12.f - 340.f * (1.f - a), 12.f, 310.f, 696.f};
-    r.drawRoundedRect(p, nxui::Color(0.075f, 0.086f, 0.11f, a), 26.f); // (solid: nothing shows through)
+    r.drawRect({0.f, 0.f, 1280.f, 720.f}, nxui::Color(0.03f, 0.04f, 0.06f, 0.68f * a));
+    const float w = 330.f;
+    const nxui::Rect p{-w * (1.f - a), 0.f, w, 720.f};
+    r.drawRect(p, kSteamSurface.withAlpha(0.99f * a));
+    r.drawRect({p.x + p.width - 1.f, 0.f, 1.f, 720.f}, nxui::Color(1.f, 1.f, 1.f, 0.10f * a));
+    // Profile header band
+    r.drawRect({p.x, 0.f, p.width - 1.f, 84.f}, kSteamCard.withAlpha(a));
+    r.drawRect({p.x, 84.f, p.width - 1.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.08f * a));
     const float face = 44.f;
-    const nxui::Rect faceRect{p.x + 20.f, p.y + 20.f, face, face};
-    if (m_avatar && m_avatar->valid()) r.drawTextureRounded(m_avatar.get(), faceRect, face * 0.5f, kWhite.withAlpha(a));
-    else r.drawCircle({faceRect.x + face * 0.5f, faceRect.y + face * 0.5f}, face * 0.5f, nxui::Color(1.f, 1.f, 1.f, 0.3f * a), 32);
-    const std::string you = m_profileName.empty() ? std::string("CardsNX") : fit(m_fLabel, m_profileName, 200.f);
-    textMid(r, m_fLabel, you, faceRect.x + face + 14.f, faceRect.y + 13.f, kWhite.withAlpha(a), 0.85f);
-    r.drawCircle({faceRect.x + face + 19.f, faceRect.y + 33.f}, 4.f, (m_online ? kGreen : nxui::Color(0.6f, 0.62f, 0.66f, 1.f)).withAlpha(a), 12);
-    textMid(r, m_fBody, m_online ? "Online" : "Offline", faceRect.x + face + 28.f, faceRect.y + 33.f, kMuted.withAlpha(a), 0.85f);
-    // The rows; the list scrolls to keep the chosen one in view (custom pages make it long).
-    const int pages = steamPages(), count = pages + static_cast<int>(m_dotsTiles.size());
-    const float rowH = 46.f, gap = 4.f, sepH = 14.f, top = p.y + 84.f, bottom = p.y + p.height - 14.f, room = bottom - top;
+    const nxui::Rect faceRect{p.x + 20.f, 20.f, face, face};
+    if (m_avatar && m_avatar->valid()) r.drawTextureRounded(m_avatar.get(), faceRect, 4.f, kWhite.withAlpha(a));
+    else r.drawRoundedRect(faceRect, kSteamPill.withAlpha(a), 4.f);
+    r.drawRoundedRectOutline(faceRect, (m_online ? kSteamGreen : nxui::Color(0.45f, 0.49f, 0.54f, 1.f)).withAlpha(a), 4.f, 2.f);
+    const std::string you = m_profileName.empty() ? std::string("TheLauncherNX") : fit(m_fLabel, m_profileName, 215.f, 0.88f);
+    textMid(r, m_fLabel, you, faceRect.x + face + 14.f, faceRect.y + 13.f, kWhite.withAlpha(a), 0.88f);
+    const nxui::Color statusCol = m_online ? kSteamGreen : nxui::Color(0.55f, 0.59f, 0.64f, 1.f);
+    r.drawCircle({faceRect.x + face + 19.f, faceRect.y + 33.f}, 4.f, statusCol.withAlpha(a), 12);
+    textMid(r, m_fBody, tr(m_online ? "Online" : "Offline"), faceRect.x + face + 29.f, faceRect.y + 33.f, statusCol.withAlpha(0.95f * a), 0.85f);
+
+    // Rows: library pages first, then launcher actions; smooth scroll & touch flick preserved.
+    const std::vector<int> pageList = steamPageList();
+    const int pages = static_cast<int>(pageList.size()), count = pages + static_cast<int>(m_dotsTiles.size());
+    const float rowH = 44.f, gap = 3.f, sepH = 16.f, top = 96.f, bottom = 662.f, room = bottom - top;
     auto rowY = [&](int i) { return static_cast<float>(i) * (rowH + gap) + (i >= pages && pages > 0 ? sepH : 0.f); };
     const float total = count > 0 ? rowY(count - 1) + rowH : 0.f;
     const float maxScroll = std::max(0.f, total - room);
@@ -7874,9 +7929,9 @@ void CardsActivity::drawDotsSteam(nxui::Renderer& r) {
     const float dt = std::clamp(m_time - m_dotsLastT, 0.f, 0.1f);
     m_dotsLastT = m_time;
     m_dotsMax = maxScroll;
-    if (m_dotsScroll < -0.5f) m_dotsScroll = want; // (just opened: at the chosen row)
-    else if (!m_dotsFree) m_dotsScroll += (want - m_dotsScroll) * std::min(1.f, dt * 14.f); // the d-pad: it glides there
-    else if (!m_dotsDragging && std::abs(m_dotsVel) > 4.f) { // a flick: it carries on, slowing down
+    if (m_dotsScroll < -0.5f) m_dotsScroll = want;
+    else if (!m_dotsFree) m_dotsScroll += (want - m_dotsScroll) * std::min(1.f, dt * 14.f);
+    else if (!m_dotsDragging && std::abs(m_dotsVel) > 4.f) {
         m_dotsScroll += m_dotsVel * dt;
         m_dotsVel *= std::pow(0.03f, dt);
     }
@@ -7894,37 +7949,47 @@ void CardsActivity::drawDotsSteam(nxui::Renderer& r) {
         }
     }
     m_steamDotsHit.assign(static_cast<size_t>(std::max(0, count)), nxui::Rect{0.f, 0.f, 0.f, 0.f});
-    r.pushClipRect({p.x, top - 4.f, p.width, room + 8.f});
+    r.pushClipRect({p.x, top - 4.f, p.width - 1.f, room + 8.f});
     if (pages > 0 && count > pages) {
         const float ly = top + rowY(pages) - sepH * 0.5f - gap * 0.5f - scroll;
-        r.drawRect({p.x + 30.f, ly, p.width - 60.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.1f * a));
+        r.drawRect({p.x + 20.f, ly, p.width - 40.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.10f * a));
     }
     for (int i = 0; i < count; ++i) {
         const float y = top + rowY(i) - scroll;
         if (y + rowH < top - 4.f || y > bottom + 4.f) continue;
-        const nxui::Rect b{p.x + 14.f, y, p.width - 28.f, rowH};
+        const nxui::Rect b{p.x + 12.f, y, p.width - 24.f, rowH};
         m_steamDotsHit[(size_t)i] = b;
         const bool focused = i == m_dotsRow;
-        if (focused) r.drawRoundedRect(b, nxui::Color(0.24f, 0.27f, 0.33f, a), rowH * 0.5f);
         std::string name;
         const char* glyph = "copy";
         bool here = false;
         if (i < pages) {
-            const int page = m_settings.pageOrder[(size_t)i];
+            const int page = pageList[(size_t)i];
             name = pageName(page);
             here = page == m_page;
             glyph = page == kGames ? "pad" : page == kHomebrew ? "grid" : page == kNintendo ? "home" : page == kMedia ? "play" : "copy";
         } else {
             const DotsTile& t = m_dotsTiles[(size_t)(i - pages)];
-            name = t.name;
+            name = tr(t.name);
             glyph = t.glyph;
         }
-        const nxui::Color ink = focused ? kWhite : nxui::Color(0.79f, 0.81f, 0.84f, 1.f);
-        icon(r, glyph, b.x + 30.f, b.y + rowH * 0.5f, 22.f, ink.withAlpha(a));
-        textMid(r, m_fPill, fit(m_fPill, name, b.width - 90.f, 0.9f), b.x + 56.f, b.y + rowH * 0.5f, ink.withAlpha(a), 0.9f);
-        if (here) r.drawCircle({b.x + b.width - 20.f, b.y + rowH * 0.5f}, 4.f, kWhite.withAlpha(0.8f * a), 12);
+        if (focused) {
+            r.drawRoundedRect(b, kWhite.withAlpha(a), 4.f);
+        } else if (here) {
+            r.drawRoundedRect(b, kSteamPill.withAlpha(0.85f * a), 4.f);
+        }
+        if (here) r.drawRect({b.x, b.y + 8.f, 3.5f, rowH - 16.f}, kSteamBlue.withAlpha(a));
+        const nxui::Color iconInk = focused ? kSteamBack : (here ? kWhite : nxui::Color(0.68f, 0.72f, 0.77f, 1.f));
+        const nxui::Color textInk = focused ? kSteamBack : (here ? kWhite : nxui::Color(0.86f, 0.89f, 0.92f, 1.f));
+        icon(r, glyph, b.x + 28.f, b.y + rowH * 0.5f, 20.f, iconInk.withAlpha(a));
+        textMid(r, m_fPill, fit(m_fPill, name, b.width - 82.f, 0.88f), b.x + 54.f, b.y + rowH * 0.5f, textInk.withAlpha(a), 0.88f);
+        if (here && !focused) r.drawCircle({b.x + b.width - 18.f, b.y + rowH * 0.5f}, 3.5f, kSteamBlue.withAlpha(a), 12);
     }
     r.popClipRect();
+    // Bottom footer inside drawer
+    r.drawRect({p.x, 670.f, p.width - 1.f, 50.f}, kSteamBack.withAlpha(0.98f * a));
+    r.drawRect({p.x, 670.f, p.width - 1.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.08f * a));
+    drawHints(r, p.x + p.width - 18.f, 695.f, {{"A", "Select"}, {"B", "Close"}}, a);
 }
 
 void CardsActivity::drawDots(nxui::Renderer& r) {
@@ -14325,7 +14390,7 @@ void CardsActivity::draw(nxui::Renderer& r) {
     const int leaveStyle = launchStyle();
     const float ui = m_leaving && leaveStyle != kNoAnimation && leaveStyle != kFade ? 1.f - easeOut(m_leaveT / 0.3f) : 1.f;
     drawTopBar(r, easeOut(m_intro * 2.2f) * ui);
-    if (!blades() && !metro()) drawGameCard(r, easeOut(m_intro * 2.2f) * ui);
+    if (!blades() && !metro() && !steam()) drawGameCard(r, easeOut(m_intro * 2.2f) * ui);
     drawStep("draw: the panel");
     drawPanel(r, easeOut((m_intro - 0.25f) * 2.f) * ui);
     if (m3()) drawRailM3(r, easeOut(m_intro * 2.2f) * ui);
@@ -14872,13 +14937,16 @@ void CardsActivity::drawBackground(nxui::Renderer& r) {
             drawCover(r, cur, screen, 0.f, kWhite.withAlpha(easeOut(m_bgFade)), 0.f, 0.f, zoom * pc.zoom,
                       std::clamp(panX / pc.zoom + pc.x, -.5f, .5f), std::clamp(panY / pc.zoom + pc.y, -.5f, .5f));
     }
-    if (steam()) { // the Deck: the art over the top, fading into the dark under the name; the game's colour glows bottom left
-        r.drawGradientRect({0.f, 0.f, 1280.f, 130.f}, nxui::Color(0.f, 0.f, 0.f, 0.42f), nxui::Color(0.f, 0.f, 0.f, 0.f));
-        r.drawGradientRect({0.f, 230.f, 1280.f, 312.f}, kSteamBack.withAlpha(0.f), kSteamBack);
+    if (steam()) { // Steam Deck / Big Picture hero scrim & slate canvas blend
+        r.drawGradientRect({0.f, 0.f, 1280.f, 118.f}, kSteamBack.withAlpha(0.76f), kSteamBack.withAlpha(0.f));
+        r.drawGradientRect({0.f, 170.f, 1280.f, 290.f}, kSteamBack.withAlpha(0.f), kSteamBack.withAlpha(0.72f));
+        r.drawGradientRect({0.f, 340.f, 1280.f, 202.f}, kSteamBack.withAlpha(0.f), kSteamBack);
+        // Subtle ambient glow from the focused game's palette low-left behind the shelf
         float h, s, l;
-        toHsl(m_m3Seed.a > 0.f ? m_m3Seed : accent(), h, s, l);
-        const nxui::Color glow = hsl(h, s < 0.08f ? 0.f : 0.62f, 0.26f);
-        for (int i = 0; i < 12; ++i) r.drawCircle({90.f, 800.f}, 800.f - 58.f * static_cast<float>(i), glow.withAlpha(0.045f), 72);
+        toHsl(m_m3Seed.a > 0.f ? m_m3Seed : kSteamBlue, h, s, l);
+        const nxui::Color glow = hsl(h, s < 0.08f ? 0.15f : 0.55f, 0.28f);
+        for (int i = 0; i < 10; ++i)
+            r.drawCircle({160.f, 760.f}, 720.f - 58.f * static_cast<float>(i), glow.withAlpha(0.032f), 72);
         return;
     }
     if (m3()) { // the art far back, under the scheme's dark surface (Background softness: how far)
@@ -15055,120 +15123,246 @@ void CardsActivity::drawTopBar(nxui::Renderer& r, float a) {
     glassCircle(r, topX(kTopGear), y, kCircle, top && m_topSel == kTopGear, "gear", 36.f, a, pressedOf(kTopGear));
 }
 
-// ---------------------------------------------------------------- SteamOS (Settings > Customisation > Style)
+// ---------------------------------------------------------------- SteamOS / Steam Deck Big Picture
 
-// The Deck's bar: the menu and Discord top left; the bell, Wi-Fi, the battery, the time and you top right
-// (what else the other styles' pill shows, when it's on, before the bell). Where things are is kept for
-// touch and the d-pad (topX, m_userHit, m_playersHit).
 void CardsActivity::drawTopBarSteam(nxui::Renderer& r, float a) {
+    m_steamHits.clear();
     if (a <= 0.001f) return;
     const bool top = m_zone == Zone::Top && !m_moving;
-    const float y = kSteamTopY - 14.f * (1.f - a);
-    const float ring = 0.8f + 0.2f * std::sin(m_decoTime * 5.f);
+    const float y = kSteamTopY - 12.f * (1.f - a);
+    const float ring = 0.85f + 0.15f * std::sin(m_decoTime * 5.f);
     const nxui::Color shade(0.f, 0.f, 0.f, 0.45f * a);
-    auto focus = [&](int which, const nxui::Rect& b) {
-        if (top && m_topSel == which) r.drawRoundedRectOutline(b, kWhite.withAlpha(ring * a), b.height * 0.5f, 2.5f);
+    const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+    auto mapSteamBtn = [prof](const char* raw) -> std::string {
+        const std::string s = raw ? raw : "";
+        if (prof == ControllerGlyphProfile::PlayStation) {
+            if (s == "L") return "L1";
+            if (s == "R") return "R1";
+            if (s == "ZL") return "L2";
+            if (s == "ZR") return "R2";
+            if (s == "+") return "OPT";
+            if (s == "-") return "SHR";
+        } else if (prof == ControllerGlyphProfile::Xbox) {
+            if (s == "A") return "B";
+            if (s == "B") return "A";
+            if (s == "X") return "Y";
+            if (s == "Y") return "X";
+            if (s == "L") return "LB";
+            if (s == "R") return "RB";
+            if (s == "ZL") return "LT";
+            if (s == "ZR") return "RT";
+            if (s == "+") return "MENU";
+            if (s == "-") return "VIEW";
+        } else if (prof == ControllerGlyphProfile::WiiRemote) {
+            if (s == "A") return "2";
+            if (s == "B") return "1";
+            if (s == "X") return "B";
+            if (s == "Y") return "A";
+        } else if (prof == ControllerGlyphProfile::WiiNunchuk) {
+            if (s == "X") return "1";
+            if (s == "Y") return "2";
+            if (s == "L") return "C";
+            if (s == "ZL") return "Z";
+        }
+        return s;
     };
-    auto glyph = [&](const char* name, float cx, float size) { // with a soft shadow, as the Deck's are
+    auto focus = [&](int which, const nxui::Rect& b, float rad = 6.f) {
+        if (top && m_topSel == which) {
+            r.drawRoundedRect(b, kWhite.withAlpha(0.14f * a), rad);
+            r.drawRoundedRectOutline(b, kWhite.withAlpha(ring * a), rad, 2.f);
+        }
+    };
+    auto glyph = [&](const char* name, float cx, float size, nxui::Color col = kWhite) {
         icon(r, name, cx, y + 1.5f, size, shade);
-        icon(r, name, cx, y, size, kWhite.withAlpha(a));
+        icon(r, name, cx, y, size, col.withAlpha(col.a * a));
     };
-    auto badge = [&](float x, float cy, int count) {
+    auto badge = [&](float x, float cy, int count, nxui::Color bg = kSteamBlue) {
         const std::string n = count > 99 ? "99+" : std::to_string(count);
-        const float tw = measured(m_fBadge, n).x * 0.85f, bw = std::max(20.f, tw + 12.f);
-        r.drawRoundedRect({x, cy - 10.f, bw, 20.f}, kRed.withAlpha(a), 10.f);
-        textMid(r, m_fBadge, n, x + (bw - tw) * 0.5f, cy, kWhite.withAlpha(a), 0.85f);
+        const float tw = measured(m_fBadge, n).x * 0.80f, bw = std::max(18.f, tw + 10.f);
+        r.drawRoundedRect({x, cy - 9.f, bw, 18.f}, bg.withAlpha(a), 9.f);
+        textMid(r, m_fBadge, n, x + (bw - tw) * 0.5f, cy, kWhite.withAlpha(a), 0.80f);
     };
-    glyph("pad", topX(kTopMenu), 30.f);
-    focus(kTopMenu, {topX(kTopMenu) - 23.f, y - 23.f, 46.f, 46.f});
-    for (int which : {kTopDiscord, kTopSort, kTopGear, kTopPower}) m_steamTopX[which] = -1000.f; // (in the more button's row)
-    if (pageCount() > 1) { // which page this is, after it
-        const float px = topX(kTopMenu) + 34.f;
-        const std::string page = fit(m_fPill, pageName(m_page), 260.f);
-        textMid(r, m_fPill, page, px + 1.f, y + 1.5f, shade);
-        textMid(r, m_fPill, page, px, y, kWhite.withAlpha(0.88f * a));
-    }
-    // You, at the right edge: your picture in a round frame, whether you're online on it.
-    const float face = 46.f;
-    const nxui::Rect faceRect{1280.f - 22.f - face, y - face * 0.5f + 2.f, face, face};
-    if (m_avatar && m_avatar->valid()) r.drawTextureRounded(m_avatar.get(), faceRect, face * 0.5f, kWhite.withAlpha(a));
-    else r.drawCircle({faceRect.x + face * 0.5f, faceRect.y + face * 0.5f}, face * 0.5f, nxui::Color(1.f, 1.f, 1.f, 0.3f * a), 32);
-    r.drawRoundedRectOutline(scaled(faceRect, 1.12f), accent(0.9f * a), face * 0.56f, 2.5f);
-    r.drawCircle({faceRect.x + face - 4.f, faceRect.y + face - 4.f}, 7.f, kSteamBack.withAlpha(a), 16);
-    r.drawCircle({faceRect.x + face - 4.f, faceRect.y + face - 4.f}, 5.f, (m_online ? kGreen : nxui::Color(0.6f, 0.62f, 0.66f, 1.f)).withAlpha(a), 16);
-    m_userHit = scaled(faceRect, 1.3f);
-    focus(kTopUser, scaled(faceRect, 1.3f));
-    // Then, right to left: the time, the battery, Wi-Fi, (temperature, free space, players), the bell.
-    float x = faceRect.x - 24.f;
-    auto text = [&](const std::string& s, float scale) { // right-aligned at x; x moves past it
-        x -= measured(m_fPill, s).x * scale;
-        textMid(r, m_fPill, s, x + 1.f, y + 1.5f, shade, scale);
-        textMid(r, m_fPill, s, x, y, kWhite.withAlpha(a), scale);
+
+    // Subtle SteamOS top bar backdrop
+    r.drawRect({0.f, 0.f, 1280.f, 64.f}, kSteamSurface.withAlpha(0.68f * a));
+    r.drawRect({0.f, 64.f, 1280.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.06f * a));
+
+    for (int which : {kTopDiscord, kTopSort, kTopGear, kTopPower}) m_steamTopX[which] = -1000.f;
+
+    // 1. RIGHT SIDE FIRST (so left-side page tabs know exact available width and never overlap!)
+    // Square Steam Avatar with iconic green online border
+    const float face = 34.f;
+    const nxui::Rect faceRect{1280.f - 34.f - face, y - face * 0.5f, face, face};
+    if (m_avatar && m_avatar->valid()) r.drawTextureRounded(m_avatar.get(), faceRect, 4.f, kWhite.withAlpha(a));
+    else r.drawRoundedRect(faceRect, kSteamPill.withAlpha(a), 4.f);
+    r.drawRoundedRectOutline(faceRect, (m_online ? kSteamGreen : nxui::Color(0.45f, 0.49f, 0.54f, 1.f)).withAlpha(a), 4.f, 2.f);
+    m_userHit = {faceRect.x - 5.f, faceRect.y - 5.f, face + 10.f, face + 10.f};
+    focus(kTopUser, m_userHit, 6.f);
+    m_steamHits.push_back({m_userHit, [this]() { openProfile(); }});
+
+    float rx = faceRect.x - 18.f;
+    auto rightText = [&](const std::string& s, float scale, nxui::Color col = nxui::Color(0.90f, 0.92f, 0.95f, 1.f)) {
+        rx -= measured(m_fPill, s).x * scale;
+        textMid(r, m_fPill, s, rx + 1.f, y + 1.f, shade, scale);
+        textMid(r, m_fPill, s, rx, y, col.withAlpha(a), scale);
     };
-    text(m_clock, 1.1f);
-    x -= 28.f;
+    // Clock
+    rightText(m_clock, 0.96f);
+    rx -= 20.f;
+    // SteamOS Battery icon + %
     const int charge = m_battery.empty() ? -1 : std::atoi(m_battery.c_str());
-    const nxui::Rect bat{x - 36.f, y - 9.5f, 33.f, 19.f};
-    r.drawRoundedRectOutline(bat, kWhite.withAlpha(a), 4.f, 2.5f);
-    r.drawRoundedRect({bat.x + bat.width + 1.f, y - 4.f, 3.f, 8.f}, kWhite.withAlpha(a), 1.5f);
+    const nxui::Rect bat{rx - 30.f, y - 8.f, 27.f, 16.f};
+    r.drawRoundedRectOutline(bat, nxui::Color(0.86f, 0.89f, 0.92f, a), 3.f, 2.f);
+    r.drawRoundedRect({bat.x + bat.width + 1.f, y - 3.5f, 2.5f, 7.f}, nxui::Color(0.86f, 0.89f, 0.92f, a), 1.f);
     if (charge >= 0) {
-        const float fill = (bat.width - 9.f) * clamp01(static_cast<float>(charge) / 100.f);
-        r.drawRoundedRect({bat.x + 4.5f, bat.y + 4.5f, std::max(2.f, fill), bat.height - 9.f},
-                          (charge <= 15 ? kRed : nxui::Color(0.18f, 0.84f, 0.18f, 1.f)).withAlpha(a), 1.5f);
+        const float fill = (bat.width - 7.f) * clamp01(static_cast<float>(charge) / 100.f);
+        r.drawRoundedRect({bat.x + 3.5f, bat.y + 3.5f, std::max(2.f, fill), bat.height - 7.f},
+                          (charge <= 15 ? kRed : kSteamGreen).withAlpha(a), 1.f);
     }
     if (m_charging)
-        switchu::battery_drawing::drawLightningBolt(r, {bat.x + 7.f, bat.y - 1.f, 20.f, 21.f}, kWhite.withAlpha(a), nxui::Color(0.f, 0.f, 0.f, 0.3f * a), 0.f);
-    x = bat.x - 8.f;
-    text(m_battery, 1.f);
-    x -= 30.f;
-    glyph("wifi", x, 26.f);
-    x -= 13.f + 26.f;
+        switchu::battery_drawing::drawLightningBolt(r, {bat.x + 5.f, bat.y - 1.f, 17.f, 18.f}, kWhite.withAlpha(a),
+                                                    nxui::Color(0.f, 0.f, 0.f, 0.35f * a), 0.f);
+    rx = bat.x - 6.f;
+    rightText(m_battery, 0.90f, nxui::Color(0.76f, 0.80f, 0.84f, 1.f));
+    rx -= 20.f;
+    // Wi-Fi
+    glyph("wifi", rx, 20.f, m_online ? kWhite : nxui::Color(0.48f, 0.52f, 0.56f, 1.f));
+    rx -= 26.f;
+    // Optional: Temperature
     if (m_settings.showTemp && m_temp >= 0) {
-        text(std::to_string(m_temp) + "\xC2\xB0", 1.f);
-        glyph("thermo", x - 13.f, 24.f);
-        x -= 26.f + 22.f;
+        const bool hot = m_temp >= 60, warm = m_temp >= 48;
+        const nxui::Color tCol = hot ? kRed : warm ? nxui::Color(1.f, 0.74f, 0.32f, 1.f) : nxui::Color(0.76f, 0.80f, 0.84f, 1.f);
+        rightText(std::to_string(m_temp) + "\xC2\xB0", 0.88f, tCol);
+        glyph("thermo", rx - 11.f, 18.f, tCol);
+        rx -= 28.f;
     }
+    // Optional: Free space
     if (m_settings.showFree && !m_free.empty()) {
-        text(m_free, 1.f);
-        glyph("sdcard", x - 13.f, 24.f);
-        x -= 26.f + 22.f;
+        rightText(m_free, 0.88f, nxui::Color(0.76f, 0.80f, 0.84f, 1.f));
+        glyph("sdcard", rx - 11.f, 18.f, nxui::Color(0.76f, 0.80f, 0.84f, 1.f));
+        rx -= 28.f;
     }
-    m_playersHit = {}; // (players: in the more button's row)
-    float cx = x - 14.f;
+    // Optional: Now Playing chip
+    if (m_settings.showNowPlaying && musicActuallyPlaying()) {
+        const std::string npTitle = fit(m_fBody, switubeOn() ? m_sp.track : m_audio.trackName(), 138.f, 0.82f);
+        if (!npTitle.empty()) {
+            const float nw = 34.f + measured(m_fBody, npTitle).x * 0.82f + 12.f;
+            const nxui::Rect npRect{rx - nw, y - 14.f, nw, 28.f};
+            r.drawRoundedRect(npRect, kSteamPill.withAlpha(0.95f * a), 14.f);
+            r.drawRoundedRectOutline(npRect, kSteamBlue.withAlpha(0.45f * a), 14.f, 1.f);
+            for (int i = 0; i < 3; ++i) {
+                const float hgt = 4.f + 7.f * (0.5f + 0.5f * std::sin(m_decoTime * (5.2f + i * 1.6f) + i));
+                r.drawRect({npRect.x + 12.f + i * 5.f, y + 5.f - hgt, 3.f, hgt}, kSteamBlue.withAlpha(a));
+            }
+            textMid(r, m_fBody, npTitle, npRect.x + 32.f, y, kWhite.withAlpha(a), 0.82f);
+            m_steamHits.push_back({npRect, [this]() { openMusic(); }});
+            rx = npRect.x - 14.f;
+        }
+    }
+    m_playersHit = {};
+    float cx = rx - 12.f;
     if (!topHidden(kTopBell)) {
         m_steamBellX = cx;
-        glyph("bell", m_steamBellX, 28.f);
-        focus(kTopBell, {m_steamBellX - 23.f, y - 23.f, 46.f, 46.f});
-        if (m_unread > 0) badge(m_steamBellX + 4.f, y - 14.f, m_unread);
-        cx -= 50.f;
+        const nxui::Rect bellBox{cx - 19.f, y - 19.f, 38.f, 38.f};
+        focus(kTopBell, bellBox, 6.f);
+        glyph("bell", cx, 22.f);
+        if (m_unread > 0) badge(cx + 3.f, y - 11.f, m_unread, kSteamBlue);
+        m_steamHits.push_back({bellBox, [this]() { openNotifications(); }});
+        cx -= 42.f;
     }
-    // The more button: Discord, sort, settings, power and players, in a row under it.
     m_steamTopX[kTopMore] = cx;
-    glyph("dots", cx, 28.f);
-    focus(kTopMore, {cx - 23.f, y - 23.f, 46.f, 46.f});
+    {
+        const nxui::Rect moreBox{cx - 19.f, y - 19.f, 38.f, 38.f};
+        focus(kTopMore, moreBox, 6.f);
+        glyph("dots", cx, 22.f);
 #ifdef SWITCHU_MENU
-    const int dms = m_discord.started() && !topHidden(kTopDiscord) ? m_discord.unreadDms() : 0;
-    if (dms > 0) badge(cx + 8.f, y - 14.f, dms);
+        const int dms = m_discord.started() && !topHidden(kTopDiscord) ? m_discord.unreadDms() : 0;
+        if (dms > 0) badge(cx + 4.f, y - 11.f, dms, kSteamBlue);
 #endif
-    if (m_searchActive) {
-        const std::string sLabel = trf("Search: {text}", {m_searchQuery});
-        const nxui::Rect sPill{30.f, y + 34.f, measured(m_fPill, sLabel).x * 0.9f + 48.f, 34.f};
-        r.drawRoundedRect(sPill, accent(0.85f * a), 17.f);
-        icon(r, "search", sPill.x + 20.f, sPill.y + 17.f, 18.f, kWhite.withAlpha(a));
-        textMid(r, m_fPill, sLabel, sPill.x + 36.f, sPill.y + 17.f, kWhite.withAlpha(a), 0.9f);
-        drawHints(r, 1250.f, sPill.y + 17.f, {{"A", "Choose"}, {"B", "Back"}}, a);
+        m_steamHits.push_back({moreBox, [this]() { openMore(); }});
     }
     m_steamTopX[kTopMusic] = -1000.f;
     if (!topHidden(kTopMusic)) {
-        cx -= 50.f;
+        cx -= 42.f;
         m_steamTopX[kTopMusic] = cx;
-        glyph("music", cx, 28.f);
-        focus(kTopMusic, {cx - 23.f, y - 23.f, 46.f, 46.f});
-        if (musicActuallyPlaying())
-            for (int i = 0; i < 3; ++i) { // playing: little bars under it
+        const nxui::Rect musBox{cx - 19.f, y - 19.f, 38.f, 38.f};
+        focus(kTopMusic, musBox, 6.f);
+        glyph("music", cx, 22.f, musicActuallyPlaying() ? kSteamBlue : kWhite);
+        if (musicActuallyPlaying()) {
+            for (int i = 0; i < 3; ++i) {
                 const float hgt = 3.f + 5.f * (0.5f + 0.5f * std::sin(m_decoTime * (5.f + i * 1.7f) + i));
-                r.drawRect({cx - 8.f + i * 6.f, y + 24.f - hgt, 3.f, hgt}, kWhite.withAlpha(0.8f * a));
+                r.drawRect({cx - 7.f + i * 5.5f, y + 18.f - hgt, 2.5f, hgt}, kSteamBlue.withAlpha(a));
             }
+        }
+        m_steamHits.push_back({musBox, [this]() { openMusic(); }});
+    }
+    const float rightLimit = cx - 26.f;
+
+    // 2. LEFT SIDE: Steam Menu icon + Steam Deck Search Bar + Page Tabs (with Steam Blue underline)
+    {
+        const float mx = topX(kTopMenu);
+        const nxui::Rect menuBox{mx - 18.f, y - 18.f, 36.f, 36.f};
+        r.drawRoundedRect(menuBox, kSteamPill.withAlpha(0.9f * a), 18.f);
+        focus(kTopMenu, menuBox, 18.f);
+        glyph("pad", mx, 20.f);
+        m_steamHits.push_back({menuBox, [this]() { openDots(); }});
+    }
+    // Steam Deck Search Bar Pill
+    const std::string searchText = m_searchActive
+        ? fit(m_fBody, trf("Search: {text}", {m_searchQuery}), 142.f, 0.86f)
+        : fit(m_fBody, tr("Search"), 110.f, 0.86f);
+    const std::string searchKey = mapSteamBtn(mapBtnName(m_settings.mapSearch));
+    const float keyBadgeW = searchKey != "Off" ? std::max(22.f, measured(m_fBadge, searchKey).x * 0.78f + 10.f) : 0.f;
+    const float searchW = m_searchActive ? std::clamp(measured(m_fBody, searchText).x * 0.86f + 64.f, 168.f, 240.f) : 176.f;
+    const nxui::Rect searchBox{66.f, y - 17.f, searchW, 34.f};
+    r.drawRoundedRect(searchBox, (m_searchActive ? kSteamBlue.withAlpha(0.24f * a) : kSteamPill.withAlpha(0.92f * a)), 6.f);
+    r.drawRoundedRectOutline(searchBox, (m_searchActive ? kSteamBlue.withAlpha(0.88f * a) : nxui::Color(1.f, 1.f, 1.f, 0.09f * a)), 6.f, 1.f);
+    icon(r, "search", searchBox.x + 17.f, y, 16.f, (m_searchActive ? kSteamBlue : nxui::Color(0.65f, 0.70f, 0.76f, 1.f)).withAlpha(a));
+    textMid(r, m_fBody, searchText, searchBox.x + 32.f, y, (m_searchActive ? kWhite : nxui::Color(0.66f, 0.71f, 0.77f, 1.f)).withAlpha(a), 0.86f);
+    if (keyBadgeW > 0.f && !m_searchActive) {
+        const nxui::Rect kb{searchBox.x + searchBox.width - keyBadgeW - 7.f, y - 10.f, keyBadgeW, 20.f};
+        r.drawRoundedRect(kb, nxui::Color(1.f, 1.f, 1.f, 0.12f * a), 4.f);
+        textMid(r, m_fBadge, searchKey, kb.x + (kb.width - measured(m_fBadge, searchKey).x * 0.78f) * 0.5f, y,
+                nxui::Color(0.84f, 0.88f, 0.92f, a), 0.78f);
+    }
+    m_steamHits.push_back({searchBox, [this]() { openSearch(); }});
+
+    // Page Tabs (respecting sidebarOrder / hidden pages)
+    const std::vector<int> pages = steamPageList();
+    if (!pages.empty()) {
+        float tx = searchBox.x + searchBox.width + 20.f;
+        const bool wiiRemote = prof == ControllerGlyphProfile::WiiRemote;
+        const std::string lLbl = mapSteamBtn((wiiRemote || m_settings.mapPages == 1) ? "L" : "ZL");
+        const std::string rLbl = mapSteamBtn((wiiRemote || m_settings.mapPages == 1) ? "R" : "ZR");
+        auto drawBumper = [&](const std::string& lbl, float bx) -> float {
+            const float bw = std::max(26.f, measured(m_fBadge, lbl).x * 0.75f + 12.f);
+            const nxui::Rect br{bx, y - 10.f, bw, 20.f};
+            r.drawRoundedRect(br, nxui::Color(1.f, 1.f, 1.f, 0.11f * a), 4.f);
+            textMid(r, m_fBadge, lbl, br.x + (bw - measured(m_fBadge, lbl).x * 0.75f) * 0.5f, y,
+                    nxui::Color(0.75f, 0.79f, 0.84f, a), 0.75f);
+            return bw;
+        };
+        if (pages.size() > 1 && tx + 34.f < rightLimit) {
+            const float lbw = drawBumper(lLbl, tx);
+            m_steamHits.push_back({{tx - 4.f, y - 18.f, lbw + 8.f, 36.f}, [this]() { switchPage(-1); }});
+            tx += lbw + 12.f;
+        }
+        const float reserveR = pages.size() > 1 ? 42.f : 0.f;
+        for (int p : pages) {
+            const std::string label = fit(m_fPill, pageName(p), 130.f, 0.86f);
+            const float tw = measured(m_fPill, label).x * 0.86f;
+            if (tx + tw + reserveR > rightLimit) break;
+            const bool active = p == m_page && !m_searchActive;
+            textMid(r, m_fPill, label, tx, y,
+                    (active ? kWhite : nxui::Color(0.56f, 0.61f, 0.67f, 1.f)).withAlpha(a), 0.86f);
+            if (active) r.drawRect({tx, 60.5f, tw, 3.5f}, kSteamBlue.withAlpha(a));
+            m_steamHits.push_back({{tx - 6.f, 6.f, tw + 12.f, 56.f}, [this, p]() { goToPage(p); }});
+            tx += tw + 20.f;
+        }
+        if (pages.size() > 1 && tx + 26.f <= rightLimit) {
+            const float rbw = drawBumper(rLbl, tx - 6.f);
+            m_steamHits.push_back({{tx - 10.f, y - 18.f, rbw + 8.f, 36.f}, [this]() { switchPage(1); }});
+        }
     }
 }
 
@@ -15211,145 +15405,313 @@ void CardsActivity::drawMore(nxui::Renderer& r) {
     if (!m_moreOpen) return;
     const float a = easeOut(m_moreIn);
     const int n = std::min(6, static_cast<int>(m_moreItems.size()));
-    const float tw = 88.f, th = 72.f, gap = 6.f, pad = 8.f;
+    const float tw = 90.f, th = 72.f, gap = 6.f, pad = 8.f;
     const float w = n * tw + (n - 1) * gap + 2.f * pad;
-    const nxui::Rect box{std::clamp(m_steamTopX[kTopMore] - w * 0.5f, 12.f, 1268.f - w), kSteamTopY + 32.f - 8.f * (1.f - a), w, th + 2.f * pad};
-    r.drawRoundedRect(box, nxui::Color(0.102f, 0.118f, 0.149f, 0.98f * a), 26.f);
+    const nxui::Rect box{std::clamp(m_steamTopX[kTopMore] - w * 0.5f, 12.f, 1268.f - w), 68.f - 6.f * (1.f - a), w, th + 2.f * pad};
+    r.drawRoundedRect(box, kSteamSurface.withAlpha(0.98f * a), 8.f);
+    r.drawRoundedRectOutline(box, nxui::Color(1.f, 1.f, 1.f, 0.12f * a), 8.f, 1.f);
     for (int i = 0; i < n; ++i) {
         const int which = m_moreItems[(size_t)i];
         const nxui::Rect t{box.x + pad + i * (tw + gap), box.y + pad, tw, th};
         m_moreHits[i] = t;
-        if (i == m_moreSel) {
-            r.drawRoundedRect(t, nxui::Color(1.f, 1.f, 1.f, 0.14f * a), 18.f);
-            r.drawRoundedRectOutline(t, kWhite.withAlpha(a), 18.f, 2.f);
-        }
+        const bool selTile = i == m_moreSel;
+        r.drawRoundedRect(t, (selTile ? kWhite : kSteamPill).withAlpha(a), 5.f);
+        const nxui::Color iconCol = selTile ? kSteamBack : kWhite;
+        const nxui::Color lblCol = selTile ? kSteamBack : nxui::Color(0.76f, 0.80f, 0.85f, 1.f);
         const char* glyph = which == kTopDiscord ? "discord" : which == kTopSort ? "sort" : which == kTopGear ? "gear" : which == kTopPower ? "power" : "friends";
-        icon(r, glyph, t.x + tw * 0.5f, t.y + 27.f, 24.f, kWhite.withAlpha(a));
+        icon(r, glyph, t.x + tw * 0.5f, t.y + 27.f, 23.f, iconCol.withAlpha(a));
         const std::string label = fit(m_fBody,
             which == kTopDiscord ? tr("Discord") : which == kTopSort ? tr("Sort") : which == kTopGear ? tr("Settings") : which == kTopPower ? tr("Power")
                                  : trf("{n} online", {std::to_string(m_playersTotal)}), tw - 8.f, 0.75f);
-        textMid(r, m_fBody, label, t.x + (tw - measured(m_fBody, label).x * 0.75f) * 0.5f, t.y + 55.f, nxui::Color(0.75f, 0.77f, 0.82f, a), 0.75f);
+        textMid(r, m_fBody, label, t.x + (tw - measured(m_fBody, label).x * 0.75f) * 0.5f, t.y + 55.f, lblCol.withAlpha(a), 0.75f);
 #ifdef SWITCHU_MENU
         if (which == kTopDiscord && m_discord.started() && m_discord.unreadDms() > 0) {
             const std::string c = std::to_string(std::min(99, m_discord.unreadDms()));
-            r.drawRoundedRect({t.x + tw * 0.5f + 6.f, t.y + 8.f, 20.f, 18.f}, kRed.withAlpha(a), 9.f);
+            r.drawRoundedRect({t.x + tw * 0.5f + 6.f, t.y + 8.f, 20.f, 18.f}, kSteamBlue.withAlpha(a), 9.f);
             textMid(r, m_fBadge, c, t.x + tw * 0.5f + 16.f - measured(m_fBadge, c).x * 0.4f, t.y + 17.f, kWhite.withAlpha(a), 0.8f);
         }
 #endif
     }
 }
 
-// No panel: the chosen one's name with its play time under it, over the row (the Deck's "last two weeks",
-// as the whole time); along the bottom the Deck's hints, which take a tap too. The panel's other buttons
-// are in the menu (-): Grid, Album, the panel button.
+// Steam Deck / Big Picture Hero Header + Shelf Header + Controller-Adapted Footer Bar.
 void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
-    m_steamHits.clear();
     if (a <= 0.001f) return;
-    auto upper = [](std::string s) { // the Deck's capitals (letters A-Z only: other scripts stay as they are)
+    auto upper = [](std::string s) {
         for (char& c : s)
             if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
         return s;
     };
-    const nxui::Color shade(0.f, 0.f, 0.f, 0.5f * a);
+    const nxui::Color shade(0.f, 0.f, 0.f, 0.52f * a);
     const float slide = 10.f * (1.f - a);
-    if (const Game* g = current()) {
-        const auto artIt = m_art.find(g->id);
+    const Game* curGame = current();
+    const bool curRunning = curGame && isRunning(curGame->id);
+
+    // 1. HERO TITLE / LOGO + STATUS PILLS & METADATA
+    if (curGame) {
+        const auto artIt = m_art.find(curGame->id);
         const nxui::Texture* logoTex = (artIt != m_art.end() && artIt->second.logo && artIt->second.logo->valid()) ? artIt->second.logo.get() : nullptr;
         if (logoTex && logoTex->width() > 0 && logoTex->height() > 0) {
-            const float maxW = 380.f, maxH = 96.f;
+            const float maxW = 430.f, maxH = 108.f;
             const float sc = std::min(maxW / static_cast<float>(logoTex->width()), maxH / static_cast<float>(logoTex->height()));
             const float lw = static_cast<float>(logoTex->width()) * sc;
             const float lh = static_cast<float>(logoTex->height()) * sc;
-            const nxui::Rect lRect{30.f, 314.f - lh + slide, lw, lh};
-            r.drawTexture(logoTex, {lRect.x + 2.f, lRect.y + 3.f, lRect.width, lRect.height}, nxui::Color(0.f, 0.f, 0.f, 0.50f * a));
+            const nxui::Rect lRect{38.f, 286.f - lh + slide, lw, lh};
+            r.drawTexture(logoTex, {lRect.x + 2.f, lRect.y + 3.f, lRect.width, lRect.height}, nxui::Color(0.f, 0.f, 0.f, 0.55f * a));
             r.drawTexture(logoTex, lRect, kWhite.withAlpha(a));
         } else {
-            const std::string name = fit(m_fTitle, g->name, 1180.f, 1.1f);
-            textMid(r, m_fTitle, name, 31.f, 302.f + slide, shade, 1.1f);
-            textMid(r, m_fTitle, name, 30.f, 300.f + slide, kWhite.withAlpha(a), 1.1f);
+            const std::string name = fit(m_fTitle, curGame->name, 1160.f, 1.22f);
+            textMid(r, m_fTitle, name, 39.f, 266.f + slide, shade, 1.22f);
+            textMid(r, m_fTitle, name, 38.f, 264.f + slide, kWhite.withAlpha(a), 1.22f);
         }
-        const std::string sub = upper((!g->author.empty() && g->path.empty() && g->action.empty() && !g->homebrew)
-                                      ? g->author + (g->playSeconds ? "  •  " + playTime(g->playSeconds) : std::string())
-                                      : g->playSeconds ? trf("Playtime: {t}", {playTime(g->playSeconds)})
-                                      : m_page == kGames ? tr("Never played") : g->version);
+
+        float mx = 38.f;
+        const float my = 308.f + slide;
+        auto drawMetaPill = [&](const char* iconName, const std::string& lbl, nxui::Color bg) {
+            const std::string u = upper(lbl);
+            const float tw = measured(m_fBadge, u).x * 0.80f;
+            const float pw = (iconName ? 22.f : 10.f) + tw + 10.f;
+            const nxui::Rect pr{mx, my - 11.f, pw, 22.f};
+            r.drawRoundedRect(pr, bg.withAlpha(a), 4.f);
+            if (iconName) icon(r, iconName, pr.x + 12.f, my, 12.f, kWhite.withAlpha(a));
+            textMid(r, m_fBadge, u, pr.x + (iconName ? 22.f : 10.f), my, kWhite.withAlpha(a), 0.80f);
+            mx += pw + 10.f;
+        };
+        if (curRunning) drawMetaPill("play", tr("Running"), kSteamGreen);
+        const auto cart = gameCardMarker(*curGame, m_gameCard);
+        if (cart == GameCardMarker::Inserted && m_settings.showInsertedGameCardIcon())
+            drawMetaPill("gamecard", tr("Game Card"), kSteamBlue);
+        if (nroUpdate(*curGame)) drawMetaPill(nullptr, tr("Update"), kSteamGreen);
+
+        const std::string sub = upper((!curGame->author.empty() && curGame->path.empty() && curGame->action.empty() && !curGame->homebrew)
+                                      ? curGame->author + (curGame->playSeconds ? "  \xE2\x80\xA2  " + playTime(curGame->playSeconds) : std::string())
+                                      : curGame->playSeconds ? trf("Playtime: {t}", {playTime(curGame->playSeconds)})
+                                      : m_page == kGames ? tr("Never played") : curGame->version);
         if (!sub.empty()) {
-            textMid(r, m_fPill, sub, 32.f, 336.f + slide, shade);
-            textMid(r, m_fPill, sub, 31.f, 334.f + slide, nxui::Color(0.86f, 0.85f, 0.89f, a));
+            const std::string fitSub = fit(m_fPill, sub, 1230.f - mx, 0.86f);
+            textMid(r, m_fPill, fitSub, mx + 1.f, my + 1.f, shade, 0.86f);
+            textMid(r, m_fPill, fitSub, mx, my, nxui::Color(0.75f, 0.79f, 0.84f, a), 0.86f);
+            mx += measured(m_fPill, fitSub).x * 0.86f + 14.f;
+        }
+        if (m_settings.players) {
+            auto pIt = m_players.find(curGame->id);
+            if (pIt != m_players.end() && pIt->second > 0 && mx < 1120.f) {
+                const std::string onl = upper(trf("{n} online", {std::to_string(pIt->second)}));
+                r.drawCircle({mx + 4.f, my}, 4.f, kSteamGreen.withAlpha(a), 12);
+                textMid(r, m_fBadge, onl, mx + 13.f, my, kSteamGreen.withAlpha(0.95f * a), 0.84f);
+            }
         }
     }
-    const float cy = 693.f;
-    const nxui::Color paper(0.96f, 0.96f, 0.97f, a), ink(0.42f, 0.42f, 0.47f, a);
-    auto key = [&](const char* k, float left) -> float { // the button's own shape; its width
-        if (!std::strcmp(k, "-")) {
-            r.drawRoundedRect({left, cy - 6.5f, 43.f, 13.f}, paper, 6.5f);
-            r.drawRect({left + 17.f, cy - 1.f, 9.f, 2.f}, ink);
-            return 43.f;
+
+    // 2. SHELF HEADER STRIP (RECENT GAMES • N  ...  [SORT] [ALL GAMES])
+    {
+        const float sy = 352.f + slide;
+        const std::string shelfTitle = m_searchActive
+            ? upper(trf("Search: {text}", {m_searchQuery}))
+            : upper((m_page == kGames && m_settings.sort == 0) ? tr("Recent Games") : pageName(m_page));
+        textMid(r, m_fBadge, shelfTitle, 38.f, sy, (m_searchActive ? kSteamBlue : kWhite).withAlpha(0.92f * a), 0.90f);
+        const float titleW = measured(m_fBadge, shelfTitle).x * 0.90f;
+        const std::string cnt = "\xE2\x80\xA2  " + std::to_string(games().size());
+        textMid(r, m_fBadge, cnt, 38.f + titleW + 10.f, sy, nxui::Color(0.55f, 0.60f, 0.66f, a), 0.84f);
+
+        float sx = 1242.f;
+        if (m_page == kGames && !(m_settings.hide & kHideGrid)) {
+            const std::string gLbl = upper(tr("All games"));
+            const float gw = 26.f + measured(m_fBadge, gLbl).x * 0.78f + 12.f;
+            const nxui::Rect gPill{sx - gw, sy - 12.f, gw, 24.f};
+            r.drawRoundedRect(gPill, kSteamPill.withAlpha(0.92f * a), 4.f);
+            r.drawRoundedRectOutline(gPill, nxui::Color(1.f, 1.f, 1.f, 0.09f * a), 4.f, 1.f);
+            icon(r, "grid", gPill.x + 14.f, sy, 13.f, nxui::Color(0.76f, 0.80f, 0.86f, a));
+            textMid(r, m_fBadge, gLbl, gPill.x + 25.f, sy, nxui::Color(0.84f, 0.88f, 0.92f, a), 0.78f);
+            m_steamHits.push_back({gPill, [this]() { openGrid(); }});
+            sx = gPill.x - 10.f;
         }
-        if (!std::strcmp(k, "+")) {
-            r.drawRoundedRect({left, cy - 6.f, 23.f, 12.f}, paper, 6.f);
-            r.drawRect({left + 7.5f, cy - 0.9f, 8.f, 1.8f}, ink);
-            r.drawRect({left + 10.6f, cy - 4.f, 1.8f, 8.f}, ink);
-            return 23.f;
+        if (m_page == kGames && !topHidden(kTopSort)) {
+            const std::string sLbl = upper(tr(kSortNames[std::clamp(m_settings.sort, 0, 3)]));
+            const float sw = 26.f + measured(m_fBadge, sLbl).x * 0.78f + 12.f;
+            const nxui::Rect sPill{sx - sw, sy - 12.f, sw, 24.f};
+            r.drawRoundedRect(sPill, kSteamPill.withAlpha(0.92f * a), 4.f);
+            r.drawRoundedRectOutline(sPill, nxui::Color(1.f, 1.f, 1.f, 0.09f * a), 4.f, 1.f);
+            icon(r, "sort", sPill.x + 14.f, sy, 13.f, kSteamBlue.withAlpha(a));
+            textMid(r, m_fBadge, sLbl, sPill.x + 25.f, sy, nxui::Color(0.88f, 0.91f, 0.95f, a), 0.78f);
+            m_steamHits.push_back({sPill, [this]() { activateTop(kTopSort); }});
         }
-        r.drawCircle({left + 9.f, cy}, 9.f, paper, 24);
-        textMid(r, m_fBadge, k, left + 9.f - measured(m_fBadge, k).x * 0.36f, cy, ink, 0.72f);
-        return 18.f;
+    }
+
+    // 3. SOLID STEAM DECK FOOTER BAR (full ControllerGlyphProfile support)
+    r.drawRect({0.f, 670.f, 1280.f, 50.f}, kSteamSurface.withAlpha(0.96f * a));
+    r.drawRect({0.f, 670.f, 1280.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.09f * a));
+
+    const float cy = 695.f;
+    const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+    const bool wiiRemote = prof == ControllerGlyphProfile::WiiRemote;
+    const nxui::Color paper(0.94f, 0.96f, 0.98f, a), darkInk(0.08f, 0.11f, 0.14f, a);
+
+    auto mapKey = [prof](const char* raw) -> std::string {
+        const std::string s = raw ? raw : "";
+        if (prof == ControllerGlyphProfile::PlayStation) {
+            if (s == "L") return "L1";
+            if (s == "R") return "R1";
+            if (s == "ZL") return "L2";
+            if (s == "ZR") return "R2";
+            if (s == "+") return "OPT";
+            if (s == "-") return "SHR";
+        } else if (prof == ControllerGlyphProfile::Xbox) {
+            if (s == "A") return "B";
+            if (s == "B") return "A";
+            if (s == "X") return "Y";
+            if (s == "Y") return "X";
+            if (s == "L") return "LB";
+            if (s == "R") return "RB";
+            if (s == "ZL") return "LT";
+            if (s == "ZR") return "RT";
+            if (s == "+") return "MENU";
+            if (s == "-") return "VIEW";
+        } else if (prof == ControllerGlyphProfile::WiiRemote) {
+            if (s == "A") return "2";
+            if (s == "B") return "1";
+            if (s == "X") return "B";
+            if (s == "Y") return "A";
+        } else if (prof == ControllerGlyphProfile::WiiNunchuk) {
+            if (s == "X") return "1";
+            if (s == "Y") return "2";
+            if (s == "L") return "C";
+            if (s == "ZL") return "Z";
+        }
+        return s;
     };
+    auto keyWidth = [&](const char* raw) -> float {
+        const std::string rk = raw ? raw : "";
+        if (rk == "STEAM") return 58.f;
+        if (rk == "...") return 34.f;
+        const bool psFace = (prof == ControllerGlyphProfile::PlayStation) && (rk == "A" || rk == "B" || rk == "X" || rk == "Y");
+        if (psFace) return 22.f;
+        const std::string lbl = mapKey(raw);
+        if (lbl.size() == 1 && lbl != "+" && lbl != "-") return 22.f;
+        return std::max(28.f, measured(m_fBadge, lbl).x * 0.76f + 12.f);
+    };
+    auto drawKey = [&](const char* raw, float left) -> float {
+        const std::string rk = raw ? raw : "";
+        const float kw = keyWidth(raw);
+        if (rk == "STEAM") {
+            r.drawRoundedRect({left, cy - 11.f, kw, 22.f}, paper, 4.f);
+            const std::string st = "STEAM";
+            textMid(r, m_fBadge, st, left + (kw - measured(m_fBadge, st).x * 0.74f) * 0.5f, cy, darkInk, 0.74f);
+            return kw;
+        }
+        if (rk == "...") {
+            r.drawRoundedRect({left, cy - 11.f, kw, 22.f}, paper, 4.f);
+            for (int d = -1; d <= 1; ++d) r.drawCircle({left + kw * 0.5f + d * 6.5f, cy}, 2.2f, darkInk, 10);
+            return kw;
+        }
+        const bool psFace = (prof == ControllerGlyphProfile::PlayStation) && (rk == "A" || rk == "B" || rk == "X" || rk == "Y");
+        if (psFace) {
+            const float cx = left + 11.f;
+            r.drawCircle({cx, cy}, 11.f, kSteamPill.withAlpha(a), 24);
+            r.drawRoundedRectOutline({left, cy - 11.f, 22.f, 22.f}, nxui::Color(1.f, 1.f, 1.f, 0.28f * a), 11.f, 1.2f);
+            const float d = 4.6f;
+            if (rk == "A") {
+                r.drawRoundedRectOutline({cx - 5.5f, cy - 5.5f, 11.f, 11.f}, nxui::Color(1.f, 0.45f, 0.48f, a), 5.5f, 1.9f);
+            } else if (rk == "B") {
+                const nxui::Color c(0.45f, 0.76f, 1.f, a);
+                r.drawLine({cx - d, cy - d}, {cx + d, cy + d}, c, 2.f);
+                r.drawLine({cx + d, cy - d}, {cx - d, cy + d}, c, 2.f);
+            } else if (rk == "X") {
+                const nxui::Color c(0.35f, 0.88f, 0.68f, a);
+                r.drawLine({cx, cy - 5.2f}, {cx + 5.5f, cy + 4.4f}, c, 1.8f);
+                r.drawLine({cx + 5.5f, cy + 4.4f}, {cx - 5.5f, cy + 4.4f}, c, 1.8f);
+                r.drawLine({cx - 5.5f, cy + 4.4f}, {cx, cy - 5.2f}, c, 1.8f);
+            } else {
+                r.drawRoundedRectOutline({cx - 4.8f, cy - 4.8f, 9.6f, 9.6f}, nxui::Color(0.95f, 0.56f, 0.86f, a), 1.2f, 1.8f);
+            }
+            return 22.f;
+        }
+        const std::string lbl = mapKey(raw);
+        if (lbl.size() == 1 && lbl != "+" && lbl != "-") {
+            r.drawCircle({left + 11.f, cy}, 11.f, paper, 24);
+            textMid(r, m_fBadge, lbl, left + 11.f - measured(m_fBadge, lbl).x * 0.38f, cy, darkInk, 0.76f);
+            return 22.f;
+        }
+        r.drawRoundedRect({left, cy - 10.f, kw, 20.f}, paper, 4.f);
+        textMid(r, m_fBadge, lbl, left + (kw - measured(m_fBadge, lbl).x * 0.76f) * 0.5f, cy, darkInk, 0.76f);
+        return kw;
+    };
+
+    // Left footer: STEAM Menu + Quick Access + optional Panel App chip
+    {
+        float lx = 38.f;
+        const std::string menuWord = upper(tr("Menu"));
+        const float kw = drawKey("STEAM", lx);
+        const float ww = measured(m_fBadge, menuWord).x * 0.84f;
+        textMid(r, m_fBadge, menuWord, lx + kw + 9.f, cy, nxui::Color(0.88f, 0.91f, 0.95f, a), 0.84f);
+        m_steamHits.push_back({{lx - 6.f, 672.f, kw + 9.f + ww + 12.f, 46.f}, [this]() { openDots(); }});
+        lx += kw + 9.f + ww + 24.f;
+
+        const char* qaKey = (!wiiRemote && m_settings.mapQuick != Settings::kMapOff) ? mapBtnName(m_settings.mapQuick) : "...";
+        const std::string qaWord = upper(tr("Quick Access"));
+        const float qkw = drawKey(qaKey, lx);
+        const float qww = measured(m_fBadge, qaWord).x * 0.84f;
+        textMid(r, m_fBadge, qaWord, lx + qkw + 9.f, cy, nxui::Color(0.88f, 0.91f, 0.95f, a), 0.84f);
+        m_steamHits.push_back({{lx - 6.f, 672.f, qkw + 9.f + qww + 12.f, 46.f}, [this]() { openQuick(); }});
+        lx += qkw + 9.f + qww + 22.f;
+
+#ifdef SWITCHU_MENU
+        const bool news = m_settings.panelApp == "news";
+        const Game* card = news || m_settings.panelApp.empty() ? nullptr : panelCard();
+        if (news || card) {
+            const std::string label = fit(m_fBadge, news ? tr("News") : card->name, 190.f, 0.84f);
+            const nxui::Rect chip{lx, cy - 14.f, 38.f + measured(m_fBadge, label).x * 0.84f, 28.f};
+            r.drawRoundedRect(chip, kSteamPill.withAlpha(a), 5.f);
+            r.drawRoundedRectOutline(chip, nxui::Color(1.f, 1.f, 1.f, 0.10f * a), 5.f, 1.f);
+            const auto it = card ? m_art.find(card->id) : m_art.end();
+            const nxui::Texture* pic = it != m_art.end() && it->second.icon && it->second.icon->valid() ? it->second.icon.get() : nullptr;
+            if (pic) {
+                r.drawTextureRounded(pic, {chip.x + 7.f, cy - 9.f, 18.f, 18.f}, 4.f, kWhite.withAlpha(a));
+            } else {
+                icon(r, news ? "news" : "play", chip.x + 16.f, cy, 15.f, kWhite.withAlpha(a));
+                if (card) wantPanelIcon(*card);
+            }
+            textMid(r, m_fBadge, label, chip.x + 30.f, cy, kWhite.withAlpha(a), 0.84f);
+            m_steamHits.push_back({chip, [this]() { activateBottom(3); }});
+        }
+#endif
+    }
+
+    // Right footer: context-aware controller hints
     struct Hint {
         const char* key;
         const char* word;
         std::function<void()> run;
     };
-    // Left: - Menu.
-    {
-        const std::string word = upper(tr("Menu"));
-        const float kw = key("-", 38.f), ww = measured(m_fBadge, word).x * 0.93f;
-        textMid(r, m_fBadge, word, 38.f + kw + 11.f, cy, kWhite.withAlpha(a), 0.93f);
-        m_steamHits.push_back({{30.f, cy - 22.f, kw + 11.f + ww + 16.f, 44.f}, [this]() { openDots(); }});
-#ifdef SWITCHU_MENU
-        // The panel button (+ on a card > Put on the panel button): a chip beside it.
-        const bool news = m_settings.panelApp == "news";
-        const Game* card = news || m_settings.panelApp.empty() ? nullptr : panelCard();
-        if (news || card) {
-            const std::string label = fit(m_fBadge, news ? tr("News") : card->name, 220.f, 0.93f);
-            const nxui::Rect chip{38.f + kw + 11.f + ww + 26.f, cy - 15.f, 42.f + measured(m_fBadge, label).x * 0.93f, 30.f};
-            r.drawRoundedRect(chip, nxui::Color(1.f, 1.f, 1.f, 0.13f * a), 15.f);
-            const auto it = card ? m_art.find(card->id) : m_art.end();
-            const nxui::Texture* pic = it != m_art.end() && it->second.icon && it->second.icon->valid() ? it->second.icon.get() : nullptr;
-            if (pic) {
-                r.drawTextureRounded(pic, {chip.x + 8.f, cy - 10.f, 20.f, 20.f}, 5.f, kWhite.withAlpha(a));
-            } else {
-                icon(r, news ? "news" : "play", chip.x + 18.f, cy, 16.f, kWhite.withAlpha(a));
-                if (card) wantPanelIcon(*card);
-            }
-            textMid(r, m_fBadge, label, chip.x + 34.f, cy, kWhite.withAlpha(a), 0.93f);
-            m_steamHits.push_back({chip, [this]() { activateBottom(3); }});
-        }
-#endif
-    }
-    // Right: what + and A do here (from the bar: A and B).
     std::vector<Hint> right;
     if (m_zone == Zone::Top) {
-        right.push_back({"A", "Select", [this]() { activateTop(m_topSel); }});
         right.push_back({"B", "Back", [this]() { m_zone = Zone::Cards; }});
+        right.push_back({"A", "Select", [this]() { activateTop(m_topSel); }});
     } else {
+        if (m_searchActive) right.push_back({"B", "Back", [this]() { clearSearchFilter(); }});
+        if (curRunning) right.push_back({wiiRemote ? "-" : "X", "Close", [this]() { askClose(); }});
         right.push_back({"+", "Options", [this]() { openOptions(); }});
-        right.push_back({"A", games().empty() ? "Select" : m_page == kGames ? "Play" : "Open", [this]() {
+        const char* playWord = games().empty() ? "Select"
+                             : curRunning ? "Resume"
+                             : (m_settings.deckPlay == 1 && m_page == kGames) ? "Details"
+                             : m_page == kGames ? "Play" : "Open";
+        right.push_back({"A", playWord, [this]() {
                              if (games().empty()) return;
                              press(1, sel());
                              play();
                          }});
     }
-    float x = 1224.f;
+    float fx = 1242.f;
     for (auto it = right.rbegin(); it != right.rend(); ++it) {
         const std::string word = upper(tr(it->word));
-        const float ww = measured(m_fBadge, word).x * 0.93f, kw = !std::strcmp(it->key, "+") ? 23.f : 18.f;
-        x -= ww;
-        textMid(r, m_fBadge, word, x, cy, kWhite.withAlpha(a), 0.93f);
-        x -= 8.f + kw;
-        key(it->key, x);
-        m_steamHits.push_back({{x - 8.f, cy - 22.f, kw + 8.f + ww + 16.f, 44.f}, it->run});
-        x -= 23.f;
+        const float ww = measured(m_fBadge, word).x * 0.84f;
+        const float kw = keyWidth(it->key);
+        fx -= ww;
+        textMid(r, m_fBadge, word, fx, cy, nxui::Color(0.88f, 0.91f, 0.95f, a), 0.84f);
+        fx -= 8.f + kw;
+        drawKey(it->key, fx);
+        m_steamHits.push_back({{fx - 8.f, 672.f, kw + 8.f + ww + 16.f, 46.f}, it->run});
+        fx -= 22.f;
     }
 }
 
@@ -15443,7 +15805,7 @@ bool CardsActivity::cardRect(int index, nxui::Rect& card, float& chosen) {
     // Opening: the cards rise in one after another.
     const float k = std::max(0.f, rel + 1.f);
     const float rise = 1.f - easeOut((m_intro - 0.1f - 0.07f * k) / 0.5f);
-    float lift = steam() ? 0.f : 7.f * chosen;
+    float lift = steam() ? 4.f * chosen : 7.f * chosen;
     if (m_moving && index == sel()) { // picked up
         w *= 1.05f;
         h *= 1.05f;
@@ -15458,8 +15820,8 @@ bool CardsActivity::cardRect(int index, nxui::Rect& card, float& chosen) {
         if (card.x + card.width > kM3CardsRight) card.width = kM3CardsRight - card.x;
         if (card.width < 24.f) return false;
     }
-    if (steam()) { // SteamOS: no card peeking in at the right edge; one going off the left narrows away
-        constexpr float kSteamLeft = 18.f, kSteamRight = 1232.f;
+    if (steam()) { // SteamOS: clean edge clipping across the wide shelf
+        constexpr float kSteamLeft = 18.f, kSteamRight = 1262.f;
         if (card.x < kSteamLeft) {
             card.width -= kSteamLeft - card.x;
             card.x = kSteamLeft;
@@ -15539,23 +15901,50 @@ void CardsActivity::drawCards(nxui::Renderer& r) {
             drawCover(r, thumbTex, card, kCardRadius, kWhite.withAlpha(alpha * thumbIn),
                       th->second.kind == ArtKind::Box ? 0.125f : 0.f, 0.f, pf.zoom, pf.x, pf.y); // (trimmed as the full one is)
         }
-        // Under the art (and while it's coming): the name on glass.
-        if (artIn < 1.f && !thumbTex) {
-            r.drawRoundedRect(card, nxui::Color(0.28f, 0.31f, 0.40f, 0.85f * alpha), kCardRadius);
+        // Under the art (and while it's coming): the name on glass (or SteamOS slate).
+        const bool steamWide = steam() && t > 0.5f;
+        const nxui::Texture* steamHero = (steamWide && it != m_art.end() && it->second.bg && it->second.bg->valid()
+                                          && it->second.bg->width() >= it->second.bg->height())
+                                         ? it->second.bg.get() : nullptr;
+        if (artIn < 1.f && !thumbTex && !steamHero) {
+            r.drawRoundedRect(card, (steam() ? kSteamCard : nxui::Color(0.28f, 0.31f, 0.40f, 1.f)).withAlpha(0.90f * alpha), kCardRadius);
             if (landed) {
-                const float ts = 0.9f * card.width / kCardW;
-                const std::string name = fit(m_fLabel, g.name, kCardW - 28.f, 0.9f);
+                const float ts = 0.9f * std::min(1.f, card.width / kCardW);
+                const std::string name = fit(m_fLabel, g.name, card.width - 28.f, ts);
                 textMid(r, m_fLabel, name, card.x + (card.width - measured(m_fLabel, name).x * ts) * 0.5f,
                         card.y + card.height * 0.5f, kMuted.withAlpha(alpha * (1.f - artIn)), ts);
             }
         }
-        if (tex) {
+        if (steamHero) {
+            // Authentic Steam Deck wide hero card: landscape artwork + bottom scrim + game logo (or crisp title).
+            const auto bf = fitOf(g.id, true);
+            drawCover(r, steamHero, card, kCardRadius, kWhite.withAlpha(alpha), 0.f, 0.f, bf.zoom, bf.x, bf.y);
+            r.pushClipRect(card);
+            r.drawGradientRect({card.x, card.y + card.height * 0.42f, card.width, card.height * 0.58f},
+                               nxui::Color(0.055f, 0.078f, 0.106f, 0.f), nxui::Color(0.055f, 0.078f, 0.106f, 0.82f * alpha));
+            const nxui::Texture* cLogo = (it != m_art.end() && it->second.logo && it->second.logo->valid()) ? it->second.logo.get() : nullptr;
+            if (cLogo && cLogo->width() > 0 && cLogo->height() > 0) {
+                const float maxW = card.width * 0.64f, maxH = card.height * 0.36f;
+                const float sc = std::min(maxW / static_cast<float>(cLogo->width()), maxH / static_cast<float>(cLogo->height()));
+                const float lw = static_cast<float>(cLogo->width()) * sc, lh = static_cast<float>(cLogo->height()) * sc;
+                const nxui::Rect lr{card.x + 14.f, card.y + card.height - lh - 12.f, lw, lh};
+                r.drawTexture(cLogo, {lr.x + 1.5f, lr.y + 2.f, lr.width, lr.height}, nxui::Color(0.f, 0.f, 0.f, 0.55f * alpha));
+                r.drawTexture(cLogo, lr, kWhite.withAlpha(alpha));
+            } else if (landed) {
+                const std::string title = fit(m_fLabel, g.name, card.width - 28.f, 0.92f);
+                textMid(r, m_fLabel, title, card.x + 15.f, card.y + card.height - 23.f, nxui::Color(0.f, 0.f, 0.f, 0.6f * alpha), 0.92f);
+                textMid(r, m_fLabel, title, card.x + 14.f, card.y + card.height - 24.f, kWhite.withAlpha(alpha), 0.92f);
+            }
+            r.popClipRect();
+        } else if (tex) {
             // A Switch case cover without the red Nintendo Switch band on top:
             // the rest is the card's own shape, so all of it shows.
             const bool box = it->second.kind == ArtKind::Box;
             const auto pf = fitOf(g.id, false);
             drawCover(r, tex, card, kCardRadius, kWhite.withAlpha(alpha * artIn), box ? 0.125f : 0.f, 0.f, pf.zoom, pf.x, pf.y);
         }
+        if (steam() && t <= 0.01f)
+            r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.08f * alpha), kCardRadius, 1.f);
         if (const int gs = m_settings.gameStyle) { // a game style's frame round each card (Persona: white)
             const nxui::Color edge = gs == 3 ? nxui::Color(1.f, 1.f, 1.f, 1.f)
                                    : gs == 1 ? nxui::Color(0.24f, 0.24f, 0.24f, 1.f) : nxui::Color(1.f, 1.f, 1.f, 0.16f);
@@ -15564,12 +15953,13 @@ void CardsActivity::drawCards(nxui::Renderer& r) {
         if (i < sel() && !m_moving && !halo()) // the ones already passed sit back a little
             r.drawRoundedRect(card, nxui::Color(0.f, 0.f, 0.f, 0.30f * (1.f - t) * alpha), kCardRadius);
         if (t > 0.01f) {
-            const float ring = cardsFocused ? 0.85f + 0.15f * std::sin(m_decoTime * 4.f) : 0.55f;
-            if (steam()) { // SteamOS: a white edge with a soft glow
-                for (int j = 1; j <= 3; ++j)
-                    r.drawRoundedRectOutline(scaled(card, 1.f + 0.014f * static_cast<float>(j)), nxui::Color(0.93f, 0.89f, 1.f, 0.16f * t * alpha),
-                                             kCardRadius + 2.f * static_cast<float>(j), 3.f);
-                r.drawRoundedRectOutline(card, nxui::Color(0.96f, 0.95f, 1.f, 0.92f * t * alpha * ring), kCardRadius, 2.5f);
+            const float ring = cardsFocused ? 0.88f + 0.12f * std::sin(m_decoTime * 4.f) : 0.50f;
+            if (steam()) { // Steam Deck: razor-crisp pure white focus frame + subtle bloom
+                r.drawRoundedRectOutline({card.x - 3.f, card.y - 3.f, card.width + 6.f, card.height + 6.f},
+                                         kWhite.withAlpha(0.14f * t * alpha * ring), kCardRadius + 2.f, 2.5f);
+                r.drawRoundedRectOutline({card.x - 6.f, card.y - 6.f, card.width + 12.f, card.height + 12.f},
+                                         kWhite.withAlpha(0.06f * t * alpha * ring), kCardRadius + 4.f, 2.5f);
+                r.drawRoundedRectOutline(card, kWhite.withAlpha(0.98f * t * alpha * ring), kCardRadius, 2.5f);
             } else {
                 cardRing(r, card, accent(ring * t * alpha), m3());
             }
@@ -15603,11 +15993,19 @@ void CardsActivity::drawCardExtras(nxui::Renderer& r) {
             if (pressed > 0.f) card = scaled(card, 1.f - 0.05f * pressed);
             r.drawRoundedRect({card.x - 3.f, card.y + 6.f + 6.f * t, card.width + 6.f, card.height + 6.f},
                               nxui::Color(0.f, 0.f, 0.f, (0.10f + 0.10f * t) * alpha), kCardRadius + 3.f);
-            if (m3()) softSurface(r, card, kCardRadius, m_m3.surfaceC, 0.92f * alpha); // tonal (Soft: raised)
-            else frost(r, card, kCardRadius, glassTint((1.f + 0.25f * t) * alpha));
+            if (steam()) {
+                r.drawRoundedRect(card, kSteamCard.withAlpha(0.98f * alpha), kCardRadius);
+                r.pushClipRect({card.x, card.y, card.width, card.height * 0.45f});
+                r.drawRoundedRect(card, kSteamPill.withAlpha(0.55f * alpha), kCardRadius);
+                r.popClipRect();
+            } else if (m3()) {
+                softSurface(r, card, kCardRadius, m_m3.surfaceC, 0.92f * alpha); // tonal (Soft: raised)
+            } else {
+                frost(r, card, kCardRadius, glassTint((1.f + 0.25f * t) * alpha));
+            }
             // A sheen of glass at the top, in the card's own rounded shape (a plain gradient's
             // square corners stuck out past the card's): its shape in bands, fainter going down.
-            for (int band = 1; band <= (m3() ? 0 : 4); ++band) {
+            for (int band = 1; band <= (m3() || steam() ? 0 : 4); ++band) {
                 r.pushClipRect({card.x, card.y, card.width, 18.f * static_cast<float>(band)});
                 r.drawRoundedRect(card, nxui::Color(1.f, 1.f, 1.f, 0.018f * alpha), kCardRadius);
                 r.popClipRect();
@@ -15619,55 +16017,68 @@ void CardsActivity::drawCardExtras(nxui::Renderer& r) {
             // The icon inside the card's border, with room around it. Nintendo's
             // (HomeNX's own pictures) as they're drawn; an app's square icon rounded.
             const bool nintendo = !g.action.empty();
-            const float sc = std::min(1.f, card.height / kCardH); // (Halo's smaller cards: all of it smaller)
-            const float side = ((nintendo ? 160.f : 150.f) + 8.f * t) * sc;
-            const nxui::Rect iconRect{card.x + (card.width - side) * 0.5f, card.y + ((nintendo ? 36.f : 40.f) - 4.f * t) * sc,
+            const float sc = steam() ? std::min(1.f, card.height / 280.f) : std::min(1.f, card.height / kCardH);
+            const float side = ((nintendo ? (steam() ? 112.f : 160.f) : (steam() ? 108.f : 150.f)) + 8.f * t) * sc;
+            const nxui::Rect iconRect{card.x + (card.width - side) * 0.5f,
+                                      card.y + ((steam() ? 28.f : (nintendo ? 36.f : 40.f)) - 4.f * t) * sc,
                                       side, side};
             if (hasMinimalNintendoGlyph(g.action)) {
                 // Minimalist adaptive translucent icons matching All Titles (no solid circle backing).
-                const nxui::Color tileCol = m3() ? nxui::Color::lerp(m_m3.primary, m_m3.onSurface, 0.35f) : accent();
-                drawNintendoGlyph(r, g.action, iconRect.x + iconRect.width * 0.5f, iconRect.y + iconRect.height * 0.5f, 102.f * sc,
-                                  tileCol.withAlpha(alpha));
+                const nxui::Color tileCol = steam() ? (t > 0.5f ? kWhite : kSteamBlue)
+                                          : m3() ? nxui::Color::lerp(m_m3.primary, m_m3.onSurface, 0.35f) : accent();
+                drawNintendoGlyph(r, g.action, iconRect.x + iconRect.width * 0.5f, iconRect.y + iconRect.height * 0.5f,
+                                  (steam() ? 84.f : 102.f) * sc, tileCol.withAlpha(alpha));
             } else if (tex) {
                 const float a = alpha * artIn;
                 if (nintendo) {
                     r.drawTexture(tex, iconRect, kWhite.withAlpha(a));
                 } else {
                     const nxui::Rect face = faceRect(tex, iconRect, card.width - 24.f);
-                    const float round = face.height < side ? 16.f : 34.f;
+                    const float round = steam() ? 12.f : (face.height < side ? 16.f : 34.f);
                     r.drawRoundedRect({face.x, face.y + 6.f, face.width, face.height},
                                       nxui::Color(0.f, 0.f, 0.f, 0.18f * a), round); // a soft shadow under it
                     r.drawTextureRounded(tex, face, round, kWhite.withAlpha(a));
                 }
             } else if (!nintendo) {
-                r.drawRoundedRect(iconRect, nxui::Color(1.f, 1.f, 1.f, 0.08f * alpha), 34.f);
+                r.drawRoundedRect(iconRect, nxui::Color(1.f, 1.f, 1.f, 0.08f * alpha), steam() ? 12.f : 34.f);
             }
             if (landed) {
-                const float ts = card.width / kCardW, fitted = fitScale(m_fLabel, g.name, kCardW - 24.f), ns = fitted * ts;
-                const std::string name = fit(m_fLabel, g.name, kCardW - 24.f, fitted);
-                r.drawText(name, {card.x + (card.width - measured(m_fLabel, name).x * ns) * 0.5f, iconRect.y + side + 26.f * sc},
+                const float maxLabelW = std::max(60.f, card.width - 24.f);
+                const float ts = steam() ? 0.86f : card.width / kCardW;
+                const float fitted = fitScale(m_fLabel, g.name, maxLabelW / ts), ns = fitted * ts;
+                const std::string name = fit(m_fLabel, g.name, maxLabelW, ns);
+                r.drawText(name, {card.x + (card.width - measured(m_fLabel, name).x * ns) * 0.5f,
+                                  iconRect.y + side + (steam() ? 22.f : 26.f) * sc},
                            &m_fLabel, kWhite.withAlpha(alpha), ns);
                 const std::string about = !g.action.empty() ? g.author
                                         : g.path.empty() ? lastPlayed(g.lastPlayed) // installed: a forwarder, a game without a cover
                                         : !g.author.empty() ? g.author : tr("Homebrew");
-                const std::string by = fit(m_fBody, about, kCardW - 28.f, 1.f);
-                r.drawText(by, {card.x + (card.width - measured(m_fBody, by).x * ts) * 0.5f, iconRect.y + side + 58.f * sc}, &m_fBody,
-                           kMuted.withAlpha(alpha), ts);
+                const float bts = steam() ? 0.80f : ts;
+                const std::string by = fit(m_fBody, about, maxLabelW, bts);
+                r.drawText(by, {card.x + (card.width - measured(m_fBody, by).x * bts) * 0.5f,
+                                iconRect.y + side + (steam() ? 48.f : 58.f) * sc}, &m_fBody,
+                           nxui::Color(0.62f, 0.67f, 0.73f, alpha), bts);
             }
-            if (!m3()) r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.20f * alpha), kCardRadius, 1.5f);
+            if (steam()) r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.10f * alpha), kCardRadius, 1.f);
+            else if (!m3()) r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.20f * alpha), kCardRadius, 1.5f);
             if (nroUpdate(g)) { // a newer version: a green "Update" tag in the corner
                 const bool busy = g.path == m_nroUpdating;
                 const std::string tag = busy ? std::to_string(static_cast<int>(m_nroProgress.load() * 100.f)) + "%" : "Update";
                 const float tw = measured(m_fBadge, tag).x + 22.f;
-                const nxui::Rect pill{card.x + card.width - tw - 12.f, card.y + 12.f, tw, 26.f};
-                r.drawRoundedRect(pill, kGreen.withAlpha(alpha), 13.f);
-                textMid(r, m_fBadge, tag, pill.x + 11.f, pill.y + 13.f, kWhite.withAlpha(alpha));
+                const nxui::Rect pill{card.x + card.width - tw - 10.f, card.y + 10.f, tw, 24.f};
+                r.drawRoundedRect(pill, (steam() ? kSteamGreen : kGreen).withAlpha(alpha), steam() ? 4.f : 12.f);
+                textMid(r, m_fBadge, tag, pill.x + 11.f, pill.y + 12.f, kWhite.withAlpha(alpha));
             }
             if (i < sel() && !m_moving && !halo()) r.drawRoundedRect(card, nxui::Color(0.f, 0.f, 0.f, 0.22f * (1.f - t) * alpha), kCardRadius);
             if (t > 0.01f) {
-                const float ring = m_zone == Zone::Cards ? 0.85f + 0.15f * std::sin(m_decoTime * 4.f) : 0.55f;
-                if (steam()) cardRing(r, card, nxui::Color(0.96f, 0.95f, 1.f, 0.92f * t * alpha * ring), false); // (SteamOS: white)
-                else cardRing(r, card, accent(ring * t * alpha), m3());
+                const float ring = m_zone == Zone::Cards ? 0.88f + 0.12f * std::sin(m_decoTime * 4.f) : 0.50f;
+                if (steam()) {
+                    r.drawRoundedRectOutline({card.x - 3.f, card.y - 3.f, card.width + 6.f, card.height + 6.f},
+                                             kWhite.withAlpha(0.14f * t * alpha * ring), kCardRadius + 2.f, 2.5f);
+                    r.drawRoundedRectOutline(card, kWhite.withAlpha(0.98f * t * alpha * ring), kCardRadius, 2.5f);
+                } else {
+                    cardRing(r, card, accent(ring * t * alpha), m3());
+                }
             }
         }
 
@@ -15699,14 +16110,23 @@ void CardsActivity::drawCardExtras(nxui::Renderer& r) {
                  card.x + card.width - 26.f, card.y + 28.f, 28.f, kWhite.withAlpha(alpha));
         }
 
-        if (isRunning(g.id)) { // open now: a pill at the bottom of its card
-            const std::string word = "Open now";
-            const float w = 20.f + 10.f + measured(m_fBadge, word).x + 16.f;
-            const nxui::Rect pill{card.x + (card.width - w) * 0.5f, card.y + card.height - 46.f, w, 32.f};
-            frost(r, pill, 16.f, nxui::Color(0.05f, 0.07f, 0.09f, 0.55f * alpha));
-            r.drawRoundedRectOutline(pill, nxui::Color(1.f, 1.f, 1.f, 0.2f * alpha), 16.f, 1.5f);
-            icon(r, "play", pill.x + 20.f, pill.y + 16.f, 16.f, kGreen.withAlpha(alpha));
-            textMid(r, m_fBadge, word, pill.x + 34.f, pill.y + 16.f, kWhite.withAlpha(alpha));
+        if (isRunning(g.id)) { // open now: SteamOS green top-left badge (avoids wide card logo), or glass bottom pill
+            if (steam()) {
+                const std::string word = tr("Running");
+                const float w = 20.f + measured(m_fBadge, word).x * 0.80f + 12.f;
+                const nxui::Rect pill{card.x + 10.f, card.y + 10.f, w, 24.f};
+                r.drawRoundedRect(pill, kSteamGreen.withAlpha(0.95f * alpha), 4.f);
+                icon(r, "play", pill.x + 12.f, pill.y + 12.f, 12.f, kWhite.withAlpha(alpha));
+                textMid(r, m_fBadge, word, pill.x + 22.f, pill.y + 12.f, kWhite.withAlpha(alpha), 0.80f);
+            } else {
+                const std::string word = "Open now";
+                const float w = 20.f + 10.f + measured(m_fBadge, word).x + 16.f;
+                const nxui::Rect pill{card.x + (card.width - w) * 0.5f, card.y + card.height - 46.f, w, 32.f};
+                frost(r, pill, 16.f, nxui::Color(0.05f, 0.07f, 0.09f, 0.55f * alpha));
+                r.drawRoundedRectOutline(pill, nxui::Color(1.f, 1.f, 1.f, 0.2f * alpha), 16.f, 1.5f);
+                icon(r, "play", pill.x + 20.f, pill.y + 16.f, 16.f, kGreen.withAlpha(alpha));
+                textMid(r, m_fBadge, word, pill.x + 34.f, pill.y + 16.f, kWhite.withAlpha(alpha));
+            }
         }
 
         if (!m_settings.players) continue;
