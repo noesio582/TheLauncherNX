@@ -17654,11 +17654,16 @@ void CardsActivity::drawPopup(nxui::Renderer& r) {
         r.drawRoundedRect(sb, m3() ? m_m3.surfaceHigh.withAlpha(a) : nxui::Color(1.f, 1.f, 1.f, 0.09f * a), 22.f);
         r.drawRoundedRectOutline(sb, nxui::Color(1.f, 1.f, 1.f, 0.18f * a), 22.f, 1.2f);
         icon(r, "search", sb.x + 24.f, sb.y + 22.f, 19.f, quiet.withAlpha(a));
-        const std::string stxt = m_switubeQuery.empty()
+#ifdef SWITCHU_MENU
+        const std::string activeQ = m_switubeQuery;
+#else
+        const std::string activeQ;
+#endif
+        const std::string stxt = activeQ.empty()
             ? tr(m_settings.spotify ? "Search Spotify..." : "Search YouTube Music...")
-            : m_switubeQuery;
+            : activeQ;
         textMid(r, m_fBody, fit(m_fBody, stxt, sb.width - 104.f, 0.92f), sb.x + 44.f, sb.y + 22.f,
-                (m_switubeQuery.empty() ? quiet : ink).withAlpha(a), 0.92f);
+                (activeQ.empty() ? quiet : ink).withAlpha(a), 0.92f);
         const char* yLbl = prof == ControllerGlyphProfile::Xbox ? "X" : prof == ControllerGlyphProfile::WiiRemote ? "A" : "Y";
         const nxui::Rect yPill{sb.right() - 36.f, sb.y + 10.f, 24.f, 24.f};
         r.drawRoundedRect(yPill, hi.withAlpha(0.28f * a), 12.f);
