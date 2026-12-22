@@ -57,3 +57,8 @@ Licensed under **GPL-3.0** (see [LICENSE](LICENSE)).
 
 - Based on [CardsNX](https://github.com/ad3333m/CardsNX) / HomeNX by Adam and SwitchU by PoloNX.
 - Spotify streaming backend powered by [NXtify](https://github.com/noesio582/NXtify).
+
+## Contact / Discord
+
+- Discord server: https://discord.gg/pTJfeQZS
+- Discord username: `@noesio._`
