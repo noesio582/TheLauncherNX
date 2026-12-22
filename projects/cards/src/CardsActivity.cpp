@@ -1289,6 +1289,7 @@ bool CardsActivity::wantsFullRate() const {
     if (m_swkbdOpen) return true;
 #endif
     if (m_introOpen && m_introIn < 1.f) return true;
+    if (blades() || metro()) return true; // (Blades curves and Metro camera/focus ease smoothly)
     if (m_dotsOpen && steam()) return true; // (the list glides)
     if (m_sidebarOpen && m_sidebarIn < 1.f) return true;
     if (m_statusBarOpen && m_statusBarIn < 1.f) return true;
@@ -3179,7 +3180,8 @@ void CardsActivity::drawGamePage(nxui::Renderer& r) {
         const auto f = fitOf(g->id, true);
         drawCover(r, art->second.bg.get(), {0.f, heroY, 1280.f, heroH}, 0.f, kWhite.withAlpha(a), 0.f, 0.f, f.zoom, f.x, f.y);
     } else if (art != m_art.end() && art->second.card && art->second.card->valid()) {
-        drawCover(r, art->second.card.get(), {0.f, heroY, 1280.f, heroH}, 0.f, kWhite.withAlpha(0.65f * a));
+        const auto f = fitOf(g->id, true);
+        drawCover(r, art->second.card.get(), {0.f, heroY, 1280.f, heroH}, 0.f, kWhite.withAlpha(0.65f * a), 0.f, 0.f, f.zoom, f.x, f.y);
     }
     r.drawGradientRect({0.f, 0.f, 1280.f, 110.f}, nxui::Color(0.f, 0.f, 0.f, 0.52f * a), nxui::Color(0.f, 0.f, 0.f, 0.f));
     r.drawGradientRect({0.f, heroY + 190.f, 1280.f, heroH - 188.f}, nxui::Color(0.082f, 0.098f, 0.125f, 0.f), bodyBg);
@@ -4952,11 +4954,11 @@ const IntroKey kIntroKeys[] = {
     {"-", "Notifications"},
     {"HOME", "Back here from a game"},
 };
-const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "SmokeNX"}; // (SmokeNX: the Steam Deck-style look)
+const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "SmokeNX", "Blades", "Metro"};
 const char* const kGameStyleNames[] = {"Off", "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "SmokeNX",
+const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "SmokeNX", "Blades", "Metro",
                                       "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-constexpr int kAllStyles = 9;
+constexpr int kAllStyles = 11;
 
 // One file out of a zip (a Themezer theme: its background, image.jpg).
 bool unzipOne(const std::string& zip, const char* name, const std::string& out) {
@@ -4979,7 +4981,7 @@ bool unzipOne(const std::string& zip, const char* name, const std::string& out) 
     if (!ok) std::remove(out.c_str());
     return ok;
 }
-constexpr int kStyles = 5;
+constexpr int kStyles = 7;
 } // namespace
 
 std::vector<CardsActivity::IntroStep> CardsActivity::introSteps() const {
@@ -5070,13 +5072,13 @@ void CardsActivity::updateIntro(float dt) {
         goToPage(kGames, 0);
         return;
     }
-    if (step.kind == kIntroStyle) { // 2 rows: 0..4 standard, 5..8 game styles
+    if (step.kind == kIntroStyle) { // 2 rows: 0..5 top, 6..10 bottom
         const int cur = unifiedStyleIndex();
         int nextIdx = cur;
         if (left && cur > 0) nextIdx = cur - 1;
         else if (right && cur < kAllStyles - 1) nextIdx = cur + 1;
-        else if (down && cur < 5) nextIdx = std::min(kAllStyles - 1, 5 + std::min(cur, 3));
-        else if (up && cur >= 5) nextIdx = cur - 5;
+        else if (down && cur < 6) nextIdx = std::min(kAllStyles - 1, 6 + std::min(cur, 4));
+        else if (up && cur >= 6) nextIdx = cur - 6;
         if (nextIdx != cur) {
             applyUnifiedStyle(nextIdx);
             m_audio.play("navigation");
@@ -5160,8 +5162,34 @@ void CardsActivity::drawStylePreview(nxui::Renderer& r, const nxui::Rect& tile, 
         r.drawRoundedRectOutline(R(28.f, 360.f, 204.f, 292.f), kWhite.withAlpha(0.9f * a), 24.f * k, 2.f);
         r.drawRoundedRect(R(38.f, 686.f, 43.f, 13.f), kWhite.withAlpha(0.85f * a), 6.f * k);
         for (int i = 0; i < 3; ++i) r.drawCircle({tile.x + (1000.f + 90.f * static_cast<float>(i)) * k, tile.y + 693.f * k}, 9.f * k, kWhite.withAlpha(0.85f * a), 16);
-    } else if (style >= 5 && style <= 8) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
-        const int gs = style - 4;
+    } else if (style == 5) { // Blades (Xbox 360, 2005)
+        r.drawGradientRect(tile, nxui::Color(0.70f, 0.71f, 0.73f, a), nxui::Color(0.55f, 0.56f, 0.58f, a));
+        r.drawRect(R(150.f, 0.f, 980.f, 720.f), nxui::Color(0.41f, 0.70f, 0.13f, a));
+        r.drawGradientRect(R(150.f, 0.f, 980.f, 340.f), nxui::Color(1.f, 1.f, 1.f, 0.22f * a), nxui::Color(1.f, 1.f, 1.f, 0.f));
+        const nxui::Color leftCols[] = {{0.49f, 0.52f, 0.57f, a}, {0.93f, 0.55f, 0.07f, a}, {0.10f, 0.61f, 0.58f, a}};
+        for (int i = 0; i < 3; ++i) r.drawRect(R(static_cast<float>(i) * 50.f, 0.f, 48.f, 720.f), leftCols[i]);
+        const nxui::Color rightCols[] = {{0.12f, 0.44f, 0.80f, a}, {0.57f, 0.35f, 0.75f, a}, {0.78f, 0.26f, 0.26f, a}};
+        for (int i = 0; i < 3; ++i) r.drawRect(R(1130.f + static_cast<float>(i) * 50.f, 0.f, 48.f, 720.f), rightCols[i]);
+        r.drawRoundedRect(R(182.f, 118.f, 460.f, 96.f), nxui::Color(0.92f, 0.96f, 0.90f, 0.92f * a), 10.f * k);
+        r.drawRoundedRect(R(182.f, 232.f, 460.f, 286.f), nxui::Color(1.f, 1.f, 1.f, 0.14f * a), 8.f * k);
+        r.drawRoundedRect(R(188.f, 244.f, 448.f, 44.f), nxui::Color(0.75f, 0.92f, 0.55f, 0.92f * a), 7.f * k);
+        cover(R(686.f, 124.f, 380.f, 390.f), 14.f * k, 0);
+        r.drawRoundedRect(R(182.f, 540.f, 884.f, 42.f), nxui::Color(0.28f, 0.52f, 0.08f, 0.88f * a), 21.f * k);
+    } else if (style == 6) { // Metro (Xbox 360, 2012)
+        r.drawGradientRect(tile, nxui::Color(0.31f, 0.32f, 0.34f, a), nxui::Color(0.68f, 0.68f, 0.69f, a));
+        for (int i = 0; i < 4; ++i)
+            r.drawRoundedRect(R(78.f + static_cast<float>(i) * 142.f, 96.f, 108.f, 28.f),
+                              kWhite.withAlpha((i == 0 ? 0.95f : 0.42f) * a), 4.f * k);
+        cover(R(160.f, 178.f, 350.f, 264.f), 2.f * k, 0);
+        r.drawRect(R(160.f, 446.f, 173.f, 130.f), nxui::Color(0.055f, 0.588f, 0.055f, a));
+        cover(R(337.f, 446.f, 173.f, 130.f), 2.f * k, 1);
+        for (int row = 0; row < 3; ++row)
+            cover(R(514.f, 178.f + static_cast<float>(row) * 134.f, 173.f, 130.f), 2.f * k, (row + 2) % 4);
+        for (int row = 0; row < 3; ++row)
+            r.drawRect(R(691.f, 178.f + static_cast<float>(row) * 134.f, 173.f, 130.f), nxui::Color(0.055f, 0.588f, 0.055f, a));
+        r.drawRect(R(960.f, 178.f, 320.f, 398.f), nxui::Color(0.055f, 0.588f, 0.055f, 0.40f * a));
+    } else if (style >= 7 && style <= 10) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
+        const int gs = style - 6;
         if (gs == 1) { // Mario Kart
             r.drawGradientRect(tile, nxui::Color(0.10f, 0.25f, 0.58f, a), nxui::Color(0.85f, 0.14f, 0.18f, a));
             for (int i = 0; i < 4; ++i) cover(R(144.f + 260.f * static_cast<float>(i), 110.f, 220.f, 310.f), 24.f * k, i);
@@ -5336,18 +5364,18 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
             }
             break;
         }
-        case kIntroStyle: { // all 9 unified styles in 2 rows (5 standard, 4 game styles)
+        case kIntroStyle: { // all 11 unified styles in 2 rows (6 top, 5 bottom)
             centred(m_fHead, "Pick a style", 96.f + rise, ink.withAlpha(ea));
             centred(m_fBody, "It changes as you choose. Settings > Customisation > Style changes it later.", 138.f + rise, quiet.withAlpha(ea));
             const int cur = unifiedStyleIndex();
-            const float gap = 20.f, tw = 210.f, th = tw * 146.f / 260.f;
+            const float gap = 16.f, tw = 186.f, th = tw * 146.f / 260.f;
             for (int i = 0; i < kAllStyles; ++i) {
                 const bool on = cur == i;
-                const bool row2 = i >= 5;
-                const int cols = row2 ? 4 : 5, col = row2 ? i - 5 : i;
+                const bool row2 = i >= 6;
+                const int cols = row2 ? 5 : 6, col = row2 ? i - 6 : i;
                 const float x0 = (1280.f - tw * cols - gap * (cols - 1)) * 0.5f;
-                const float y0 = row2 ? 392.f : 196.f;
-                const float de = easeOut(m_introStepIn * 1.6f - 0.06f * static_cast<float>(i));
+                const float y0 = row2 ? 392.f : 206.f;
+                const float de = easeOut(m_introStepIn * 1.6f - 0.05f * static_cast<float>(i));
                 nxui::Rect tile{x0 + (tw + gap) * static_cast<float>(col), y0 + 28.f * (1.f - de), tw, th};
                 if (on) tile = scaled(tile, 1.07f);
                 m_introHits.push_back(tile);
@@ -5356,8 +5384,8 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
                 if (on) r.drawRoundedRectOutline({tile.x - 4.f, tile.y - 4.f, tile.width + 8.f, tile.height + 8.f},
                                                  hue.withAlpha(ring * de * a), 8.f, 4.f);
                 const std::string name = tr(kAllStyleNames[i]);
-                textMid(r, m_fLabel, name, tile.x + (tile.width - measured(m_fLabel, name).x * 0.85f) * 0.5f, tile.y + tile.height + 24.f,
-                        (on ? hue : quiet).withAlpha(de * a), 0.85f);
+                textMid(r, m_fLabel, name, tile.x + (tile.width - measured(m_fLabel, name).x * 0.80f) * 0.5f, tile.y + tile.height + 24.f,
+                        (on ? hue : quiet).withAlpha(de * a), 0.80f);
             }
             centred(m_fBody, "Arrows to choose, A when you like it", 604.f + rise, quiet.withAlpha(ea));
             break;
@@ -6904,10 +6932,10 @@ void CardsActivity::pickChoice(int index) {
     m_pickSave = std::async(std::launch::async, [g, c, cover, hero, logo, tooBig]() {
         offScreenCore();
         const TitleChoice* pick = c.own ? nullptr : &c;
-        const bool ok = logo  ? chooseLogoArt(g, pick)
+        const bool ok = logo  ? chooseLogoArt(g, pick, tooBig)
                       : hero  ? chooseHeroArt(g, pick, tooBig)
                       : cover ? chooseCoverArt(g, pick, tooBig)
-                              : chooseTitleArt(g, pick);
+                              : chooseTitleArt(g, pick, tooBig);
         threadDone();
         return ok;
     });
@@ -8580,15 +8608,15 @@ bool CardsActivity::musicActuallyPlaying() const {
 }
 
 int CardsActivity::unifiedStyleIndex() const {
-    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 4 + m_settings.gameStyle;
-    return std::clamp(m_settings.style, 0, 4);
+    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 6 + m_settings.gameStyle;
+    return std::clamp(m_settings.style, 0, 6);
 }
 
 void CardsActivity::applyUnifiedStyle(int idx) {
     idx = std::clamp(idx, 0, kAllStyles - 1);
-    if (idx >= 5) {
+    if (idx >= 7) {
         m_settings.style = 0;
-        m_settings.gameStyle = idx - 4;
+        m_settings.gameStyle = idx - 6;
     } else {
         m_settings.style = idx;
         m_settings.gameStyle = 0;
@@ -8628,8 +8656,8 @@ void CardsActivity::updateStylePicker(float dt) {
     int next = m_stylePickerSel;
     if (left && m_stylePickerSel > 0) next = m_stylePickerSel - 1;
     else if (right && m_stylePickerSel < kAllStyles - 1) next = m_stylePickerSel + 1;
-    else if (down && m_stylePickerSel < 5) next = std::min(kAllStyles - 1, 5 + std::min(m_stylePickerSel, 3));
-    else if (up && m_stylePickerSel >= 5) next = m_stylePickerSel - 5;
+    else if (down && m_stylePickerSel < 6) next = std::min(kAllStyles - 1, 6 + std::min(m_stylePickerSel, 4));
+    else if (up && m_stylePickerSel >= 6) next = m_stylePickerSel - 6;
     if (next != m_stylePickerSel) {
         m_stylePickerSel = next;
         applyUnifiedStyle(m_stylePickerSel);
@@ -8663,13 +8691,13 @@ void CardsActivity::drawStylePicker(nxui::Renderer& r) {
     textMid(r, m_fHead, heading, 640.f - measured(m_fHead, heading).x * 0.5f, 96.f, ink.withAlpha(a));
     const std::string sub = tr("It changes as you choose.");
     textMid(r, m_fBody, sub, 640.f - measured(m_fBody, sub).x * 0.5f, 138.f, quiet.withAlpha(a));
-    const float gap = 20.f, tw = 210.f, th = tw * 146.f / 260.f;
+    const float gap = 16.f, tw = 186.f, th = tw * 146.f / 260.f;
     for (int i = 0; i < kAllStyles; ++i) {
         const bool on = m_stylePickerSel == i;
-        const bool row2 = i >= 5;
-        const int cols = row2 ? 4 : 5, col = row2 ? i - 5 : i;
+        const bool row2 = i >= 6;
+        const int cols = row2 ? 5 : 6, col = row2 ? i - 6 : i;
         const float x0 = (1280.f - tw * cols - gap * (cols - 1)) * 0.5f;
-        const float y0 = row2 ? 392.f : 196.f;
+        const float y0 = row2 ? 392.f : 206.f;
         nxui::Rect tile{x0 + (tw + gap) * static_cast<float>(col), y0, tw, th};
         if (on) tile = scaled(tile, 1.07f);
         m_stylePickerHits.push_back(tile);
@@ -8678,8 +8706,8 @@ void CardsActivity::drawStylePicker(nxui::Renderer& r) {
         if (on) r.drawRoundedRectOutline({tile.x - 4.f, tile.y - 4.f, tile.width + 8.f, tile.height + 8.f},
                                          hue.withAlpha(ring * a), 8.f, 4.f);
         const std::string name = tr(kAllStyleNames[i]);
-        textMid(r, m_fLabel, name, tile.x + (tile.width - measured(m_fLabel, name).x * 0.85f) * 0.5f, tile.y + tile.height + 24.f,
-                (on ? hue : quiet).withAlpha(a), 0.85f);
+        textMid(r, m_fLabel, name, tile.x + (tile.width - measured(m_fLabel, name).x * 0.80f) * 0.5f, tile.y + tile.height + 24.f,
+                (on ? hue : quiet).withAlpha(a), 0.80f);
     }
     drawHints(r, 1216.f, 676.f, {{"A", "Choose"}, {"B", "Cancel"}}, a);
 }
@@ -12609,6 +12637,8 @@ bool CardsActivity::handleTouch() {
         if (in.touchUp()) finishMove(true);
         return in.isTouching() || in.touchUp();
     }
+    if (blades()) return handleTouchBlades(x, y, in.touchUp(), in.touchDown(), in.isTouching());
+    if (metro()) return handleTouchMetro(x, y, in.touchUp());
 
     if (in.touchDown()) {
         m_touchOnCards = m3() ? !m_railWant && y > 140.f && y < 526.f && x > 112.f : steam() ? y > 350.f && y < 664.f : y > 100.f && y < 490.f;
@@ -13904,7 +13934,11 @@ void CardsActivity::onUpdate(float dt) {
         return;
     }
 
-    if (m3()) {
+    if (blades()) {
+        navigateBlades(move, leftDown || rightDown, repUp, repDown, aDown, bDown);
+    } else if (metro()) {
+        navigateMetro(move, repUp, repDown, aDown, bDown);
+    } else if (m3()) {
         const bool onRailNow = (m_zone == Zone::Top && m_onRail);
         navigateM3(move, leftDown || rightDown, onRailNow ? repUp : upDown, onRailNow ? repDown : downDown, aDown, bDown);
     } else {
@@ -14041,7 +14075,7 @@ void CardsActivity::draw(nxui::Renderer& r) {
     const int leaveStyle = launchStyle();
     const float ui = m_leaving && leaveStyle != kNoAnimation && leaveStyle != kFade ? 1.f - easeOut(m_leaveT / 0.3f) : 1.f;
     drawTopBar(r, easeOut(m_intro * 2.2f) * ui);
-    drawGameCard(r, easeOut(m_intro * 2.2f) * ui);
+    if (!blades() && !metro()) drawGameCard(r, easeOut(m_intro * 2.2f) * ui);
     drawStep("draw: the panel");
     drawPanel(r, easeOut((m_intro - 0.25f) * 2.f) * ui);
     if (m3()) drawRailM3(r, easeOut(m_intro * 2.2f) * ui);
@@ -14376,6 +14410,8 @@ void CardsActivity::drawGameStyleBack(nxui::Renderer& r) {
 }
 
 void CardsActivity::drawBackground(nxui::Renderer& r) {
+    if (blades()) { drawBlades(r, easeOut(m_intro * 2.2f)); return; }
+    if (metro()) { drawMetro(r, easeOut(m_intro * 2.2f)); return; }
     if (m_settings.gameStyle) {
         drawGameStyleBack(r);
         const int gs = m_settings.gameStyle;
@@ -14476,6 +14512,7 @@ float CardsActivity::topX(int which) const {
 }
 
 void CardsActivity::drawTopBar(nxui::Renderer& r, float a) {
+    if (blades() || metro()) return;
     if (m3()) return drawTopBarM3(r, a);
     if (steam()) return drawTopBarSteam(r, a);
     if (a <= 0.001f) return;
@@ -15034,6 +15071,7 @@ bool CardsActivity::cardRect(int index, nxui::Rect& card, float& chosen) {
 }
 
 void CardsActivity::drawCards(nxui::Renderer& r) {
+    if (blades() || metro()) return;
     auto& page = games();
     if (page.empty()) {
         textMid(r, m_fLabel, m_page == kHomebrew ? "No homebrew in sdmc:/switch"
@@ -15130,6 +15168,7 @@ void CardsActivity::drawCards(nxui::Renderer& r) {
 // Nextendo: players online in each game now (a glass pill, its dot breathing);
 // what's open now; and the light that crosses the card just chosen.
 void CardsActivity::drawCardExtras(nxui::Renderer& r) {
+    if (blades() || metro()) return;
     auto& page = games();
     const float making = othersAlpha();
     for (int i = 0; i < static_cast<int>(page.size()); ++i) {
@@ -15381,7 +15420,7 @@ void CardsActivity::drawLaunch(nxui::Renderer& r) {
         }
         const std::string starting = tr("Starting") + std::string(1 + static_cast<int>(m_time * 3.f) % 3, '.');
         textMid(r, m_fBody, starting, 640.f - measured(m_fBody, tr("Starting") + "..").x * 0.5f, 456.f, kMuted.withAlpha(show));
-        black = 0.f;
+        black = smoothstep(0.75f, 1.f, t);
     } else if (style == kZoom) {
         const float lift = easeOut(t / 0.14f);
         const float open = easeInOut((t - 0.12f) / 0.6f);
@@ -15431,7 +15470,7 @@ void CardsActivity::drawLaunch(nxui::Renderer& r) {
     } else {
         black = t; // off: straight to black
     }
-    if (m_left && style != kSplash) black = 1.f;
+    if (m_left) black = 1.f;
     if (black > 0.f) r.drawRect(screen, nxui::Color(0.f, 0.f, 0.f, black));
 }
 
@@ -15443,6 +15482,7 @@ const nxui::Texture* CardsActivity::gameIconTexture() {
 }
 
 void CardsActivity::drawPanel(nxui::Renderer& r, float a) {
+    if (blades() || metro()) return;
     if (m3()) return drawPanelM3(r, a);
     if (steam()) return drawPanelSteam(r, a);
     if (a <= 0.001f) return;
@@ -17840,7 +17880,8 @@ void CardsActivity::updateFit() {
     } else if (in.isTouching()) {
         const float tx = in.touchX(), ty = in.touchY();
         if (m_fitDragging) {
-            const float w = m_fitBg ? 832.f : 220.f, h = m_fitBg ? 468.f : 312.f;
+            const float w = m_fitBg ? (m_gamePageOpen ? 1024.f : 832.f) : 220.f;
+            const float h = m_fitBg ? (m_gamePageOpen ? 269.f : 468.f) : 312.f;
             m_fitX = std::clamp(m_fitX - (tx - m_fitTouchX) / (w * std::max(0.5f, m_fitZoom)), -.5f, .5f);
             m_fitY = std::clamp(m_fitY - (ty - m_fitTouchY) / (h * std::max(0.5f, m_fitZoom)), -.5f, .5f);
         }
@@ -17870,7 +17911,9 @@ void CardsActivity::drawFit(nxui::Renderer& r) {
         }
     }
     if (!tex && !m_fitBg && th != m_thumbs.end() && th->second.tex) tex = th->second.tex.get();
-    const nxui::Rect at = m_fitBg ? nxui::Rect{224.f, 96.f, 832.f, 468.f} : nxui::Rect{530.f, 92.f, 220.f, 312.f};
+    const nxui::Rect at = m_fitBg ? (m_gamePageOpen ? nxui::Rect{128.f, 168.f, 1024.f, 269.f}
+                                                    : nxui::Rect{224.f, 96.f, 832.f, 468.f})
+                                  : nxui::Rect{530.f, 92.f, 220.f, 312.f};
     const float radius = m_fitBg ? 20.f : kCardRadius;
     if (tex) {
         // The whole picture, dim: the part outside the frame is what gets cut off.
@@ -18407,6 +18450,493 @@ void CardsActivity::updateStorage() {
         std::snprintf(code, sizeof(code), " (0x%08X)", rc);
         notifyCard("Transfer could not finish", trf("Check destination space and close the software, then try again.{code}", {code}), "copy");
     }
+}
+
+// -----------------------------------------------------------------------------
+// Blades (Xbox 360, 2005) & Metro (Xbox 360, 2012) styles inspired by etonedemid/slaunch.
+// -----------------------------------------------------------------------------
+namespace {
+nxui::Color bladeColorForPage(int page) {
+    switch (page) {
+        case 0: return nxui::Color(104.f / 255.f, 178.f / 255.f,  32.f / 255.f, 1.f); // Games (green)
+        case 1: return nxui::Color( 26.f / 255.f, 156.f / 255.f, 148.f / 255.f, 1.f); // Homebrew (teal)
+        case 2: return nxui::Color(236.f / 255.f, 140.f / 255.f,  18.f / 255.f, 1.f); // Nintendo (Live orange)
+        case 3: return nxui::Color( 30.f / 255.f, 112.f / 255.f, 204.f / 255.f, 1.f); // Media (blue)
+        default: {
+            static const nxui::Color kCustom[] = {
+                {200.f / 255.f,  66.f / 255.f,  66.f / 255.f, 1.f},
+                { 66.f / 255.f,  96.f / 255.f, 200.f / 255.f, 1.f},
+                {190.f / 255.f, 110.f / 255.f,  40.f / 255.f, 1.f},
+                { 60.f / 255.f, 150.f / 255.f, 110.f / 255.f, 1.f},
+            };
+            return kCustom[static_cast<size_t>(std::max(0, page - 4)) % 4];
+        }
+    }
+}
+
+nxui::Color bladeGloss(const nxui::Color& c, float f) {
+    const float m = std::min(f, 1.f), wsh = std::clamp(f - 1.f, 0.f, 1.f);
+    return nxui::Color(c.r * m + (1.f - c.r * m) * wsh,
+                       c.g * m + (1.f - c.g * m) * wsh,
+                       c.b * m + (1.f - c.b * m) * wsh, 1.f);
+}
+
+nxui::Color bladeShade(const nxui::Color& c, float f) {
+    return nxui::Color(std::clamp(c.r * f, 0.f, 1.f),
+                       std::clamp(c.g * f, 0.f, 1.f),
+                       std::clamp(c.b * f, 0.f, 1.f), 1.f);
+}
+
+std::string asciiLower(std::string s) {
+    for (char& ch : s)
+        if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 32);
+    return s;
+}
+} // namespace
+
+void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
+    m_bladeSpineHits.clear();
+    m_bladeRowHits.clear();
+    std::vector<int> visPages;
+    for (int p : m_settings.pageOrder)
+        if (p >= 0 && p < pageCount() && !pageHidden(p)) visPages.push_back(p);
+    if (visPages.empty()) visPages.push_back(0);
+    const int n = static_cast<int>(visPages.size());
+    int curIdx = 0;
+    for (int i = 0; i < n; ++i)
+        if (visPages[(size_t)i] == m_page) { curIdx = i; break; }
+
+    // Smooth curved blade sweep animation.
+    m_bladeScroll += (static_cast<float>(curIdx) - m_bladeScroll) * (m_settings.motion ? 0.22f : 1.f);
+    if (std::abs(static_cast<float>(curIdx) - m_bladeScroll) < 0.005f) m_bladeScroll = static_cast<float>(curIdx);
+
+    constexpr float kW = 1280.f, kH = 720.f, kBow = 24.f;
+    const float tab = n > 1 ? std::clamp(320.f / static_cast<float>(n - 1), 28.f, 50.f) : 50.f;
+    auto across = [&](int c) { return std::clamp(static_cast<float>(c) - m_bladeScroll, 0.f, 1.f); };
+    auto bladeX = [&](int c) {
+        if (c <= 0) return 0.f;
+        if (c >= n) return kW;
+        return static_cast<float>(c) * tab + (kW - static_cast<float>(n) * tab) * across(c);
+    };
+    auto edge = [&](int c, float y) {
+        if (c >= n) return bladeX(c);
+        const float u = (y - kH * 0.5f) / (kH * 0.5f);
+        return bladeX(c) + kBow * (1.f - u * u) * (1.f - 2.f * across(c));
+    };
+
+    // Metallic silver backing behind stacked blades.
+    r.drawGradientRect({0.f, 0.f, kW, kH}, nxui::Color(0.70f, 0.71f, 0.73f, 1.f), nxui::Color(0.55f, 0.56f, 0.58f, 1.f));
+    const nxui::Color silver(226.f / 255.f, 229.f / 255.f, 233.f / 255.f, 1.f);
+
+    // Draw open curved blade face(s).
+    constexpr int kStrips = 24;
+    const float stripH = kH / static_cast<float>(kStrips);
+    for (int c = 0; c < n; ++c) {
+        const float prox = std::max(0.f, 1.f - std::abs(static_cast<float>(c) - m_bladeScroll));
+        if (prox <= 0.01f) continue;
+        const nxui::Color base = bladeColorForPage(visPages[(size_t)c]);
+        const nxui::Color faceCol = nxui::Color::lerp(bladeShade(silver, 0.80f), base, std::sqrt(prox));
+        for (int s = 0; s < kStrips; ++s) {
+            const float y = static_cast<float>(s) * stripH;
+            const float my = y + stripH * 0.5f;
+            const float l = edge(c, my) + tab - 3.f;
+            const float ri = (c + 1 < n) ? edge(c + 1, my) + 3.f : kW;
+            if (ri > l) {
+                const float v = my / kH;
+                const float glint = 1.f - std::abs(v - 0.34f) * 1.25f;
+                const nxui::Color rowCol = bladeGloss(faceCol, 0.86f + 0.24f * std::max(0.f, glint));
+                r.drawRect({l, y, ri - l, stripH + 0.8f}, rowCol);
+            }
+        }
+    }
+
+    // Draw curved stacked blade spines on left & right.
+    for (int c = 0; c < n; ++c) {
+        const float prox = std::max(0.f, 1.f - std::abs(static_cast<float>(c) - m_bladeScroll));
+        const nxui::Color base = bladeColorForPage(visPages[(size_t)c]);
+        const nxui::Color metal = nxui::Color::lerp(silver, bladeGloss(base, 1.12f), prox);
+        const float midX = edge(c, kH * 0.5f);
+        m_bladeSpineHits.push_back({{midX, 0.f, tab, kH}, visPages[(size_t)c]});
+        for (int s = 0; s < kStrips; ++s) {
+            const float y = static_cast<float>(s) * stripH;
+            const float my = y + stripH * 0.5f;
+            const float l = edge(c, my);
+            const float v = my / kH;
+            const float glint = 1.f - std::abs(v - 0.42f) * 1.1f;
+            const float sl = 0.78f + 0.22f * glint + 0.04f * prox;
+            r.drawRect({l, y, tab, stripH + 0.8f}, bladeShade(metal, sl));
+            r.drawRect({l, y, 2.f, stripH + 0.8f}, nxui::Color(1.f, 1.f, 1.f, 0.36f));
+            r.drawRect({l - 2.f, y, 2.f, stripH + 0.8f}, nxui::Color(0.f, 0.f, 0.f, 0.25f));
+        }
+        // Subtle vertical spine accent bar + rotated initial/index marker.
+        const float lx = edge(c, 210.f) + tab * 0.5f;
+        const std::string pTitle = asciiLower(pageName(visPages[(size_t)c]));
+        const std::string mark = pTitle.empty() ? "?" : pTitle.substr(0, 1);
+        const nxui::Color ink = nxui::Color::lerp(nxui::Color(0.35f, 0.37f, 0.41f, 1.f), bladeShade(base, 0.42f), prox);
+        r.drawRoundedRect({lx - 13.f, 168.f, 26.f, 26.f}, base.withAlpha(0.28f + 0.55f * prox), 13.f);
+        textMid(r, m_fBadge, mark, lx - measured(m_fBadge, mark).x * 0.5f, 181.f,
+                prox > 0.5f ? kWhite : ink);
+    }
+
+    // Content inside open blade (fades out while sweeping between blades).
+    const float slide = std::min(1.f, std::abs(static_cast<float>(curIdx) - m_bladeScroll) * 1.6f);
+    const float A = a * (1.f - slide);
+    if (A <= 0.02f) return;
+
+    const float left = edge(curIdx, kH * 0.5f) + tab + 28.f;
+    const float right = ((curIdx + 1 < n) ? edge(curIdx + 1, kH * 0.5f) : kW) - 28.f;
+    const nxui::Color base = bladeColorForPage(visPages[(size_t)curIdx]);
+    const auto& page = games();
+    const int count = static_cast<int>(page.size());
+    const int curSel = count > 0 ? std::clamp(sel(), 0, count - 1) : 0;
+
+    // Header title (lowercase like the 2005 Xbox 360 dashboard).
+    const std::string header = m_searchActive ? trf("Search: {text}", {m_searchQuery}) : asciiLower(pageName(m_page));
+    textMid(r, m_fTitle, fit(m_fTitle, header, std::max(200.f, right - left - 360.f), 1.05f), left, 54.f, kWhite.withAlpha(A), 1.05f);
+    drawStatusBarOnly(r, A);
+
+    // Gamer Card (top-left of open blade).
+    const float pw = std::min(490.f, std::max(280.f, (right - left) * 0.54f));
+    const nxui::Rect gc{left, 114.f, pw, 102.f};
+    r.drawRoundedRect({gc.x + 2.f, gc.y + 4.f, gc.width, gc.height}, nxui::Color(0.f, 0.f, 0.f, 0.25f * A), 10.f);
+    r.drawRoundedRect(gc, bladeGloss(base, 1.58f).withAlpha(0.90f * A), 9.f);
+    r.drawRoundedRect({gc.x + 3.f, gc.y + 3.f, gc.width - 6.f, 27.f}, bladeShade(base, 0.48f).withAlpha(0.94f * A), 7.f);
+    textMid(r, m_fBadge, fit(m_fBadge, m_profileName.empty() ? tr("Player") : m_profileName, gc.width - 110.f), gc.x + 12.f, gc.y + 16.f, kWhite.withAlpha(A));
+    textMid(r, m_fBadge, m_clock, gc.x + gc.width - 12.f - measured(m_fBadge, m_clock).x, gc.y + 16.f, kWhite.withAlpha(A));
+    const nxui::Rect av{gc.x + 10.f, gc.y + 37.f, 56.f, 56.f};
+    r.drawRoundedRect(av, bladeShade(base, 0.62f).withAlpha(A), 6.f);
+    if (m_avatar && m_avatar->valid()) r.drawTextureRounded(m_avatar.get(), {av.x + 2.f, av.y + 2.f, 52.f, 52.f}, 5.f, kWhite.withAlpha(A));
+    else icon(r, "user", av.x + 28.f, av.y + 28.f, 28.f, kWhite.withAlpha(A));
+
+    std::uint64_t totalSecs = 0;
+    for (const Game& gm : m_pages[kGames]) totalSecs += gm.playSeconds;
+    const std::string statsLabels[3] = {tr("Games"), tr("Played"), tr("Battery")};
+    const std::string statsVals[3] = {
+        std::to_string(m_pages[kGames].size()),
+        totalSecs ? playTime(totalSecs) : std::string("-"),
+        m_battery.empty() ? std::string("-") : m_battery
+    };
+    const nxui::Color cink = bladeShade(base, 0.22f).withAlpha(A);
+    for (int k = 0; k < 3; ++k) {
+        const float ry = gc.y + 42.f + static_cast<float>(k) * 20.f;
+        textMid(r, m_fBadge, statsLabels[k], gc.x + 80.f, ry, cink, 0.90f);
+        const float vw = measured(m_fBadge, statsVals[k]).x * 0.90f;
+        textMid(r, m_fBadge, statsVals[k], gc.x + gc.width - 14.f - vw, ry, cink, 0.90f);
+    }
+
+    // Glass list panel (6 visible rows, smooth scroll).
+    constexpr int kRows = 6;
+    constexpr float kRowH = 46.f;
+    const float listY = 230.f, listH = kRows * kRowH + 16.f;
+    const nxui::Rect lp{left, listY, pw, listH};
+    r.drawRoundedRect(lp, nxui::Color(1.f, 1.f, 1.f, 0.14f * A), 8.f);
+    r.drawRoundedRectOutline(lp, nxui::Color(1.f, 1.f, 1.f, 0.24f * A), 8.f, 1.f);
+
+    if (count == 0) {
+        textMid(r, m_fBody, tr("Nothing here yet"), lp.x + 20.f, lp.y + listH * 0.5f, kWhite.withAlpha(0.85f * A));
+    } else {
+        const float wantTop = std::clamp(static_cast<float>(curSel) - 2.5f, 0.f, static_cast<float>(std::max(0, count - kRows)));
+        m_bladeItemScroll += (wantTop - m_bladeItemScroll) * (m_settings.motion ? 0.25f : 1.f);
+        if (std::abs(wantTop - m_bladeItemScroll) < 0.01f) m_bladeItemScroll = wantTop;
+        const float top = m_bladeItemScroll;
+        const float y0 = listY + 8.f;
+        const float selY = std::clamp(y0 + (static_cast<float>(curSel) - top) * kRowH, y0, y0 + static_cast<float>(kRows - 1) * kRowH);
+        r.drawRoundedRect({lp.x + 4.f, selY + 1.f, pw - 8.f, kRowH - 2.f}, bladeGloss(base, 1.48f).withAlpha(0.95f * A), 7.f);
+        r.drawRoundedRect({lp.x + 6.f, selY + 3.f, pw - 12.f, (kRowH - 6.f) * 0.5f}, nxui::Color(1.f, 1.f, 1.f, 0.28f * A), 6.f);
+
+        r.pushClipRect({lp.x, listY + 4.f, pw, listH - 8.f});
+        for (int i = std::max(0, static_cast<int>(top)); i < count && i <= static_cast<int>(top) + kRows; ++i) {
+            const float ry = y0 + (static_cast<float>(i) - top) * kRowH;
+            const nxui::Rect rowRect{lp.x + 4.f, ry, pw - 8.f, kRowH};
+            m_bladeRowHits.push_back({rowRect, i});
+            const bool isSel = (i == curSel);
+            if (!isSel) r.drawRect({lp.x + 12.f, ry + kRowH - 1.f, pw - 24.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.24f * A));
+            const Game& g = page[(size_t)i];
+            const auto artIt = m_art.find(g.id);
+            const nxui::Rect ic{lp.x + 16.f, ry + 6.f, 34.f, 34.f};
+            if (g.action == "grid") drawGameCardGlyph(r, ic.x + 17.f, ic.y + 17.f, 22.f, isSel ? bladeShade(base, 0.25f).withAlpha(A) : kWhite.withAlpha(A), true);
+            else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid())
+                r.drawTextureRounded(artIt->second.icon.get(), ic, 6.f, kWhite.withAlpha(A));
+            else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid())
+                drawCover(r, artIt->second.card.get(), ic, 6.f, kWhite.withAlpha(A));
+            else
+                r.drawRoundedRect(ic, nxui::Color(0.f, 0.f, 0.f, 0.25f * A), 6.f);
+            const std::string nm = fit(m_fBody, g.name, pw - 74.f, 0.95f);
+            textMid(r, m_fBody, nm, lp.x + 60.f, ry + kRowH * 0.5f,
+                    isSel ? bladeShade(base, 0.20f).withAlpha(A) : kWhite.withAlpha(A), 0.95f);
+        }
+        r.popClipRect();
+
+        // Right-hand Detail Panel (cover/logo + title + developer/playtime).
+        const float dx = left + pw + 26.f, dw = right - dx;
+        if (dw >= 180.f) {
+            const Game& g = page[(size_t)curSel];
+            const nxui::Rect dp{dx, 114.f, dw, listY + listH - 114.f};
+            r.drawRoundedRect(dp, nxui::Color(0.f, 0.f, 0.f, 0.16f * A), 10.f);
+            r.drawRoundedRectOutline(dp, nxui::Color(1.f, 1.f, 1.f, 0.22f * A), 10.f, 1.f);
+            const auto artIt = m_art.find(g.id);
+            const float artH = std::min(256.f, dw * 0.95f);
+            const nxui::Rect artBox{dp.x + 18.f, dp.y + 18.f, dp.width - 36.f, artH};
+            if (g.action == "grid") {
+                drawGameCardGlyph(r, artBox.x + artBox.width * 0.5f, artBox.y + artBox.height * 0.5f, 110.f, kWhite.withAlpha(0.9f * A), true);
+            } else if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()) {
+                drawCover(r, artIt->second.bg.get(), artBox, 10.f, kWhite.withAlpha(A));
+            } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
+                drawCover(r, artIt->second.card.get(), artBox, 10.f, kWhite.withAlpha(A),
+                          artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+            } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
+                r.drawTextureRounded(artIt->second.icon.get(), {artBox.x + (artBox.width - 140.f) * 0.5f, artBox.y + (artBox.height - 140.f) * 0.5f, 140.f, 140.f}, 18.f, kWhite.withAlpha(A));
+            }
+            const float divY = artBox.bottom() + 14.f;
+            r.drawRect({dp.x + 18.f, divY, dp.width - 36.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.30f * A));
+            textMid(r, m_fLabel, fit(m_fLabel, g.name, dp.width - 36.f, 0.90f), dp.x + 18.f, divY + 26.f, kWhite.withAlpha(A), 0.90f);
+            std::string sub = g.author;
+            const std::string pt = g.playSeconds ? playTime(g.playSeconds) : tr("Never played");
+            if (!sub.empty()) sub += "  \xE2\x80\xA2  ";
+            sub += pt;
+            textMid(r, m_fBody, fit(m_fBody, sub, dp.width - 36.f, 0.84f), dp.x + 18.f, divY + 56.f, kWhite.withAlpha(0.84f * A), 0.84f);
+            if (isRunning(g.id)) {
+                textMid(r, m_fBadge, tr("Running"), dp.x + 18.f, divY + 84.f, bladeGloss(base, 1.5f).withAlpha(A), 0.90f);
+            }
+        }
+
+        // Signature bottom ring pill with selection name + "i of N".
+        const float py = listY + listH + 14.f, pwid = right - left - 14.f;
+        r.drawRoundedRect({left + 14.f, py, pwid, 42.f}, nxui::Color(1.f, 1.f, 1.f, 0.25f * A), 21.f);
+        r.drawRoundedRect({left + 15.5f, py + 1.5f, pwid - 3.f, 39.f}, bladeShade(base, 0.80f).withAlpha(0.85f * A), 19.5f);
+        r.drawCircle({left + 21.f, py + 21.f}, 27.f, nxui::Color(1.f, 1.f, 1.f, 0.45f * A), 28);
+        r.drawCircle({left + 21.f, py + 21.f}, 23.f, bladeShade(base, 0.62f).withAlpha(A), 28);
+        r.drawTriangle({left + 26.f, py + 13.f}, {left + 26.f, py + 29.f}, {left + 13.f, py + 21.f}, kWhite.withAlpha(0.9f * A));
+        const std::string curName = fit(m_fBody, page[(size_t)curSel].name, pwid - 190.f, 0.92f);
+        textMid(r, m_fBody, curName, left + 58.f, py + 21.f, kWhite.withAlpha(A), 0.92f);
+        const std::string pos = std::to_string(curSel + 1) + " " + tr("of") + " " + std::to_string(count);
+        textMid(r, m_fBody, pos, right - 22.f - measured(m_fBody, pos).x * 0.88f, py + 21.f, kWhite.withAlpha(0.88f * A), 0.88f);
+    }
+
+    // Bottom hints (profile-aware glyphs!).
+    drawHints(r, right, 668.f, m_searchActive ? std::initializer_list<std::pair<const char*, const char*>>{{"A", "Choose"}, {"B", "Back"}}
+                                              : std::initializer_list<std::pair<const char*, const char*>>{{"Y", "Search"}, {"+", "Options"}, {"A", "Select"}, {"B", "Menu"}}, A);
+}
+
+void CardsActivity::navigateBlades(int moveX, bool stepX, bool repUp, bool repDown, bool aDown, bool bDown) {
+    auto& page = games();
+    const int n = static_cast<int>(page.size());
+    if (repUp && n > 0) select(std::max(0, sel() - 1));
+    if (repDown && n > 0) select(std::min(n - 1, sel() + 1));
+    if (stepX && moveX != 0) switchPage(moveX);
+    if (aDown && n > 0) play();
+    if (bDown) {
+        if (m_searchActive) clearSearchFilter();
+        else openDots();
+    }
+}
+
+bool CardsActivity::handleTouchBlades(float x, float y, bool up, bool, bool) {
+    if (!up) return false;
+    for (const auto& [rect, pageId] : m_bladeSpineHits) {
+        if (rect.contains(x, y) && pageId != m_page) {
+            goToPage(pageId, pageId > m_page ? 1 : -1);
+            return true;
+        }
+    }
+    for (const auto& [rect, idx] : m_bladeRowHits) {
+        if (rect.contains(x, y)) {
+            if (idx == sel()) play();
+            else select(idx);
+            return true;
+        }
+    }
+    return false;
+}
+
+void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
+    m_metroTileHits.clear();
+    m_metroTabHits.clear();
+    constexpr float kW = 1280.f, kH = 720.f;
+    // Authentic Xbox 360 Metro 2012 charcoal-to-lit-floor vertical gradient.
+    r.drawGradientRect({0.f, 0.f, kW, 450.f}, nxui::Color(80.f / 255.f, 81.f / 255.f, 86.f / 255.f, 1.f),
+                       nxui::Color(164.f / 255.f, 164.f / 255.f, 166.f / 255.f, 1.f));
+    r.drawGradientRect({0.f, 450.f, kW, 130.f}, nxui::Color(164.f / 255.f, 164.f / 255.f, 166.f / 255.f, 1.f),
+                       nxui::Color(182.f / 255.f, 182.f / 255.f, 182.f / 255.f, 1.f));
+    r.drawGradientRect({0.f, 580.f, kW, 140.f}, nxui::Color(182.f / 255.f, 182.f / 255.f, 182.f / 255.f, 1.f),
+                       nxui::Color(142.f / 255.f, 143.f / 255.f, 147.f / 255.f, 1.f));
+
+    drawStatusBarOnly(r, a);
+
+    // Lowercase Pivot Tabs across top-left.
+    std::vector<int> visPages;
+    for (int p : m_settings.pageOrder)
+        if (p >= 0 && p < pageCount() && !pageHidden(p)) visPages.push_back(p);
+    if (visPages.empty()) visPages.push_back(0);
+    if (m_searchActive) {
+        const std::string q = trf("Search: {text}", {m_searchQuery});
+        textMid(r, m_fTitle, fit(m_fTitle, q, 760.f, 1.1f), 78.f, 118.f, kWhite.withAlpha(a), 1.1f);
+    } else {
+        float tx = 78.f;
+        for (int p : visPages) {
+            const std::string label = asciiLower(pageName(p));
+            const float w = measured(m_fTitle, label).x * 0.96f;
+            const bool active = (p == m_page);
+            m_metroTabHits.push_back({{tx - 8.f, 92.f, w + 16.f, 52.f}, p});
+            textMid(r, m_fTitle, label, tx, 118.f, kWhite.withAlpha((active ? 1.f : 0.44f) * a), 0.96f);
+            tx += w + 36.f;
+        }
+    }
+
+    // Build Metro asymmetric 3-row tile grid for current page + quick green action tiles.
+    constexpr float kCW = 173.f, kRH = 130.f, kGap = 4.f, kGY = 176.f, kStartX = 78.f;
+    constexpr float kC = kCW + kGap, kR = kRH + kGap;
+    const nxui::Color mtGreen(14.f / 255.f, 150.f / 255.f, 14.f / 255.f, 1.f);
+    const auto& page = games();
+    const int n = static_cast<int>(page.size());
+    const int curSel = n > 0 ? std::clamp(sel(), 0, n - 1) : 0;
+    if (curSel != m_metroLastSel) { m_metroLastSel = curSel; m_metroFocusT = 0.f; }
+    m_metroFocusT = std::min(1.f, m_metroFocusT + (m_settings.motion ? 0.14f : 1.f));
+
+    struct Tile { nxui::Rect rect; int idx; std::string caption; std::string action; const char* glyph; };
+    std::vector<Tile> tiles;
+    int col = 0;
+    if (n > 0) {
+        // Spotlight tile: cols 0-1, rows 0-1 (350x264)
+        tiles.push_back({{0.f, 0.f, kCW * 2.f + kGap, kRH * 2.f + kGap}, 0, page[0].name, {}, nullptr});
+        if (n > 1) tiles.push_back({{0.f, 2.f * kR, kCW, kRH}, 1, page[1].name, {}, nullptr});
+        if (n > 2) tiles.push_back({{kC, 2.f * kR, kCW, kRH}, 2, page[2].name, {}, nullptr});
+        col = 2;
+        for (int i = 3; i < n; ++i) {
+            const int local = i - 3;
+            const int c = col + local / 3;
+            const int row = local % 3;
+            tiles.push_back({{static_cast<float>(c) * kC, static_cast<float>(row) * kR, kCW, kRH}, i, page[(size_t)i].name, {}, nullptr});
+        }
+        col += (std::max(0, n - 3) + 2) / 3;
+    }
+    // Signature Xbox green quick-action tiles at the end.
+    const std::pair<const char*, const char*> acts[] = {
+        {"search", "Search"}, {"music", "Now Playing"}, {"settings", "Settings"}, {"power", "Power"}
+    };
+    for (int i = 0; i < 4; ++i) {
+        const int c = col + i / 3, row = i % 3;
+        tiles.push_back({{static_cast<float>(c) * kC, static_cast<float>(row) * kR, kCW, kRH}, -1, tr(acts[i].second), acts[i].first,
+                         i == 0 ? "search" : i == 1 ? "music" : i == 2 ? "gear" : "power"});
+    }
+
+    // Smooth camera panning to keep focused tile comfortably framed.
+    float targetCam = 0.f;
+    for (const auto& t : tiles) {
+        if (t.idx == curSel) {
+            const float center = t.rect.x + t.rect.width * 0.5f;
+            targetCam = std::max(0.f, center - 460.f);
+            break;
+        }
+    }
+    if (m_metroCam < -5000.f) m_metroCam = targetCam;
+    m_metroCam += (targetCam - m_metroCam) * (m_settings.motion ? 0.22f : 1.f);
+    if (std::abs(targetCam - m_metroCam) < 0.5f) m_metroCam = targetCam;
+
+    auto drawOne = [&](const Tile& t, bool focused) {
+        nxui::Rect rc{kStartX + t.rect.x - m_metroCam, kGY + t.rect.y, t.rect.width, t.rect.height};
+        if (focused) {
+            const float grow = 1.f + 0.045f * easeOut(m_metroFocusT) * std::min(1.f, 220.f / std::max(1.f, rc.width));
+            rc = scaled(rc, grow);
+        }
+        if (rc.right() < -20.f || rc.x > kW + 20.f) return;
+        m_metroTileHits.push_back({rc, t.idx, -1, t.action});
+        const float ta = (rc.x < kStartX - 10.f || rc.right() > kW - 10.f) ? 0.55f * a : a;
+        if (t.idx >= 0) {
+            const Game& g = page[(size_t)t.idx];
+            const auto artIt = m_art.find(g.id);
+            r.drawRect(rc, nxui::Color(0.14f, 0.16f, 0.20f, ta));
+            if (g.action == "grid") {
+                r.drawRect(rc, mtGreen.withAlpha(ta));
+                drawGameCardGlyph(r, rc.x + rc.width * 0.5f, rc.y + rc.height * 0.44f, 52.f, kWhite.withAlpha(ta), true);
+            } else if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid() && rc.width > 200.f) {
+                drawCover(r, artIt->second.bg.get(), rc, 0.f, kWhite.withAlpha(ta));
+            } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
+                drawCover(r, artIt->second.card.get(), rc, 0.f, kWhite.withAlpha(ta),
+                          artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+            } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
+                const float side = std::min(rc.width, rc.height) * 0.62f;
+                r.drawTextureRounded(artIt->second.icon.get(), {rc.x + (rc.width - side) * 0.5f, rc.y + (rc.height - side) * 0.44f, side, side}, 10.f, kWhite.withAlpha(ta));
+            }
+            r.drawGradientRect({rc.x, rc.bottom() - 48.f, rc.width, 48.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.78f * ta));
+            if (isRunning(g.id)) r.drawCircle({rc.right() - 16.f, rc.bottom() - 16.f}, 6.f, kWhite.withAlpha(ta), 16);
+            textMid(r, m_fBadge, fit(m_fBadge, t.caption, rc.width - (isRunning(g.id) ? 38.f : 18.f), 0.90f),
+                    rc.x + 10.f, rc.bottom() - 16.f, kWhite.withAlpha(ta), 0.90f);
+        } else {
+            r.drawRect(rc, mtGreen.withAlpha(ta));
+            if (t.glyph) icon(r, t.glyph, rc.x + rc.width * 0.5f, rc.y + rc.height * 0.44f, 40.f, kWhite.withAlpha(ta));
+            textMid(r, m_fBadge, fit(m_fBadge, t.caption, rc.width - 18.f, 0.90f), rc.x + 10.f, rc.bottom() - 16.f, kWhite.withAlpha(ta), 0.90f);
+        }
+        if (focused) r.drawRoundedRectOutline({rc.x - 2.f, rc.y - 2.f, rc.width + 4.f, rc.height + 4.f}, kWhite.withAlpha(a), 0.f, 2.5f);
+    };
+
+    const Tile* focusedTile = nullptr;
+    for (const auto& t : tiles) {
+        if (t.idx == curSel && n > 0) { focusedTile = &t; continue; }
+        drawOne(t, false);
+    }
+    if (focusedTile) drawOne(*focusedTile, true);
+
+    drawHints(r, 1202.f, 654.f, m_searchActive ? std::initializer_list<std::pair<const char*, const char*>>{{"A", "Select"}, {"B", "Back"}}
+                                              : std::initializer_list<std::pair<const char*, const char*>>{{"A", "Select"}, {"+", "Options"}, {"Y", "Search"}, {"B", "Menu"}}, a);
+}
+
+void CardsActivity::navigateMetro(int moveX, bool repUp, bool repDown, bool aDown, bool bDown) {
+    auto& page = games();
+    const int n = static_cast<int>(page.size());
+    if (n > 0) {
+        const int cur = sel();
+        if (moveX < 0) {
+            if (cur == 0) switchPage(-1);
+            else if (cur <= 2) select(cur == 1 ? 0 : 1);
+            else if (cur <= 5) select(cur == 5 ? 2 : 0);
+            else select(cur - 3);
+        } else if (moveX > 0) {
+            if (cur == 0) select(std::min(n - 1, 3));
+            else if (cur == 1) select(std::min(n - 1, 2));
+            else if (cur == 2) select(std::min(n - 1, 5));
+            else if (cur + 3 < n) select(cur + 3);
+            else switchPage(1);
+        }
+        if (repDown) {
+            if (cur == 0 && n > 1) select(1);
+            else if (cur >= 3 && cur + 1 < n && (cur - 3) % 3 < 2) select(cur + 1);
+        }
+        if (repUp) {
+            if (cur == 1 || cur == 2) select(0);
+            else if (cur >= 3 && (cur - 3) % 3 > 0) select(cur - 1);
+        }
+        if (aDown) play();
+    } else if (moveX != 0) {
+        switchPage(moveX);
+    }
+    if (bDown) {
+        if (m_searchActive) clearSearchFilter();
+        else openDots();
+    }
+}
+
+bool CardsActivity::handleTouchMetro(float x, float y, bool up) {
+    if (!up) return false;
+    for (const auto& [rect, pageId] : m_metroTabHits) {
+        if (rect.contains(x, y) && pageId != m_page) {
+            goToPage(pageId, pageId > m_page ? 1 : -1);
+            return true;
+        }
+    }
+    for (auto it = m_metroTileHits.rbegin(); it != m_metroTileHits.rend(); ++it) {
+        if (!it->rect.contains(x, y)) continue;
+        if (it->index >= 0) {
+            if (it->index == sel()) play();
+            else select(it->index);
+            return true;
+        }
+        if (it->action == "search") { openSearch(); return true; }
+        if (it->action == "music") { openMusic(); return true; }
+        if (it->action == "settings") { openSettings(); return true; }
+        if (it->action == "power") { openPower(); return true; }
+    }
+    return false;
 }
 
 } // namespace cards

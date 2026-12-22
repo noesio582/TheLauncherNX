@@ -209,6 +209,7 @@ jobs:
           test -s dist/frontend/switch/TheLauncherNX/bin/menu/main
           test -s dist/frontend/switch/TheLauncherNX/bin/cardsnx.nro
           cd dist/frontend && zip -r "$GITHUB_WORKSPACE/out/TheLauncherNX-full.zip" atmosphere switch
+          cp "$GITHUB_WORKSPACE/out/TheLauncherNX-full.zip" "$GITHUB_WORKSPACE/out/TheLauncherNX-SD-Pack.zip"
           zip -r "$GITHUB_WORKSPACE/out/TheLauncherNX-frontend.zip" atmosphere switch -x 'switch/TheLauncherNX/sounds/*' 'switch/TheLauncherNX/espeak-ng-data/*' 'switch/TheLauncherNX/bin/sphaira.nro'
 
       - uses: actions/upload-artifact@v4
@@ -217,6 +218,7 @@ jobs:
           path: |
             out/TheLauncherNX-frontend.zip
             out/TheLauncherNX-full.zip
+            out/TheLauncherNX-SD-Pack.zip
 
       - name: Publish release "latest"
         if: github.ref == 'refs/heads/master'
@@ -235,6 +237,6 @@ jobs:
           NEXT=$(asset_id TheLauncherNX-frontend-next.zip)
           if [ -n "$OLD" ]; then gh api -X DELETE "repos/$R/releases/assets/$OLD"; fi
           gh api -X PATCH "repos/$R/releases/assets/$NEXT" -f name=TheLauncherNX-frontend.zip >/dev/null
-          gh release upload latest out/TheLauncherNX-full.zip -R "$R" --clobber
+          gh release upload latest out/TheLauncherNX-full.zip out/TheLauncherNX-SD-Pack.zip -R "$R" --clobber
           if [ -s VERSION ]; then gh release edit latest -R "$GITHUB_REPOSITORY" --notes "v$(head -n1 VERSION | tr -d '\r\n')"; fi
           gh release edit latest -R "$GITHUB_REPOSITORY" --title "TheLauncherNX build $HOMENX_BUILD"

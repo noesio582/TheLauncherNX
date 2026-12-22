@@ -239,7 +239,7 @@ void writeVersions(const std::map<std::uint64_t, std::uint32_t>& versions);
 // + > Title picture: SteamGridDB's icons and logos for the game to choose from
 // (no background first), with the one an older CardsNX picked. Slow: a thread.
 struct TitleChoice {
-    std::string url, file;          // the picture online, or on the SD card (the one before)
+    std::string url, thumb, file;   // the picture online, thumbnail fallback, or on the SD card
     std::vector<std::uint8_t> rgba; // a small copy to show, decoded
     int w = 0, h = 0;
     bool video = false;             // the Album's: a video (marked; its picture is the thumbnail)
@@ -251,7 +251,7 @@ std::vector<TitleChoice> titleChoices(const Game& game, const std::string& key, 
                                       const std::string& query = {});
 // Downloads it and keeps it as the game's title picture for good (kept through
 // "Download new pictures"); nullptr: its own icon instead.
-bool chooseTitleArt(const Game& game, const TitleChoice* choice);
+bool chooseTitleArt(const Game& game, const TitleChoice* choice, bool* tooBig = nullptr);
 // Your own pictures: JPG or PNG files put in this folder (up to about 2000 x 2000), first
 // in the card, background and title pictures' choosers.
 inline constexpr const char* kMyPictures = "sdmc:/config/TheLauncherNX/my-pictures";
@@ -269,7 +269,7 @@ bool chooseHeroArt(const Game& game, const TitleChoice* choice, bool* tooBig = n
 // + > Logo: SteamGridDB's logos to choose; the one chosen is kept (.logome).
 std::vector<TitleChoice> logoChoices(const Game& game, const std::string& key, size_t max = 15,
                                      const std::string& query = {});
-bool chooseLogoArt(const Game& game, const TitleChoice* choice);
+bool chooseLogoArt(const Game& game, const TitleChoice* choice, bool* tooBig = nullptr);
 // Halves a picture until it's at most maxW wide.
 void shrink(std::vector<std::uint8_t>& rgba, int& w, int& h, int maxW);
 // Scales it to maxW wide exactly (averaging), when it's wider: backgrounds at the screen's size.

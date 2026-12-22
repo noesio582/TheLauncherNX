@@ -1018,3 +1018,68 @@ Wii U Pro	Wii U Pro
 Handheld	Portátil							
 Automatically matches the active Bluetooth controller	Se adapta automáticamente al control Bluetooth activo							
 Used when a Wii Remote is detected automatically	Usado cuando se detecta un Wii Remote automáticamente							
+All cards	Todas las tarjetas							
+At the front	Al principio							
+At the back	Al final							
+Browse Spotify	Explorar Spotify							
+Browse YouTube Music	Explorar YouTube Music							
+Search YouTube Music	Buscar en YouTube Music							
+Music player	Reproductor de música							
+New items in Last Played	Elementos nuevos en Jugados recientemente							
+Disable when docked	Desactivar en el dock							
+Grid card	Tarjeta de cuadrícula							
+Lite mode	Modo ligero							
+Show on HOME	Mostrar en INICIO							
+TheLauncherNX updates	Actualizaciones de TheLauncherNX							
+Downloads the newest TheLauncherNX from GitHub	Descarga la versión más reciente de TheLauncherNX desde GitHub							
+Newer versions of your .nro apps	Versiones nuevas de tus apps .nro							
+Downloads	Descargas							
+Playlists	Listas de reproducción							
+Queue	Cola							
+Queue is empty	La cola está vacía							
+Add to queue	Añadir a la cola							
+Save playlist	Guardar lista							
+Track	Pista							
+Install service	Instalar servicio							
+Spotify service installed — restart to enable, then sign in	Servicio de Spotify instalado — reinicia para activarlo e inicia sesión							
+Folders	Carpetas							
+A new folder	Una carpeta nueva							
+A new folder with it	Una carpeta nueva con esto							
+Rename the folder	Renombrar la carpeta							
+Delete the folder	Eliminar la carpeta							
+Take it out of the folder	Sacarlo de la carpeta							
+The folder is gone. Its cards are still here.	La carpeta se eliminó. Sus tarjetas siguen aquí.							
+The grid view	La vista en cuadrícula							
+The picture isn't here yet	La imagen aún no está lista							
+Nothing here yet	Aún no hay nada aquí							
+Loading...	Cargando...							
+Back to results	Volver a resultados							
+Continue to HOME	Continuar a INICIO							
+Keep	Guardar							
+Keep default	Mantener predeterminado							
+Keep game open and use applet mode	Dejar juego abierto y usar modo applet							
+Reset	Restablecer							
+Size	Tamaño							
+Skip all	Omitir todo							
+On	Sí							
+What to do	Qué hacer							
+Discord button	Botón de Discord							
+Your Discord profile shows the game you're playing.	Tu perfil de Discord muestra el juego que estás jugando.							
+Could not resume the suspended application.	No se pudo reanudar la aplicación suspendida.							
+The style's picture couldn't be downloaded. Is the Switch online?	No se pudo descargar la imagen del estilo. ¿Está conectada la Switch?							
+Low HOME memory	Poca memoria de INICIO							
+Measured HOME memory	Memoria medida de INICIO							
+4 to 8 D-pad presses before HOME opens	De 4 a 8 pulsaciones de cruceta antes de abrir INICIO							
+Forgot it? Delete config/TheLauncherNX/lock_password on a computer	¿La olvidaste? Borra config/TheLauncherNX/lock_password en una computadora							
+One picture behind everything: yours (sdmc:/config/TheLauncherNX/backgrounds) or a screenshot	Una imagen detrás de todo: tuya (sdmc:/config/TheLauncherNX/backgrounds) o una captura							
+config/TheLauncherNX/backgrounds and your screenshots, page {n} of {pages}	config/TheLauncherNX/backgrounds y tus capturas, página {n} de {pages}							
+New: {name}	Nuevo: {name}							
+Disable optional Atmosphere sysmodules at boot, then restart.	Desactiva sysmodules opcionales de Atmosphere al iniciar y reinicia.							
+CardsNX could not reserve its measured minimum at startup.	TheLauncherNX no pudo reservar su memoria mínima al iniciar.							
+CardsNX measures the HOME resource pool; it cannot attribute memory to individual modules.	TheLauncherNX mide el bloque de memoria de INICIO; no puede atribuir memoria a módulos individuales.							
+CardsNX Video is missing from this installation.	Falta el reproductor de video en esta instalación.							
+Blades	Blades							
+Metro	Metro							
+of	de							
+Running	En ejecución							
+Player	Jugador							

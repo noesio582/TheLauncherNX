@@ -19,6 +19,7 @@
 #include <zlib.h>
 #include <nlohmann/json.hpp>
 #include <nxui/third_party/stb/stb_image.h>
+#include <webp/decode.h>
 
 #include <algorithm>
 #include <cctype>
@@ -100,6 +101,10 @@ long get(const std::string& url, std::string& out, const std::vector<std::string
     curl_easy_setopt(c, CURLOPT_WRITEDATA, &out);
     long status = 0;
     CURLcode rc = switchu::tls::perform(c, url, std::string(kAssets) + "certs/", [&out]() { out.clear(); });
+    if (rc != CURLE_OK) { // one quick retry for transient CDN/network drops
+        out.clear();
+        rc = switchu::tls::perform(c, url, std::string(kAssets) + "certs/", [&out]() { out.clear(); });
+    }
     if (rc == CURLE_OK) curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &status);
     else switchu::tls::noteFailure(url, rc, "sdmc:/config/TheLauncherNX/net.log"); // (for the next bug report)
     curl_slist_free_all(list);
@@ -142,16 +147,27 @@ void writeFile(const std::string& path, const std::string& data) {
     std::filesystem::rename(tmp, path, ec);
 }
 
-bool isPicture(const std::string& body) {
-    return body.size() > 64 && ((static_cast<unsigned char>(body[0]) == 0xFF && static_cast<unsigned char>(body[1]) == 0xD8)
-                                || body.compare(1, 3, "PNG") == 0);
+bool isWebP(const unsigned char* data, int size) {
+    return data && size > 16 && std::memcmp(data, "RIFF", 4) == 0 && std::memcmp(data + 8, "WEBP", 4) == 0;
 }
 
-// A picture decodePicture will open (not over 4096 px a side or 4 MP).
+bool isPicture(const std::string& body) {
+    return body.size() > 64 && ((static_cast<unsigned char>(body[0]) == 0xFF && static_cast<unsigned char>(body[1]) == 0xD8)
+                                || body.compare(1, 3, "PNG") == 0
+                                || isWebP(reinterpret_cast<const unsigned char*>(body.data()), static_cast<int>(body.size())));
+}
+
+// A picture decodePicture will open (not over 4096 px a side or 9 MP).
 bool opensHere(const std::string& body) {
     int w = 0, h = 0, ch = 0;
-    return stbi_info_from_memory(reinterpret_cast<const stbi_uc*>(body.data()), static_cast<int>(body.size()), &w, &h, &ch)
-        && w > 0 && h > 0 && w <= 4096 && h <= 4096 && static_cast<long long>(w) * h <= 4LL * 1024 * 1024;
+    const auto* bytes = reinterpret_cast<const unsigned char*>(body.data());
+    const int size = static_cast<int>(body.size());
+    if (isWebP(bytes, size)) {
+        return WebPGetInfo(bytes, static_cast<size_t>(size), &w, &h)
+            && w > 0 && h > 0 && w <= 4096 && h <= 4096 && static_cast<long long>(w) * h <= 9LL * 1024 * 1024;
+    }
+    return stbi_info_from_memory(bytes, size, &w, &h, &ch)
+        && w > 0 && h > 0 && w <= 4096 && h <= 4096 && static_cast<long long>(w) * h <= 9LL * 1024 * 1024;
 }
 
 std::string percentEncode(const std::string& s) {
@@ -1067,7 +1083,13 @@ std::vector<std::uint8_t> backgroundArt(const Game& game, const std::string& key
 
 unsigned char* decodePicture(const unsigned char* data, int size, int& w, int& h, bool yours) {
     int ch = 0;
-    if (!data || size <= 0 || !stbi_info_from_memory(data, size, &w, &h, &ch)) return nullptr;
+    const bool webp = isWebP(data, size);
+    if (!data || size <= 0) return nullptr;
+    if (webp) {
+        if (!WebPGetInfo(data, static_cast<size_t>(size), &w, &h)) return nullptr;
+    } else {
+        if (!stbi_info_from_memory(data, size, &w, &h, &ch)) return nullptr;
+    }
     const long long pixels = static_cast<long long>(w) * h;
     const int side = yours ? 8192 : 4096;
     if (w <= 0 || h <= 0 || w > side || h > side || pixels > (yours ? 36LL : 9LL) * 1024 * 1024) return nullptr;
@@ -1086,7 +1108,20 @@ unsigned char* decodePicture(const unsigned char* data, int size, int& w, int& h
         fits = room != nullptr;
         std::free(room);
     }
-    unsigned char* px = fits ? stbi_load_from_memory(data, size, &w, &h, &ch, 4) : nullptr;
+    unsigned char* px = nullptr;
+    if (fits) {
+        if (webp) {
+            uint8_t* decoded = WebPDecodeRGBA(data, static_cast<size_t>(size), &w, &h);
+            if (decoded && w > 0 && h > 0) {
+                const size_t bytes = static_cast<size_t>(w) * static_cast<size_t>(h) * 4u;
+                px = static_cast<unsigned char*>(std::malloc(bytes));
+                if (px) std::memcpy(px, decoded, bytes);
+                WebPFree(decoded);
+            }
+        } else {
+            px = stbi_load_from_memory(data, size, &w, &h, &ch, 4);
+        }
+    }
     if (big) {
         {
             std::lock_guard<std::mutex> lk(mu);
@@ -1678,6 +1713,7 @@ std::vector<TitleChoice> titleChoices(const Game& game, const std::string& key, 
                 if (!px) continue;
                 TitleChoice c;
                 c.url = url;
+                c.thumb = thumb;
                 c.clear = clearEdges(px, w, h);
                 c.rgba.assign(px, px + static_cast<size_t>(w) * h * 4);
                 stbi_image_free(px);
@@ -1709,6 +1745,7 @@ std::vector<TitleChoice> coverChoices(const Game& game, const std::string& key, 
             const bool removed = removedNotice(px, w, h); // (a taken-down one's notice)
             TitleChoice c;
             c.url = url;
+            c.thumb = thumb;
             c.rgba.assign(px, px + static_cast<size_t>(w) * h * 4);
             stbi_image_free(px);
             if (removed) continue;
@@ -1737,6 +1774,7 @@ std::vector<TitleChoice> heroChoices(const Game& game, const std::string& key, s
             const bool removed = removedNotice(px, w, h);
             TitleChoice c;
             c.url = url;
+            c.thumb = thumb;
             c.rgba.assign(px, px + static_cast<size_t>(w) * h * 4);
             stbi_image_free(px);
             if (removed) continue;
@@ -1781,18 +1819,37 @@ std::vector<TitleChoice> myPictures(size_t max) {
 // HOME can open: a 3840x1240 hero shows small in the picker, but saved it never
 // loaded, and the card kept the previous game's background.
 static bool chosenBytes(const TitleChoice& choice, std::string& data, bool* tooBig) {
-    if (choice.file.empty()) {
-        if (get(choice.url, data) != 200 || !isPicture(data)) return false;
-    } else {
+    auto tryLoad = [&](const std::string& bytesIn, bool& decodeFailed) -> bool {
+        if (!isPicture(bytesIn)) { decodeFailed = true; return false; }
+        int w = 0, h = 0;
+        stbi_uc* px = decodePicture(reinterpret_cast<const stbi_uc*>(bytesIn.data()), static_cast<int>(bytesIn.size()), w, h, false);
+        if (!px) { decodeFailed = true; return false; }
+        stbi_image_free(px);
+        return true;
+    };
+    if (!choice.file.empty()) {
         const std::vector<std::uint8_t> bytes = readFile(choice.file);
         data.assign(bytes.begin(), bytes.end());
-        if (!isPicture(data)) return false;
+        bool decFail = false;
+        if (tryLoad(data, decFail)) return true;
+        if (tooBig && decFail) *tooBig = true;
+        return false;
     }
-    int w = 0, h = 0;
-    stbi_uc* px = decodePicture(reinterpret_cast<const stbi_uc*>(data.data()), static_cast<int>(data.size()), w, h);
-    stbi_image_free(px);
-    if (!px && tooBig) *tooBig = true;
-    return px != nullptr;
+    const std::vector<std::string> hdrs{"Accept: image/png,image/jpeg,image/webp,*/*"};
+    bool gotHttp200 = false;
+    if (!choice.url.empty() && get(choice.url, data, hdrs) == 200) {
+        gotHttp200 = true;
+        bool decFail = false;
+        if (tryLoad(data, decFail)) return true;
+    }
+    // Fallback to the thumbnail if the full asset URL failed, returned WebP/AVIF, or exceeded 9 MP.
+    if (!choice.thumb.empty() && choice.thumb != choice.url && get(choice.thumb, data, hdrs) == 200) {
+        gotHttp200 = true;
+        bool decFail = false;
+        if (tryLoad(data, decFail)) return true;
+    }
+    if (gotHttp200 && tooBig) *tooBig = true;
+    return false;
 }
 
 bool chooseHeroArt(const Game& game, const TitleChoice* choice, bool* tooBig) {
@@ -1823,15 +1880,10 @@ bool chooseCoverArt(const Game& game, const TitleChoice* choice, bool* tooBig) {
     return true;
 }
 
-bool chooseTitleArt(const Game& game, const TitleChoice* choice) {
+bool chooseTitleArt(const Game& game, const TitleChoice* choice, bool* tooBig) {
     const std::string base = std::string(kCacheDir) + "/" + hexId(game.id);
     std::string data;
-    if (choice && !choice->file.empty()) {
-        const std::vector<std::uint8_t> old = readFile(choice->file);
-        data.assign(old.begin(), old.end());
-    } else if (choice && (get(choice->url, data) != 200 || !isPicture(data))) {
-        return false;
-    }
+    if (choice && !chosenBytes(*choice, data, tooBig)) return false;
     writeFile(base + ".titleme", data); // empty: its own icon
     forgetShown(game.id); // (the old one is kept as shown too)
     return true;
@@ -1888,6 +1940,7 @@ std::vector<TitleChoice> logoChoices(const Game& game, const std::string& key, s
             if (!px) continue;
             TitleChoice c;
             c.url = url;
+            c.thumb = thumb;
             c.clear = clearEdges(px, w, h);
             c.rgba.assign(px, px + static_cast<size_t>(w) * h * 4);
             stbi_image_free(px);
@@ -1899,7 +1952,7 @@ std::vector<TitleChoice> logoChoices(const Game& game, const std::string& key, s
     return out;
 }
 
-bool chooseLogoArt(const Game& game, const TitleChoice* choice) {
+bool chooseLogoArt(const Game& game, const TitleChoice* choice, bool* tooBig) {
     const std::string base = std::string(kCacheDir) + "/" + hexId(game.id);
     std::error_code ec;
     std::filesystem::remove(base + ".logo", ec);
@@ -1910,7 +1963,7 @@ bool chooseLogoArt(const Game& game, const TitleChoice* choice) {
         return true;
     }
     std::string data;
-    if (!chosenBytes(*choice, data, nullptr)) return false;
+    if (!chosenBytes(*choice, data, tooBig)) return false;
     writeFile(base + ".logome", data);
     return true;
 }
