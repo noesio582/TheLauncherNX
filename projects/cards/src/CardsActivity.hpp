@@ -772,20 +772,44 @@ private:
     bool steam() const { return m_settings.style == 4 && !m_settings.gameStyle; }
     bool blades() const { return m_settings.style == 5 && !m_settings.gameStyle; }
     bool metro() const { return m_settings.style == 6 && !m_settings.gameStyle; }
-    // Blades (Xbox 360, 2005) & Metro (Xbox 360, 2012) styles inspired by etonedemid/slaunch.
+    // Blades (Xbox 360, 2005) & Metro (Xbox 360, 2012) authentic dashboards.
+    void ensureXboxAssets();
+    void drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
+                             std::initializer_list<std::pair<const char*, const char*>> hints,
+                             bool lightText, bool glossy, float a);
     void drawBlades(nxui::Renderer& r, float a);
     void navigateBlades(int moveX, bool stepX, bool repUp, bool repDown, bool aDown, bool bDown);
+    void switchBlade(int dir);
     bool handleTouchBlades(float x, float y, bool up, bool down, bool moving);
-    float m_bladeScroll = 0.f, m_bladeItemScroll = 0.f;
+    int m_bladeCur = -1; // index into active Blades list (-1 -> auto-pick Games on first frame)
+    int m_bladeActionSel[2] = {0, 0}; // selection on Social (0) and System (1) blades
+    float m_bladeScroll = -1.f, m_bladeItemScroll = 0.f, m_bladeSelAnimY = -1.f;
+    bool m_bladeTouchDrag = false;
+    float m_bladeTouchStartY = 0.f, m_bladeTouchScroll0 = 0.f;
+    nxui::Rect m_bladeGamerHit{}, m_bladeSortHit{}, m_bladeMusicHit{};
     std::vector<std::pair<nxui::Rect, int>> m_bladeSpineHits, m_bladeRowHits;
+
     void drawMetro(nxui::Renderer& r, float a);
-    void navigateMetro(int moveX, bool repUp, bool repDown, bool aDown, bool bDown);
+    void navigateMetro(int moveX, bool stepX, bool repUp, bool repDown, bool aDown, bool bDown);
+    void switchMetroHub(int dir);
     bool handleTouchMetro(float x, float y, bool up);
+    int m_metroHub = 1; // 0=search, 1=home (default), 2=social, 3=games, ...
+    bool m_metroOnHeader = false;
+    int m_metroLastTile[16] = {};
+    int m_metroSpotIdx = 0;
+    float m_metroSpotTimer = 0.f;
     float m_metroCam = -10000.f, m_metroTabX = 0.f, m_metroFocusT = 1.f;
-    int m_metroLastSel = -1;
-    struct MetroTileHit { nxui::Rect rect; int index = -1; int page = -1; std::string action; };
+    int m_metroLastSel = -1, m_metroLastHub = -1;
+    bool m_metroSearchPrev = false;
+    nxui::Rect m_metroProfileHit{};
+    struct MetroTileHit { nxui::Rect rect; int hub = -1; int tileIdx = -1; int page = -1; int gameIdx = -1; std::string action; };
     std::vector<MetroTileHit> m_metroTileHits;
     std::vector<std::pair<nxui::Rect, int>> m_metroTabHits;
+
+    nxui::Font m_fMetroPivot, m_fBladeTab;
+    bool m_xboxFontsLoaded = false;
+    bool m_xboxScoreLoaded = false;
+    int m_xboxGamerscore = 0;
     void drawTopBarSteam(nxui::Renderer& r, float a);
     void drawPanelSteam(nxui::Renderer& r, float a);
     void drawDotsSteam(nxui::Renderer& r);

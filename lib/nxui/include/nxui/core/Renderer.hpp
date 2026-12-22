@@ -113,9 +113,14 @@ public:
                           const Color& highlight, float radius, float opacity = 1.f);
     void drawCircle(const Vec2& center, float radius, const Color& c, int segments = 32);
     void drawTriangle(const Vec2& p1, const Vec2& p2, const Vec2& p3, const Color& c);
+    void drawQuadColored(const Vec2& p0, const Vec2& p1, const Vec2& p2, const Vec2& p3,
+                         const Color& c0, const Color& c1, const Color& c2, const Color& c3);
     void drawLine(const Vec2& from, const Vec2& to, const Color& c, float thickness = 1.f);
     void drawGradientRect(const Rect& r, const Color& top, const Color& bottom);
     void drawTexture(const Texture* tex, const Rect& dest, const Color& tint = Color::white());
+    void drawTextureQuad(const Texture* tex, const Vec2& p0, const Vec2& p1, const Vec2& p2, const Vec2& p3,
+                         const Vec2& uv0, const Vec2& uv1, const Vec2& uv2, const Vec2& uv3,
+                         const Color& tint = Color::white());
     void drawTextureSub(const Texture* tex, const Rect& src, const Rect& dest, const Color& tint = Color::white());
     void drawTextureRounded(const Texture* tex, const Rect& dest, float radius, const Color& tint = Color::white());
     void drawTextureSubRounded(const Texture* tex, const Rect& src, const Rect& dest,

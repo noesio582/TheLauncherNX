@@ -26,6 +26,8 @@ public:
     // couldn't be drawn this frame (no room for its texture yet).
     bool draw(Renderer& ren, const std::string& text,
               const Vec2& pos, const Color& color, float scale = 1.f);
+    bool drawVertical(Renderer& ren, const std::string& text,
+                      const Vec2& pos, const Color& color, float scale = 1.f, bool ccw = false);
 
     // Renders text into a texture the caller keeps (outside the cache, so it
     // is never evicted). False if there's no room for it right now.

@@ -407,4 +407,27 @@ bool Font::draw(Renderer& ren, const std::string& text,
     return true;
 }
 
+bool Font::drawVertical(Renderer& ren, const std::string& text,
+                        const Vec2& pos, const Color& color, float scale, bool ccw) {
+    if (!m_font || !m_gpu || text.empty()) return false;
+
+    Texture* tex = getOrRender(*m_gpu, ren, text);
+    if (!tex || !tex->valid()) return false;
+
+    const float len = tex->width()  * scale / m_pixelScale;
+    const float thk = tex->height() * scale / m_pixelScale;
+    const Vec2 p0{pos.x,       pos.y};
+    const Vec2 p1{pos.x + thk, pos.y};
+    const Vec2 p2{pos.x + thk, pos.y + len};
+    const Vec2 p3{pos.x,       pos.y + len};
+    if (!ccw) {
+        // 90° clockwise: reads top-to-bottom (Xbox 360 Blades spine tabs)
+        ren.drawTextureQuad(tex, p0, p1, p2, p3, {0.f, 1.f}, {0.f, 0.f}, {1.f, 0.f}, {1.f, 1.f}, color);
+    } else {
+        // 90° counter-clockwise: reads bottom-to-top
+        ren.drawTextureQuad(tex, p0, p1, p2, p3, {1.f, 0.f}, {1.f, 1.f}, {0.f, 1.f}, {0.f, 0.f}, color);
+    }
+    return true;
+}
+
 } // namespace nxui

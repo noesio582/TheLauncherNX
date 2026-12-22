@@ -810,6 +810,17 @@ void Renderer::drawTriangle(const Vec2& p1, const Vec2& p2, const Vec2& p3, cons
     addVertex(p3.x, p3.y, 0, 0, c);
 }
 
+void Renderer::drawQuadColored(const Vec2& p0, const Vec2& p1, const Vec2& p2, const Vec2& p3,
+                               const Color& c0, const Color& c1, const Color& c2, const Color& c3) {
+    bindTexture(-1);
+    addVertex(p0.x, p0.y, 0, 0, c0);
+    addVertex(p1.x, p1.y, 1, 0, c1);
+    addVertex(p2.x, p2.y, 1, 1, c2);
+    addVertex(p0.x, p0.y, 0, 0, c0);
+    addVertex(p2.x, p2.y, 1, 1, c2);
+    addVertex(p3.x, p3.y, 0, 1, c3);
+}
+
 void Renderer::drawLine(const Vec2& from, const Vec2& to, const Color& c, float thickness) {
     Vec2 d = (to - from).normalized();
     Vec2 n = {-d.y, d.x};
@@ -829,6 +840,19 @@ void Renderer::drawTexture(const Texture* tex, const Rect& dest, const Color& ti
     if (!tex) return;
     bindTexture(tex->descriptorSlot());
     addQuad(dest.x, dest.y, dest.right(), dest.bottom(), 0, 0, 1, 1, tint);
+}
+
+void Renderer::drawTextureQuad(const Texture* tex, const Vec2& p0, const Vec2& p1, const Vec2& p2, const Vec2& p3,
+                               const Vec2& uv0, const Vec2& uv1, const Vec2& uv2, const Vec2& uv3,
+                               const Color& tint) {
+    if (!tex) return;
+    bindTexture(tex->descriptorSlot());
+    addVertex(p0.x, p0.y, uv0.x, uv0.y, tint);
+    addVertex(p1.x, p1.y, uv1.x, uv1.y, tint);
+    addVertex(p2.x, p2.y, uv2.x, uv2.y, tint);
+    addVertex(p0.x, p0.y, uv0.x, uv0.y, tint);
+    addVertex(p2.x, p2.y, uv2.x, uv2.y, tint);
+    addVertex(p3.x, p3.y, uv3.x, uv3.y, tint);
 }
 
 void Renderer::drawTextureSub(const Texture* tex, const Rect& src, const Rect& dest, const Color& tint) {

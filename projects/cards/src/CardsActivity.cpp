@@ -5163,31 +5163,62 @@ void CardsActivity::drawStylePreview(nxui::Renderer& r, const nxui::Rect& tile, 
         r.drawRoundedRect(R(38.f, 686.f, 43.f, 13.f), kWhite.withAlpha(0.85f * a), 6.f * k);
         for (int i = 0; i < 3; ++i) r.drawCircle({tile.x + (1000.f + 90.f * static_cast<float>(i)) * k, tile.y + 693.f * k}, 9.f * k, kWhite.withAlpha(0.85f * a), 16);
     } else if (style == 5) { // Blades (Xbox 360, 2005)
-        r.drawGradientRect(tile, nxui::Color(0.70f, 0.71f, 0.73f, a), nxui::Color(0.55f, 0.56f, 0.58f, a));
-        r.drawRect(R(150.f, 0.f, 980.f, 720.f), nxui::Color(0.41f, 0.70f, 0.13f, a));
-        r.drawGradientRect(R(150.f, 0.f, 980.f, 340.f), nxui::Color(1.f, 1.f, 1.f, 0.22f * a), nxui::Color(1.f, 1.f, 1.f, 0.f));
-        const nxui::Color leftCols[] = {{0.49f, 0.52f, 0.57f, a}, {0.93f, 0.55f, 0.07f, a}, {0.10f, 0.61f, 0.58f, a}};
-        for (int i = 0; i < 3; ++i) r.drawRect(R(static_cast<float>(i) * 50.f, 0.f, 48.f, 720.f), leftCols[i]);
-        const nxui::Color rightCols[] = {{0.12f, 0.44f, 0.80f, a}, {0.57f, 0.35f, 0.75f, a}, {0.78f, 0.26f, 0.26f, a}};
-        for (int i = 0; i < 3; ++i) r.drawRect(R(1130.f + static_cast<float>(i) * 50.f, 0.f, 48.f, 720.f), rightCols[i]);
-        r.drawRoundedRect(R(182.f, 118.f, 460.f, 96.f), nxui::Color(0.92f, 0.96f, 0.90f, 0.92f * a), 10.f * k);
-        r.drawRoundedRect(R(182.f, 232.f, 460.f, 286.f), nxui::Color(1.f, 1.f, 1.f, 0.14f * a), 8.f * k);
-        r.drawRoundedRect(R(188.f, 244.f, 448.f, 44.f), nxui::Color(0.75f, 0.92f, 0.55f, 0.92f * a), 7.f * k);
-        cover(R(686.f, 124.f, 380.f, 390.f), 14.f * k, 0);
-        r.drawRoundedRect(R(182.f, 540.f, 884.f, 42.f), nxui::Color(0.28f, 0.52f, 0.08f, 0.88f * a), 21.f * k);
+        r.drawGradientRect(tile, nxui::Color(0.76f, 0.78f, 0.81f, a), nxui::Color(0.56f, 0.58f, 0.61f, a));
+        r.drawGradientRect(R(146.f, 0.f, 940.f, 720.f), nxui::Color(0.49f, 0.78f, 0.16f, a), nxui::Color(0.24f, 0.48f, 0.08f, a));
+        // Subtle glossy sheen across blade face
+        r.drawGradientRect(R(146.f, 0.f, 940.f, 290.f), nxui::Color(1.f, 1.f, 1.f, 0.24f * a), nxui::Color(1.f, 1.f, 1.f, 0.f));
+        // Top & bottom translucent chrome bands
+        r.drawRect(R(146.f, 0.f, 940.f, 84.f), nxui::Color(0.f, 0.f, 0.f, 0.24f * a));
+        r.drawRect(R(146.f, 626.f, 940.f, 94.f), nxui::Color(0.f, 0.f, 0.f, 0.28f * a));
+        // Curved metallic stacked spines (left: Social + Games open; right: Homebrew, Media, Nintendo, System)
+        const nxui::Color leftTint[] = {{0.91f, 0.55f, 0.08f, a}, {0.42f, 0.71f, 0.13f, a}};
+        for (int i = 0; i < 2; ++i) {
+            const float sx = static_cast<float>(i) * 52.f;
+            r.drawGradientRect(R(sx, 0.f, 50.f, 720.f), nxui::Color(0.90f, 0.91f, 0.93f, a), nxui::Color(0.70f, 0.72f, 0.75f, a));
+            r.drawRoundedRect(R(sx + 4.f, 148.f, 42.f, 170.f), leftTint[i].withAlpha(i == 1 ? 0.85f * a : 0.35f * a), 8.f * k);
+        }
+        const nxui::Color rightTint[] = {{0.10f, 0.61f, 0.58f, a}, {0.11f, 0.44f, 0.80f, a}, {0.49f, 0.30f, 0.76f, a}, {0.46f, 0.41f, 0.59f, a}};
+        for (int i = 0; i < 4; ++i) {
+            const float sx = 1072.f + static_cast<float>(i) * 52.f;
+            r.drawGradientRect(R(sx, 0.f, 50.f, 720.f), nxui::Color(0.90f, 0.91f, 0.93f, a), nxui::Color(0.70f, 0.72f, 0.75f, a));
+            r.drawRoundedRect(R(sx + 4.f, 148.f, 42.f, 170.f), rightTint[i].withAlpha(0.32f * a), 8.f * k);
+        }
+        // Gamer Card (top-left) + Glossy List + Dark Detail Card + Bottom Ring Pill
+        r.drawRoundedRect(R(146.f, 104.f, 466.f, 104.f), nxui::Color(0.93f, 0.96f, 0.92f, 0.94f * a), 10.f * k);
+        r.drawRoundedRect(R(149.f, 107.f, 460.f, 28.f), nxui::Color(0.18f, 0.36f, 0.06f, 0.95f * a), 7.f * k);
+        r.drawRoundedRect(R(146.f, 220.f, 466.f, 294.f), nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 8.f * k);
+        r.drawRoundedRect(R(152.f, 232.f, 454.f, 44.f), nxui::Color(0.84f, 0.96f, 0.64f, 0.95f * a), 7.f * k);
+        r.drawRoundedRect(R(636.f, 104.f, 396.f, 410.f), nxui::Color(0.06f, 0.08f, 0.10f, 0.86f * a), 10.f * k);
+        cover(R(654.f, 122.f, 360.f, 220.f), 8.f * k, 0);
+        r.drawRoundedRect(R(156.f, 534.f, 874.f, 44.f), nxui::Color(0.22f, 0.44f, 0.07f, 0.88f * a), 22.f * k);
+        r.drawCircle({tile.x + 162.f * k, tile.y + 556.f * k}, 28.f * k, nxui::Color(0.88f, 0.90f, 0.92f, a), 20);
+        r.drawCircle({tile.x + 162.f * k, tile.y + 556.f * k}, 19.f * k, nxui::Color(0.45f, 0.80f, 0.10f, a), 20);
     } else if (style == 6) { // Metro (Xbox 360, 2012)
-        r.drawGradientRect(tile, nxui::Color(0.31f, 0.32f, 0.34f, a), nxui::Color(0.68f, 0.68f, 0.69f, a));
-        for (int i = 0; i < 4; ++i)
-            r.drawRoundedRect(R(78.f + static_cast<float>(i) * 142.f, 96.f, 108.f, 28.f),
-                              kWhite.withAlpha((i == 0 ? 0.95f : 0.42f) * a), 4.f * k);
-        cover(R(160.f, 178.f, 350.f, 264.f), 2.f * k, 0);
-        r.drawRect(R(160.f, 446.f, 173.f, 130.f), nxui::Color(0.055f, 0.588f, 0.055f, a));
-        cover(R(337.f, 446.f, 173.f, 130.f), 2.f * k, 1);
-        for (int row = 0; row < 3; ++row)
-            cover(R(514.f, 178.f + static_cast<float>(row) * 134.f, 173.f, 130.f), 2.f * k, (row + 2) % 4);
-        for (int row = 0; row < 3; ++row)
-            r.drawRect(R(691.f, 178.f + static_cast<float>(row) * 134.f, 173.f, 130.f), nxui::Color(0.055f, 0.588f, 0.055f, a));
-        r.drawRect(R(960.f, 178.f, 320.f, 398.f), nxui::Color(0.055f, 0.588f, 0.055f, 0.40f * a));
+        // 7-stop studio-lit charcoal-to-floor backdrop
+        r.drawGradientRect(R(0.f, 0.f, 1280.f, 450.f), nxui::Color(0.31f, 0.32f, 0.34f, a), nxui::Color(0.64f, 0.64f, 0.65f, a));
+        r.drawGradientRect(R(0.f, 450.f, 1280.f, 130.f), nxui::Color(0.64f, 0.64f, 0.65f, a), nxui::Color(0.71f, 0.71f, 0.71f, a));
+        r.drawGradientRect(R(0.f, 580.f, 1280.f, 140.f), nxui::Color(0.71f, 0.71f, 0.71f, a), nxui::Color(0.56f, 0.56f, 0.58f, a));
+        // Top-right avatar + lowercase Pivot tabs
+        r.drawRect(R(1154.f, 26.f, 52.f, 52.f), nxui::Color(0.055f, 0.588f, 0.055f, a));
+        for (int i = 0; i < 6; ++i)
+            r.drawRect(R(78.f + static_cast<float>(i) * 140.f, 108.f, 96.f, 24.f),
+                       kWhite.withAlpha((i == 1 ? 0.95f : 0.42f) * a));
+        const nxui::Color mtG(0.055f, 0.588f, 0.055f, a);
+        // Peeking left search hub (42% alpha)
+        r.drawRect(R(-60.f, 245.f, 136.f, 264.f), mtG.withAlpha(0.42f * a));
+        // Authentic 2012 Home Hub (x=231, y=181): Col 0 (3 stacked), Col 1-2 (466x264 spotlight + 2x231), Col 3 (3 stacked)
+        cover(R(231.f, 181.f, 173.f, 130.f), 0.f, 0);
+        r.drawRect(R(231.f, 315.f, 173.f, 130.f), mtG);
+        r.drawRect(R(231.f, 449.f, 173.f, 130.f), mtG);
+        cover(R(408.f, 181.f, 466.f, 264.f), 0.f, 1);
+        r.drawRectOutline(R(405.f, 178.f, 472.f, 270.f), kWhite.withAlpha(a), 2.5f);
+        cover(R(408.f, 449.f, 231.f, 130.f), 0.f, 2);
+        cover(R(643.f, 449.f, 231.f, 130.f), 0.f, 3);
+        cover(R(878.f, 181.f, 173.f, 130.f), 0.f, 0);
+        cover(R(878.f, 315.f, 173.f, 130.f), 0.f, 2);
+        r.drawRect(R(878.f, 449.f, 173.f, 130.f), mtG);
+        // Peeking right Social hub (pale silver Gamer Card, 42% alpha)
+        r.drawRect(R(1206.f, 181.f, 160.f, 398.f), nxui::Color(0.91f, 0.91f, 0.92f, 0.42f * a));
     } else if (style >= 7 && style <= 10) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
         const int gs = style - 6;
         if (gs == 1) { // Mario Kart
@@ -13937,7 +13968,8 @@ void CardsActivity::onUpdate(float dt) {
     if (blades()) {
         navigateBlades(move, leftDown || rightDown, repUp, repDown, aDown, bDown);
     } else if (metro()) {
-        navigateMetro(move, repUp, repDown, aDown, bDown);
+        m_metroSpotTimer += dt;
+        navigateMetro(move, leftDown || rightDown, repUp, repDown, aDown, bDown);
     } else if (m3()) {
         const bool onRailNow = (m_zone == Zone::Top && m_onRail);
         navigateM3(move, leftDown || rightDown, onRailNow ? repUp : upDown, onRailNow ? repDown : downDown, aDown, bDown);
@@ -13995,23 +14027,48 @@ void CardsActivity::onUpdate(float dt) {
         }
     }
     const bool wiiRemote = ControllerDetector::instance().activeProfile() == ControllerGlyphProfile::WiiRemote;
-    if (in.isDown(B::Plus)) openOptions();
+    if (in.isDown(B::Plus)) {
+        bool allowOpts = true;
+        if (blades()) {
+            int total = 2;
+            for (int p : m_settings.pageOrder)
+                if (p >= 0 && p < pageCount() && !pageHidden(p)) ++total;
+            if (m_bladeCur <= 0 || m_bladeCur >= total - 1) allowOpts = false;
+        } else if (metro()) {
+            allowOpts = false;
+            if (!m_metroOnHeader) {
+                const int curT = m_metroLastTile[std::clamp(m_metroHub, 0, 15)];
+                for (const auto& h : m_metroTileHits) {
+                    if (h.hub == m_metroHub && h.tileIdx == curT && h.gameIdx >= 0) {
+                        allowOpts = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (allowOpts) openOptions();
+    }
     if (in.isDown(B::X)) askClose();
     if (in.isDown(B::Minus)) {
         // When a Wii Remote is active, temporarily use - to close the running game and L/R to switch pages.
         if (wiiRemote) askClose();
-        else steam() ? openDots() : openNotifications(); // (SteamOS: - is the menu, as its hint says)
+        else (steam() || blades() || metro()) ? openDots() : openNotifications();
     }
     const bool searchBlockedByWii = wiiRemote && (m_settings.mapSearch == Settings::kMapL || m_settings.mapSearch == Settings::kMapR);
     if (!searchBlockedByWii && mappedButtonDown(in, m_settings.mapSearch)) openSearch();
     if (!wiiRemote && m_settings.mapDiscord != Settings::kMapOff && mappedButtonDown(in, m_settings.mapDiscord)) openDiscord();
     if (!wiiRemote && m_settings.mapQuick != Settings::kMapOff && mappedButtonDown(in, m_settings.mapQuick)) openQuick();
+    auto stepHub = [&](int dir) {
+        if (blades()) switchBlade(dir);
+        else if (metro()) switchMetroHub(dir);
+        else switchPage(dir);
+    };
     if (wiiRemote || m_settings.mapPages == 1) {
-        if (in.isDown(B::L)) switchPage(-1);
-        if (in.isDown(B::R)) switchPage(1);
+        if (in.isDown(B::L)) stepHub(-1);
+        if (in.isDown(B::R)) stepHub(1);
     } else {
-        if (in.isDown(B::ZL)) switchPage(-1);
-        if (in.isDown(B::ZR)) switchPage(1);
+        if (in.isDown(B::ZL)) stepHub(-1);
+        if (in.isDown(B::ZR)) stepHub(1);
     }
 }
 
@@ -18453,38 +18510,20 @@ void CardsActivity::updateStorage() {
 }
 
 // -----------------------------------------------------------------------------
-// Blades (Xbox 360, 2005) & Metro (Xbox 360, 2012) styles inspired by etonedemid/slaunch.
+// Authentic Xbox 360 Blades (2005) & Xbox 360 Metro (2012) Dashboards
 // -----------------------------------------------------------------------------
 namespace {
-nxui::Color bladeColorForPage(int page) {
-    switch (page) {
-        case 0: return nxui::Color(104.f / 255.f, 178.f / 255.f,  32.f / 255.f, 1.f); // Games (green)
-        case 1: return nxui::Color( 26.f / 255.f, 156.f / 255.f, 148.f / 255.f, 1.f); // Homebrew (teal)
-        case 2: return nxui::Color(236.f / 255.f, 140.f / 255.f,  18.f / 255.f, 1.f); // Nintendo (Live orange)
-        case 3: return nxui::Color( 30.f / 255.f, 112.f / 255.f, 204.f / 255.f, 1.f); // Media (blue)
-        default: {
-            static const nxui::Color kCustom[] = {
-                {200.f / 255.f,  66.f / 255.f,  66.f / 255.f, 1.f},
-                { 66.f / 255.f,  96.f / 255.f, 200.f / 255.f, 1.f},
-                {190.f / 255.f, 110.f / 255.f,  40.f / 255.f, 1.f},
-                { 60.f / 255.f, 150.f / 255.f, 110.f / 255.f, 1.f},
-            };
-            return kCustom[static_cast<size_t>(std::max(0, page - 4)) % 4];
-        }
-    }
-}
-
 nxui::Color bladeGloss(const nxui::Color& c, float f) {
     const float m = std::min(f, 1.f), wsh = std::clamp(f - 1.f, 0.f, 1.f);
     return nxui::Color(c.r * m + (1.f - c.r * m) * wsh,
                        c.g * m + (1.f - c.g * m) * wsh,
-                       c.b * m + (1.f - c.b * m) * wsh, 1.f);
+                       c.b * m + (1.f - c.b * m) * wsh, c.a);
 }
 
 nxui::Color bladeShade(const nxui::Color& c, float f) {
     return nxui::Color(std::clamp(c.r * f, 0.f, 1.f),
                        std::clamp(c.g * f, 0.f, 1.f),
-                       std::clamp(c.b * f, 0.f, 1.f), 1.f);
+                       std::clamp(c.b * f, 0.f, 1.f), c.a);
 }
 
 std::string asciiLower(std::string s) {
@@ -18492,26 +18531,278 @@ std::string asciiLower(std::string s) {
         if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 32);
     return s;
 }
+
+void drawXboxStar(nxui::Renderer& r, float cx, float cy, float outerR, const nxui::Color& col) {
+    const float innerR = outerR * 0.42f;
+    constexpr float kPi = 3.14159265f;
+    for (int i = 0; i < 5; ++i) {
+        const float a0 = -kPi * 0.5f + static_cast<float>(i) * (2.f * kPi / 5.f);
+        const float a1 = a0 + (kPi / 5.f);
+        const float a2 = a0 - (kPi / 5.f);
+        const nxui::Vec2 tip{cx + outerR * std::cos(a0), cy + outerR * std::sin(a0)};
+        const nxui::Vec2 in1{cx + innerR * std::cos(a1), cy + innerR * std::sin(a1)};
+        const nxui::Vec2 in2{cx + innerR * std::cos(a2), cy + innerR * std::sin(a2)};
+        r.drawTriangle({cx, cy}, tip, in1, col);
+        r.drawTriangle({cx, cy}, in2, tip, col);
+    }
+}
+
+void drawXboxGamerscoreIcon(nxui::Renderer& r, nxui::Font& font, float cx, float cy, float rad,
+                            const nxui::Color& disc, const nxui::Color& ink) {
+    r.drawCircle({cx, cy}, rad, disc, 20);
+    r.drawCircle({cx, cy}, rad - 1.5f, disc, 20);
+    const float sc = rad / 10.f;
+    const nxui::Vec2 sz = font.measure("G");
+    font.draw(r, "G", {cx - sz.x * sc * 0.5f, cy - sz.y * sc * 0.5f}, ink, sc);
+}
+
+// Iconic Xbox 360 circular silver orb with glowing Ring of Light quadrants.
+void drawXbox360RingOrb(nxui::Renderer& r, float cx, float cy, float rad, bool activeGreen,
+                        const nxui::Color& baseColor, float a) {
+    // Outer metallic chrome ring + drop shadow
+    r.drawCircle({cx + 1.5f, cy + 2.5f}, rad + 1.f, nxui::Color(0.f, 0.f, 0.f, 0.34f * a), 32);
+    r.drawCircle({cx, cy}, rad, nxui::Color(0.84f, 0.87f, 0.90f, 0.96f * a), 32);
+    r.drawCircle({cx, cy}, rad - 3.f, nxui::Color(0.22f, 0.25f, 0.28f, 0.95f * a), 32);
+    // Quadrant ring glow
+    const nxui::Color qOn = activeGreen ? nxui::Color(0.45f, 0.86f, 0.12f, a) : bladeGloss(baseColor, 1.35f).withAlpha(0.95f * a);
+    const nxui::Color qOff(0.32f, 0.35f, 0.38f, 0.70f * a);
+    constexpr float kPi = 3.14159265f;
+    const float rIn = rad * 0.56f, rOut = rad * 0.84f;
+    for (int q = 0; q < 4; ++q) {
+        const nxui::Color qc = (q == 0 || !activeGreen) ? qOn : qOff;
+        const float startA = -kPi * 0.92f + static_cast<float>(q) * (kPi * 0.5f);
+        const float endA = startA + kPi * 0.34f;
+        constexpr int kSteps = 5;
+        for (int s = 0; s < kSteps; ++s) {
+            const float t0 = startA + (endA - startA) * (static_cast<float>(s) / kSteps);
+            const float t1 = startA + (endA - startA) * (static_cast<float>(s + 1) / kSteps);
+            r.drawQuadColored({cx + rIn * std::cos(t0), cy + rIn * std::sin(t0)},
+                              {cx + rOut * std::cos(t0), cy + rOut * std::sin(t0)},
+                              {cx + rOut * std::cos(t1), cy + rOut * std::sin(t1)},
+                              {cx + rIn * std::cos(t1), cy + rIn * std::sin(t1)},
+                              qc, qc, qc, qc);
+        }
+    }
+    // Center glossy metallic jewel
+    r.drawCircle({cx, cy}, rad * 0.52f, bladeShade(baseColor, 0.60f).withAlpha(a), 28);
+    r.drawCircle({cx, cy - rad * 0.12f}, rad * 0.34f, nxui::Color(1.f, 1.f, 1.f, 0.24f * a), 24);
+    // Crisp play arrow inside jewel
+    r.drawTriangle({cx - rad * 0.14f, cy - rad * 0.24f},
+                   {cx - rad * 0.14f, cy + rad * 0.24f},
+                   {cx + rad * 0.24f, cy}, nxui::Color(1.f, 1.f, 1.f, 0.94f * a));
+}
+
+struct BladeDef {
+    int kind = 0; // -1 = Social, -2 = System, >=0 = library page index
+    std::string label;
+    nxui::Color color;
+};
+
+struct BladeAction {
+    std::string label;
+    std::string detail;
+    const char* icon = "gear";
+    std::string id;
+};
+
+struct MetroHubDef {
+    int kind = 0; // -1=Search, -2=Home, -3=Social, -4=Settings, >=0=library page
+    std::string label;
+};
+
+struct MetroTileDef {
+    float x = 0.f, y = 0.f, w = 173.f, h = 130.f;
+    int page = -1;     // library page index (-1 if special/system tile)
+    int gameIdx = -1;  // index in pageGames(page) or m_searchGames (-1 if special)
+    bool fromSearch = false;
+    bool gamerCard = false;
+    bool spotlight = false;
+    bool nowPlaying = false;
+    int spotCount = 0;
+    std::string caption;
+    std::string subtext;
+    std::string action;
+    const char* glyph = nullptr;
+    nxui::Color tileColor{14.f / 255.f, 150.f / 255.f, 14.f / 255.f, 1.f};
+};
 } // namespace
 
+void CardsActivity::ensureXboxAssets() {
+    if (!m_xboxFontsLoaded) {
+        m_xboxFontsLoaded = true;
+        const std::string fonts = std::string(kAssets) + "fonts/";
+        m_fMetroPivot.load(app().gpu(), app().renderer(), fonts + "Inter-500.ttf", 38);
+        m_fBladeTab.load(app().gpu(), app().renderer(), fonts + "Inter-600.ttf", 19);
+    }
+    if (!m_xboxScoreLoaded) {
+        m_xboxScoreLoaded = true;
+        namespace ach = switchu::achievements;
+        const ach::Earned earned = ach::load();
+        int pts = 0;
+        for (const auto& [k, when] : earned.when) {
+            (void)when;
+            const size_t sp = k.find(' ');
+            if (sp == std::string::npos) continue;
+            const std::string id = k.substr(sp + 1);
+            const ach::Milestone* m = ach::milestone(id.c_str());
+            if (!m && id.rfind("p.", 0) != 0) continue;
+            const int tier = m ? static_cast<int>(m->tier) : 1;
+            pts += ach::tierPoints(static_cast<ach::Tier>(tier));
+        }
+        m_xboxGamerscore = pts;
+    }
+    const int livePts = std::max(m_trophyPoints, m_profilePoints);
+    if (livePts > m_xboxGamerscore) m_xboxGamerscore = livePts;
+}
+
+void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
+                                        std::initializer_list<std::pair<const char*, const char*>> hints,
+                                        bool lightText, bool glossy, float a) {
+    if (a <= 0.01f) return;
+    const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+    auto mapKey = [prof](const char* raw) -> std::string {
+        const std::string s = raw ? raw : "";
+        if (prof == ControllerGlyphProfile::PlayStation) {
+            if (s == "L") return "L1";
+            if (s == "R") return "R1";
+            if (s == "ZL") return "L2";
+            if (s == "ZR") return "R2";
+            if (s == "+") return "OPT";
+            if (s == "-") return "SHR";
+            if (s == "L R") return "L1/R1";
+            if (s == "ZL ZR") return "L2/R2";
+        } else if (prof == ControllerGlyphProfile::Xbox) {
+            if (s == "A") return "B";
+            if (s == "B") return "A";
+            if (s == "X") return "Y";
+            if (s == "Y") return "X";
+            if (s == "L") return "LB";
+            if (s == "R") return "RB";
+            if (s == "ZL") return "LT";
+            if (s == "ZR") return "RT";
+            if (s == "+") return "MENU";
+            if (s == "-") return "VIEW";
+            if (s == "L R") return "LB/RB";
+            if (s == "ZL ZR") return "LT/RT";
+        } else if (prof == ControllerGlyphProfile::WiiRemote) {
+            if (s == "A") return "2";
+            if (s == "B") return "1";
+            if (s == "X") return "B";
+            if (s == "Y") return "A";
+        }
+        return s;
+    };
+    auto discColor = [&](const std::string& raw, const std::string& shown) -> nxui::Color {
+        // Authentic Xbox 360 colored face buttons (Green A, Red B, Blue X, Yellow Y).
+        if (shown == "A" || (prof != ControllerGlyphProfile::Xbox && raw == "A")) return nxui::Color(0.38f, 0.72f, 0.18f, a);
+        if (shown == "B" || (prof != ControllerGlyphProfile::Xbox && raw == "B")) return nxui::Color(0.87f, 0.18f, 0.22f, a);
+        if (shown == "X" || (prof != ControllerGlyphProfile::Xbox && raw == "X")) return nxui::Color(0.16f, 0.44f, 0.85f, a);
+        if (shown == "Y" || (prof != ControllerGlyphProfile::Xbox && raw == "Y")) return nxui::Color(0.93f, 0.72f, 0.08f, a);
+        return nxui::Color(0.32f, 0.34f, 0.38f, 0.92f * a);
+    };
+    const nxui::Color textCol = lightText ? kWhite.withAlpha(0.95f * a) : nxui::Color(0.18f, 0.19f, 0.21f, a);
+    auto drawBadge = [&](float bx, const std::string& raw, const std::string& shown, float bw) {
+        const nxui::Color dc = discColor(raw, shown);
+        if (bw <= 24.f) {
+            r.drawCircle({bx + 11.f, cy + 1.f}, 11.5f, nxui::Color(0.f, 0.f, 0.f, 0.28f * a), 20);
+            r.drawCircle({bx + 11.f, cy}, 11.f, dc, 20);
+            if (glossy) r.drawCircle({bx + 11.f, cy - 3.f}, 7.f, nxui::Color(1.f, 1.f, 1.f, 0.26f * a), 16);
+        } else {
+            r.drawRoundedRect({bx, cy - 11.f, bw, 22.f}, dc, 11.f);
+            if (glossy) r.drawRoundedRect({bx + 2.f, cy - 9.5f, bw - 4.f, 9.f}, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), 4.5f);
+        }
+        const float sc = shown.size() > 2 ? 0.72f : 0.88f;
+        const float lw = measured(m_fBadge, shown).x * sc;
+        textMid(r, m_fBadge, shown, bx + (bw - lw) * 0.5f, cy, kWhite.withAlpha(a), sc);
+    };
+
+    if (!rightAlign) {
+        float cx = x;
+        for (const auto& [raw, word] : hints) {
+            const std::string rawS = raw ? raw : "";
+            const std::string shown = mapKey(raw);
+            const std::string lbl = tr(word);
+            const float bw = shown.size() <= 1 ? 22.f : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.72f : 0.88f) + 14.f);
+            drawBadge(cx, rawS, shown, bw);
+            cx += bw + 8.f;
+            textMid(r, m_fBody, lbl, cx, cy, textCol, 0.94f);
+            cx += measured(m_fBody, lbl).x * 0.94f + 22.f;
+        }
+    } else {
+        float cx = x;
+        for (auto it = std::rbegin(hints); it != std::rend(hints); ++it) {
+            const std::string rawS = it->first ? it->first : "";
+            const std::string shown = mapKey(it->first);
+            const std::string lbl = tr(it->second);
+            const float bw = shown.size() <= 1 ? 22.f : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.72f : 0.88f) + 14.f);
+            cx -= bw;
+            drawBadge(cx, rawS, shown, bw);
+            cx -= 8.f;
+            const float tw = measured(m_fBody, lbl).x * 0.94f;
+            cx -= tw;
+            textMid(r, m_fBody, lbl, cx, cy, textCol, 0.94f);
+            cx -= 22.f;
+        }
+    }
+}
+
 void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
+    ensureXboxAssets();
     m_bladeSpineHits.clear();
     m_bladeRowHits.clear();
-    std::vector<int> visPages;
-    for (int p : m_settings.pageOrder)
-        if (p >= 0 && p < pageCount() && !pageHidden(p)) visPages.push_back(p);
-    if (visPages.empty()) visPages.push_back(0);
-    const int n = static_cast<int>(visPages.size());
-    int curIdx = 0;
-    for (int i = 0; i < n; ++i)
-        if (visPages[(size_t)i] == m_page) { curIdx = i; break; }
+    m_bladeGamerHit = {};
+    m_bladeSortHit = {};
+    m_bladeMusicHit = {};
 
-    // Smooth curved blade sweep animation.
-    m_bladeScroll += (static_cast<float>(curIdx) - m_bladeScroll) * (m_settings.motion ? 0.22f : 1.f);
-    if (std::abs(static_cast<float>(curIdx) - m_bladeScroll) < 0.005f) m_bladeScroll = static_cast<float>(curIdx);
+    // Build authentic Xbox 360 blade stack: Social (Orange) | Games (Green) | Homebrew (Teal) | Media (Blue) | Nintendo (Purple) | [Custom] | System (Slate-Violet)
+    std::vector<BladeDef> defs;
+    defs.push_back({-1, tr("Social"), nxui::Color(232.f / 255.f, 139.f / 255.f, 20.f / 255.f, 1.f)});
+    auto colorForPage = [](int p) -> nxui::Color {
+        switch (p) {
+            case 0: return nxui::Color(100.f / 255.f, 173.f / 255.f,  30.f / 255.f, 1.f); // Games (Xbox Green)
+            case 1: return nxui::Color( 26.f / 255.f, 156.f / 255.f, 148.f / 255.f, 1.f); // Homebrew (Teal)
+            case 2: return nxui::Color(126.f / 255.f,  76.f / 255.f, 194.f / 255.f, 1.f); // Nintendo (Purple)
+            case 3: return nxui::Color( 28.f / 255.f, 112.f / 255.f, 204.f / 255.f, 1.f); // Media (Xbox Blue)
+            default: {
+                static const nxui::Color kCustom[] = {
+                    {200.f / 255.f,  66.f / 255.f,  66.f / 255.f, 1.f},
+                    { 66.f / 255.f,  96.f / 255.f, 200.f / 255.f, 1.f},
+                    {190.f / 255.f, 110.f / 255.f,  40.f / 255.f, 1.f},
+                    { 60.f / 255.f, 150.f / 255.f, 110.f / 255.f, 1.f},
+                };
+                return kCustom[static_cast<size_t>(std::max(0, p - 4)) % 4];
+            }
+        }
+    };
+    int gamesBladeIdx = 1;
+    for (int p : m_settings.pageOrder) {
+        if (p < 0 || p >= pageCount() || pageHidden(p)) continue;
+        if (p == kGames) gamesBladeIdx = static_cast<int>(defs.size());
+        defs.push_back({p, pageName(p), colorForPage(p)});
+    }
+    defs.push_back({-2, tr("System"), nxui::Color(118.f / 255.f, 105.f / 255.f, 150.f / 255.f, 1.f)});
 
-    constexpr float kW = 1280.f, kH = 720.f, kBow = 24.f;
-    const float tab = n > 1 ? std::clamp(320.f / static_cast<float>(n - 1), 28.f, 50.f) : 50.f;
+    const int n = static_cast<int>(defs.size());
+    if (m_bladeCur < 0 || m_bladeCur >= n) m_bladeCur = std::clamp(gamesBladeIdx, 0, n - 1);
+    if (m_searchActive && defs[(size_t)m_bladeCur].kind < 0) m_bladeCur = std::clamp(gamesBladeIdx, 0, n - 1);
+    if (defs[(size_t)m_bladeCur].kind >= 0 && m_page != defs[(size_t)m_bladeCur].kind)
+        m_page = defs[(size_t)m_bladeCur].kind;
+
+    // Smooth Xbox 360 curved blade sweep (evenly paced glide, never jumpy).
+    if (m_bladeScroll < 0.f) m_bladeScroll = static_cast<float>(m_bladeCur);
+    const float cd = static_cast<float>(m_bladeCur) - m_bladeScroll;
+    if (m_settings.motion) {
+        const float cap = 0.16f * std::max(1.f, std::abs(cd));
+        m_bladeScroll += std::clamp(cd * 0.34f, -cap, cap);
+        if (std::abs(static_cast<float>(m_bladeCur) - m_bladeScroll) < 0.004f)
+            m_bladeScroll = static_cast<float>(m_bladeCur);
+    } else {
+        m_bladeScroll = static_cast<float>(m_bladeCur);
+    }
+
+    constexpr float kW = 1280.f, kH = 720.f, kBow = 26.f;
+    constexpr int kSegs = 36;
+    const float tab = n > 1 ? std::clamp(330.f / static_cast<float>(n - 1), 34.f, 48.f) : 48.f;
     auto across = [&](int c) { return std::clamp(static_cast<float>(c) - m_bladeScroll, 0.f, 1.f); };
     auto bladeX = [&](int c) {
         if (c <= 0) return 0.f;
@@ -18524,417 +18815,1387 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
         return bladeX(c) + kBow * (1.f - u * u) * (1.f - 2.f * across(c));
     };
 
-    // Metallic silver backing behind stacked blades.
-    r.drawGradientRect({0.f, 0.f, kW, kH}, nxui::Color(0.70f, 0.71f, 0.73f, 1.f), nxui::Color(0.55f, 0.56f, 0.58f, 1.f));
-    const nxui::Color silver(226.f / 255.f, 229.f / 255.f, 233.f / 255.f, 1.f);
+    // Brushed aluminum backing plate behind stacked blades.
+    r.drawGradientRect({0.f, 0.f, kW, kH}, nxui::Color(0.75f, 0.77f, 0.80f, 1.f), nxui::Color(0.54f, 0.56f, 0.60f, 1.f));
+    const nxui::Color silver(229.f / 255.f, 232.f / 255.f, 236.f / 255.f, 1.f);
 
-    // Draw open curved blade face(s).
-    constexpr int kStrips = 24;
-    const float stripH = kH / static_cast<float>(kStrips);
+    // 1) Open curved blade face(s) rendered with smooth connected quads (zero stair-stepping!).
     for (int c = 0; c < n; ++c) {
         const float prox = std::max(0.f, 1.f - std::abs(static_cast<float>(c) - m_bladeScroll));
         if (prox <= 0.01f) continue;
-        const nxui::Color base = bladeColorForPage(visPages[(size_t)c]);
-        const nxui::Color faceCol = nxui::Color::lerp(bladeShade(silver, 0.80f), base, std::sqrt(prox));
-        for (int s = 0; s < kStrips; ++s) {
-            const float y = static_cast<float>(s) * stripH;
-            const float my = y + stripH * 0.5f;
-            const float l = edge(c, my) + tab - 3.f;
-            const float ri = (c + 1 < n) ? edge(c + 1, my) + 3.f : kW;
-            if (ri > l) {
-                const float v = my / kH;
-                const float glint = 1.f - std::abs(v - 0.34f) * 1.25f;
-                const nxui::Color rowCol = bladeGloss(faceCol, 0.86f + 0.24f * std::max(0.f, glint));
-                r.drawRect({l, y, ri - l, stripH + 0.8f}, rowCol);
+        const nxui::Color base = defs[(size_t)c].color;
+        const nxui::Color faceCol = nxui::Color::lerp(bladeShade(silver, 0.82f), base, std::sqrt(prox));
+        for (int s = 0; s < kSegs; ++s) {
+            const float v0 = static_cast<float>(s) / kSegs, v1 = static_cast<float>(s + 1) / kSegs;
+            const float y0 = v0 * kH, y1 = v1 * kH;
+            const float l0 = edge(c, y0) + tab - 3.f, l1 = edge(c, y1) + tab - 3.f;
+            const float r0 = (c + 1 < n) ? edge(c + 1, y0) + 3.f : kW;
+            const float r1 = (c + 1 < n) ? edge(c + 1, y1) + 3.f : kW;
+            if (r0 <= l0 && r1 <= l1) continue;
+            auto litY = [&](float v) {
+                // Iconic Xbox 360 overhead glossy illumination: bright top-middle, deep rich bottom.
+                const float sheen = std::max(0.f, 1.f - std::abs(v - 0.28f) * 1.45f);
+                const float falloff = 1.0f - 0.34f * v * v;
+                return bladeGloss(bladeShade(faceCol, falloff), 0.90f + 0.34f * sheen);
+            };
+            const nxui::Color cTopL = litY(v0), cBotL = litY(v1);
+            const nxui::Color cTopR = bladeGloss(cTopL, 1.08f), cBotR = bladeShade(cBotL, 0.92f);
+            r.drawQuadColored({l0, y0}, {r0, y0}, {r1, y1}, {l1, y1}, cTopL, cTopR, cBotR, cBotL);
+
+            // Subtle curved glossy light wave sweeping diagonally across the upper blade face.
+            if (v0 < 0.62f) {
+                const float w0 = std::max(0.f, 1.f - v0 / 0.62f);
+                const float w1 = std::max(0.f, 1.f - v1 / 0.62f);
+                const float span0 = r0 - l0, span1 = r1 - l1;
+                const float wx0 = l0 + span0 * (0.34f + 0.24f * v0 * v0);
+                const float wx1 = l1 + span1 * (0.34f + 0.24f * v1 * v1);
+                r.drawQuadColored({wx0, y0}, {r0, y0}, {r1, y1}, {wx1, y1},
+                                  nxui::Color(1.f, 1.f, 1.f, 0.f),
+                                  nxui::Color(1.f, 1.f, 1.f, 0.16f * w0 * prox),
+                                  nxui::Color(1.f, 1.f, 1.f, 0.16f * w1 * prox),
+                                  nxui::Color(1.f, 1.f, 1.f, 0.f));
+            }
+
+            // Curved ambient drop shadows cast onto the open face by the left & right blade stacks.
+            const float shW = 20.f;
+            r.drawQuadColored({l0, y0}, {l0 + shW, y0}, {l1 + shW, y1}, {l1, y1},
+                              nxui::Color(0.f, 0.f, 0.f, 0.30f), nxui::Color(0.f, 0.f, 0.f, 0.f),
+                              nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.30f));
+            if (c + 1 < n) {
+                r.drawQuadColored({r0 - shW, y0}, {r0, y0}, {r1, y1}, {r1 - shW, y1},
+                                  nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.34f),
+                                  nxui::Color(0.f, 0.f, 0.f, 0.34f), nxui::Color(0.f, 0.f, 0.f, 0.f));
+            }
+
+            // Curved translucent top chrome header band (y <= 84) & bottom chrome legend band (y >= 626).
+            if (y1 <= 86.f) {
+                const float ba = (y1 <= 84.f) ? 1.f : (86.f - y0) / (y1 - y0);
+                r.drawQuadColored({l0, y0}, {r0, y0}, {r1, y1}, {l1, y1},
+                                  nxui::Color(0.f, 0.f, 0.f, 0.32f * ba * prox),
+                                  nxui::Color(0.f, 0.f, 0.f, 0.28f * ba * prox),
+                                  nxui::Color(0.f, 0.f, 0.f, 0.16f * ba * prox),
+                                  nxui::Color(0.f, 0.f, 0.f, 0.20f * ba * prox));
+            } else if (y0 >= 624.f) {
+                r.drawQuadColored({l0, y0}, {r0, y0}, {r1, y1}, {l1, y1},
+                                  nxui::Color(0.f, 0.f, 0.f, 0.22f * prox),
+                                  nxui::Color(0.f, 0.f, 0.f, 0.22f * prox),
+                                  nxui::Color(0.f, 0.f, 0.f, 0.38f * prox),
+                                  nxui::Color(0.f, 0.f, 0.f, 0.38f * prox));
             }
         }
+        // Crisp 1px luminous hairline borders separating top header & bottom legend bands.
+        const float hl = edge(c, 84.f) + tab, hr = (c + 1 < n) ? edge(c + 1, 84.f) : kW;
+        if (hr > hl) r.drawRect({hl, 84.f, hr - hl, 1.5f}, nxui::Color(1.f, 1.f, 1.f, 0.34f * prox));
+        const float bl = edge(c, 626.f) + tab, br = (c + 1 < n) ? edge(c + 1, 626.f) : kW;
+        if (br > bl) r.drawRect({bl, 626.f, br - bl, 1.5f}, nxui::Color(1.f, 1.f, 1.f, 0.34f * prox));
     }
 
-    // Draw curved stacked blade spines on left & right.
+    // 2) Curved 3D cylindrical brushed-silver stacked blade spines + embossed 90° vertical labels!
     for (int c = 0; c < n; ++c) {
         const float prox = std::max(0.f, 1.f - std::abs(static_cast<float>(c) - m_bladeScroll));
-        const nxui::Color base = bladeColorForPage(visPages[(size_t)c]);
-        const nxui::Color metal = nxui::Color::lerp(silver, bladeGloss(base, 1.12f), prox);
+        const nxui::Color base = defs[(size_t)c].color;
+        const bool rstack = across(c) > 0.5f;
+        const std::string vLabel = asciiLower(defs[(size_t)c].label);
+        const float labelLen = m_fBladeTab.measure(vLabel).x;
+        const float tabTop = 140.f, tabBot = std::max(310.f, tabTop + labelLen + 52.f);
         const float midX = edge(c, kH * 0.5f);
-        m_bladeSpineHits.push_back({{midX, 0.f, tab, kH}, visPages[(size_t)c]});
-        for (int s = 0; s < kStrips; ++s) {
-            const float y = static_cast<float>(s) * stripH;
-            const float my = y + stripH * 0.5f;
-            const float l = edge(c, my);
-            const float v = my / kH;
-            const float glint = 1.f - std::abs(v - 0.42f) * 1.1f;
-            const float sl = 0.78f + 0.22f * glint + 0.04f * prox;
-            r.drawRect({l, y, tab, stripH + 0.8f}, bladeShade(metal, sl));
-            r.drawRect({l, y, 2.f, stripH + 0.8f}, nxui::Color(1.f, 1.f, 1.f, 0.36f));
-            r.drawRect({l - 2.f, y, 2.f, stripH + 0.8f}, nxui::Color(0.f, 0.f, 0.f, 0.25f));
+        m_bladeSpineHits.push_back({{midX, 0.f, tab, kH}, c});
+
+        // Cylindrical metallic shading across 4 curved sub-bands + raised colored tab notch.
+        static const float kStopU[5] = {0.f, 0.16f, 0.48f, 0.84f, 1.f};
+        static const float kMulU[5]  = {0.86f, 1.06f, 0.99f, 0.88f, 0.72f};
+        for (int s = 0; s < kSegs; ++s) {
+            const float v0 = static_cast<float>(s) / kSegs, v1 = static_cast<float>(s + 1) / kSegs;
+            const float y0 = v0 * kH, y1 = v1 * kH;
+            const float l0 = edge(c, y0), l1 = edge(c, y1);
+            auto spineColor = [&](float v, float y, float uFrac) -> nxui::Color {
+                const float glint = std::max(0.f, 1.f - std::abs(v - 0.38f) * 1.25f);
+                const float yLit = 0.76f + 0.24f * glint + 0.05f * prox;
+                const float inTab = std::clamp(std::min(y - tabTop, tabBot - y) / 14.f, 0.f, 1.f);
+                // Active blade tints the entire spine gently; all blades show a colored accent on their tab notch.
+                const float tintAmt = std::clamp(prox * 0.82f + inTab * (0.20f + 0.18f * prox), 0.f, 1.f);
+                const nxui::Color metal = nxui::Color::lerp(silver, bladeGloss(base, 1.15f), tintAmt);
+                // Recessed metallic groove outside the tab area on the outer side of the spine.
+                const bool outerSide = rstack ? (uFrac > 0.55f) : (uFrac < 0.45f);
+                const float groove = outerSide ? (0.86f + 0.14f * inTab) : 1.f;
+                return bladeShade(metal, yLit * groove);
+            };
+            for (int k = 0; k < 4; ++k) {
+                const float uA = kStopU[k], uB = kStopU[k + 1];
+                const nxui::Color c00 = bladeShade(spineColor(v0, y0, uA), kMulU[k]);
+                const nxui::Color c10 = bladeShade(spineColor(v0, y0, uB), kMulU[k + 1]);
+                const nxui::Color c11 = bladeShade(spineColor(v1, y1, uB), kMulU[k + 1]);
+                const nxui::Color c01 = bladeShade(spineColor(v1, y1, uA), kMulU[k]);
+                r.drawQuadColored({l0 + tab * uA, y0}, {l0 + tab * uB, y0},
+                                  {l1 + tab * uB, y1}, {l1 + tab * uA, y1},
+                                  c00, c10, c11, c01);
+            }
+            // Crisp specular chrome edge + dark seam separating blades
+            r.drawQuadColored({l0, y0}, {l0 + 2.f, y0}, {l1 + 2.f, y1}, {l1, y1},
+                              nxui::Color(1.f, 1.f, 1.f, 0.48f), nxui::Color(1.f, 1.f, 1.f, 0.08f),
+                              nxui::Color(1.f, 1.f, 1.f, 0.08f), nxui::Color(1.f, 1.f, 1.f, 0.48f));
+            r.drawQuadColored({l0 - 3.f, y0}, {l0, y0}, {l1, y1}, {l1 - 3.f, y1},
+                              nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.34f),
+                              nxui::Color(0.f, 0.f, 0.f, 0.34f), nxui::Color(0.f, 0.f, 0.f, 0.f));
         }
-        // Subtle vertical spine accent bar + rotated initial/index marker.
-        const float lx = edge(c, 210.f) + tab * 0.5f;
-        const std::string pTitle = asciiLower(pageName(visPages[(size_t)c]));
-        const std::string mark = pTitle.empty() ? "?" : pTitle.substr(0, 1);
-        const nxui::Color ink = nxui::Color::lerp(nxui::Color(0.35f, 0.37f, 0.41f, 1.f), bladeShade(base, 0.42f), prox);
-        r.drawRoundedRect({lx - 13.f, 168.f, 26.f, 26.f}, base.withAlpha(0.28f + 0.55f * prox), 13.f);
-        textMid(r, m_fBadge, mark, lx - measured(m_fBadge, mark).x * 0.5f, 181.f,
-                prox > 0.5f ? kWhite : ink);
+
+        // True 90° vertical embossed lowercase text running down the blade tab (authentic Xbox 360!).
+        const float textScale = tab >= 40.f ? 1.f : 0.82f;
+        const nxui::Vec2 dim = m_fBladeTab.measure(vLabel);
+        const float tx = edge(c, tabTop + dim.x * textScale * 0.5f) + (tab - dim.y * textScale) * 0.5f;
+        const float ty = tabTop + 22.f;
+        const nxui::Color embossLight(1.f, 1.f, 1.f, 0.58f);
+        const nxui::Color inkCol = nxui::Color::lerp(nxui::Color(0.30f, 0.33f, 0.37f, 1.f), bladeShade(base, 0.34f), prox);
+        m_fBladeTab.drawVertical(r, vLabel, {tx - 1.f, ty + 1.f}, embossLight, textScale, false);
+        m_fBladeTab.drawVertical(r, vLabel, {tx, ty}, inkCol, textScale, false);
     }
 
-    // Content inside open blade (fades out while sweeping between blades).
-    const float slide = std::min(1.f, std::abs(static_cast<float>(curIdx) - m_bladeScroll) * 1.6f);
+    // 3) Open blade interior (fades cleanly during blade sweep).
+    const float slide = std::min(1.f, std::abs(static_cast<float>(m_bladeCur) - m_bladeScroll) * 1.6f);
     const float A = a * (1.f - slide);
     if (A <= 0.02f) return;
 
-    const float left = edge(curIdx, kH * 0.5f) + tab + 28.f;
-    const float right = ((curIdx + 1 < n) ? edge(curIdx + 1, kH * 0.5f) : kW) - 28.f;
-    const nxui::Color base = bladeColorForPage(visPages[(size_t)curIdx]);
-    const auto& page = games();
-    const int count = static_cast<int>(page.size());
-    const int curSel = count > 0 ? std::clamp(sel(), 0, count - 1) : 0;
+    const BladeDef& curBlade = defs[(size_t)m_bladeCur];
+    const nxui::Color base = curBlade.color;
+    const float left = edge(m_bladeCur, kH * 0.5f) + tab + 26.f;
+    const float right = ((m_bladeCur + 1 < n) ? edge(m_bladeCur + 1, kH * 0.5f) : kW) - 26.f;
+    const float innerW = std::max(300.f, right - left);
 
-    // Header title (lowercase like the 2005 Xbox 360 dashboard).
-    const std::string header = m_searchActive ? trf("Search: {text}", {m_searchQuery}) : asciiLower(pageName(m_page));
-    textMid(r, m_fTitle, fit(m_fTitle, header, std::max(200.f, right - left - 360.f), 1.05f), left, 54.f, kWhite.withAlpha(A), 1.05f);
-    drawStatusBarOnly(r, A);
+    // --- TOP CHROME BAND: Lowercase Title + Sort Pill + Authentic Xbox 360 Status Cluster ---
+    const std::string header = m_searchActive ? trf("Search: {text}", {m_searchQuery}) : asciiLower(curBlade.label);
+    const float titleMaxW = std::max(160.f, innerW * 0.42f);
+    const std::string fitTitle = fit(m_fTitle, header, titleMaxW, 1.05f);
+    textMid(r, m_fTitle, fitTitle, left, 42.f, kWhite.withAlpha(A), 1.05f);
 
-    // Gamer Card (top-left of open blade).
-    const float pw = std::min(490.f, std::max(280.f, (right - left) * 0.54f));
-    const nxui::Rect gc{left, 114.f, pw, 102.f};
-    r.drawRoundedRect({gc.x + 2.f, gc.y + 4.f, gc.width, gc.height}, nxui::Color(0.f, 0.f, 0.f, 0.25f * A), 10.f);
-    r.drawRoundedRect(gc, bladeGloss(base, 1.58f).withAlpha(0.90f * A), 9.f);
-    r.drawRoundedRect({gc.x + 3.f, gc.y + 3.f, gc.width - 6.f, 27.f}, bladeShade(base, 0.48f).withAlpha(0.94f * A), 7.f);
-    textMid(r, m_fBadge, fit(m_fBadge, m_profileName.empty() ? tr("Player") : m_profileName, gc.width - 110.f), gc.x + 12.f, gc.y + 16.f, kWhite.withAlpha(A));
-    textMid(r, m_fBadge, m_clock, gc.x + gc.width - 12.f - measured(m_fBadge, m_clock).x, gc.y + 16.f, kWhite.withAlpha(A));
-    const nxui::Rect av{gc.x + 10.f, gc.y + 37.f, 56.f, 56.f};
-    r.drawRoundedRect(av, bladeShade(base, 0.62f).withAlpha(A), 6.f);
-    if (m_avatar && m_avatar->valid()) r.drawTextureRounded(m_avatar.get(), {av.x + 2.f, av.y + 2.f, 52.f, 52.f}, 5.f, kWhite.withAlpha(A));
-    else icon(r, "user", av.x + 28.f, av.y + 28.f, 28.f, kWhite.withAlpha(A));
-
-    std::uint64_t totalSecs = 0;
-    for (const Game& gm : m_pages[kGames]) totalSecs += gm.playSeconds;
-    const std::string statsLabels[3] = {tr("Games"), tr("Played"), tr("Battery")};
-    const std::string statsVals[3] = {
-        std::to_string(m_pages[kGames].size()),
-        totalSecs ? playTime(totalSecs) : std::string("-"),
-        m_battery.empty() ? std::string("-") : m_battery
-    };
-    const nxui::Color cink = bladeShade(base, 0.22f).withAlpha(A);
-    for (int k = 0; k < 3; ++k) {
-        const float ry = gc.y + 42.f + static_cast<float>(k) * 20.f;
-        textMid(r, m_fBadge, statsLabels[k], gc.x + 80.f, ry, cink, 0.90f);
-        const float vw = measured(m_fBadge, statsVals[k]).x * 0.90f;
-        textMid(r, m_fBadge, statsVals[k], gc.x + gc.width - 14.f - vw, ry, cink, 0.90f);
+    if (curBlade.kind >= 0 && !m_searchActive && (curBlade.kind == kGames || curBlade.kind == kHomebrew)) {
+        const std::string sortTxt = tr(kSortNames[m_settings.sort]);
+        const float sw = measured(m_fBadge, sortTxt).x * 0.90f + 34.f;
+        const float sx = left + measured(m_fTitle, fitTitle).x * 1.05f + 16.f;
+        if (sx + sw < right - 260.f) {
+            m_bladeSortHit = {sx, 27.f, sw, 30.f};
+            r.drawRoundedRect(m_bladeSortHit, nxui::Color(1.f, 1.f, 1.f, 0.16f * A), 15.f);
+            r.drawRoundedRectOutline(m_bladeSortHit, nxui::Color(1.f, 1.f, 1.f, 0.34f * A), 15.f, 1.f);
+            icon(r, "sort", sx + 14.f, 42.f, 14.f, kWhite.withAlpha(0.92f * A));
+            textMid(r, m_fBadge, sortTxt, sx + 26.f, 42.f, kWhite.withAlpha(0.94f * A), 0.90f);
+        }
     }
 
-    // Glass list panel (6 visible rows, smooth scroll).
+    // Native Xbox 360 top-right status strip honoring user's statusBarOrder.
+    {
+        float rx = right;
+        const float cy = 42.f;
+        const nxui::Color stInk = kWhite.withAlpha(0.94f * A);
+        for (auto it = m_settings.statusBarOrder.rbegin(); it != m_settings.statusBarOrder.rend(); ++it) {
+            const std::string& id = *it;
+            if (id == "battery") {
+                const float bw = measured(m_fPill, m_battery).x * 0.88f;
+                rx -= bw;
+                textMid(r, m_fPill, m_battery, rx, cy, stInk, 0.88f);
+                if (m_charging) {
+                    rx -= 18.f;
+                    switchu::battery_drawing::drawLightningBolt(r, {rx, cy - 8.f, 16.f, 16.f}, kGreen.withAlpha(A),
+                                                                nxui::Color(0.f, 0.f, 0.f, 0.25f * A), 0.f);
+                }
+                rx -= 30.f;
+                const int charge = m_battery.empty() ? -1 : std::atoi(m_battery.c_str());
+                const nxui::Rect bat{rx, cy - 7.f, 24.f, 14.f};
+                r.drawRoundedRectOutline(bat, stInk, 3.f, 1.8f);
+                r.drawRoundedRect({bat.right() + 1.f, cy - 3.f, 2.5f, 6.f}, stInk, 1.f);
+                if (charge >= 0) {
+                    const float fill = (bat.width - 5.f) * clamp01(static_cast<float>(charge) / 100.f);
+                    r.drawRoundedRect({bat.x + 2.5f, bat.y + 2.5f, std::max(2.f, fill), bat.height - 5.f},
+                                      (charge <= 15 ? kRed : m_charging ? kGreen : kWhite).withAlpha(A), 1.f);
+                }
+                rx -= 16.f;
+            } else if (id == "user") {
+                const float cw = measured(m_fPill, m_clock).x * 0.90f;
+                rx -= cw;
+                textMid(r, m_fPill, m_clock, rx, cy, stInk, 0.90f);
+                rx -= 14.f;
+                r.drawCircle({rx, cy}, 4.5f, (m_online ? kGreen : nxui::Color(0.75f, 0.78f, 0.82f, 0.65f)).withAlpha(A), 14);
+                rx -= 14.f;
+            } else if (id == "nowplaying" && m_settings.showNowPlaying && musicActuallyPlaying()) {
+                const std::string np = fit(m_fBadge, switubeOn() ? m_sp.track : m_audio.trackName(), 150.f, 0.88f);
+                if (!np.empty()) {
+                    const float nw = measured(m_fBadge, np).x * 0.88f;
+                    rx -= nw;
+                    textMid(r, m_fBadge, np, rx, cy, stInk, 0.88f);
+                    rx -= 20.f;
+                    icon(r, "music", rx + 8.f, cy, 15.f, kWhite.withAlpha(A));
+                    rx -= 14.f;
+                }
+            } else if (id == "bell" && m_settings.showBell) {
+                if (m_unread > 0) {
+                    const std::string ur = m_unread > 99 ? "99+" : std::to_string(m_unread);
+                    const float uw = measured(m_fBadge, ur).x * 0.88f;
+                    rx -= uw;
+                    textMid(r, m_fBadge, ur, rx, cy, stInk, 0.88f);
+                    rx -= 6.f;
+                }
+                rx -= 18.f;
+                icon(r, "bell", rx + 9.f, cy, 16.f, stInk);
+                rx -= 14.f;
+            } else if (id == "players" && m_settings.players) {
+                const std::string pl = m_playersTotal < 0 ? "?" : std::to_string(m_playersTotal);
+                const float pw0 = measured(m_fBadge, pl).x * 0.88f;
+                rx -= pw0;
+                textMid(r, m_fBadge, pl, rx, cy, stInk, 0.88f);
+                rx -= 22.f;
+                icon(r, "friends", rx + 9.f, cy, 16.f, stInk);
+                rx -= 14.f;
+            } else if (id == "free" && m_settings.showFree && !m_free.empty()) {
+                const float fw = measured(m_fBadge, m_free).x * 0.88f;
+                rx -= fw;
+                textMid(r, m_fBadge, m_free, rx, cy, stInk, 0.88f);
+                rx -= 22.f;
+                icon(r, "sdcard", rx + 9.f, cy, 15.f, stInk);
+                rx -= 14.f;
+            } else if (id == "temp" && m_settings.showTemp && m_temp >= 0) {
+                const std::string tp = std::to_string(m_temp) + "\xC2\xB0";
+                const float tw = measured(m_fBadge, tp).x * 0.88f;
+                rx -= tw;
+                textMid(r, m_fBadge, tp, rx, cy, stInk, 0.88f);
+                rx -= 20.f;
+                icon(r, "thermo", rx + 9.f, cy, 15.f, stInk);
+                rx -= 14.f;
+            }
+        }
+    }
+
+    // --- AUTHENTIC 2005 XBOX 360 GAMER CARD (top-left of open blade) ---
+    const float pw = std::min(486.f, std::max(290.f, innerW * 0.53f));
+    const nxui::Rect gc{left, 102.f, pw, 106.f};
+    m_bladeGamerHit = gc;
+    r.drawRoundedRect({gc.x + 2.f, gc.y + 4.f, gc.width, gc.height}, nxui::Color(0.f, 0.f, 0.f, 0.30f * A), 10.f);
+    r.drawRoundedRect(gc, bladeGloss(base, 1.72f).withAlpha(0.95f * A), 9.f);
+    r.drawRoundedRectOutline(gc, nxui::Color(1.f, 1.f, 1.f, 0.65f * A), 9.f, 1.5f);
+    // Dark glossy Gamertag header bar
+    const nxui::Rect gcBar{gc.x + 3.f, gc.y + 3.f, gc.width - 6.f, 28.f};
+    r.drawRoundedRect(gcBar, bladeShade(base, 0.44f).withAlpha(0.96f * A), 7.f);
+    r.drawRoundedRect({gcBar.x + 1.f, gcBar.y + 1.f, gcBar.width - 2.f, 12.f}, nxui::Color(1.f, 1.f, 1.f, 0.16f * A), 6.f);
+    r.drawCircle({gcBar.x + 13.f, gcBar.y + 14.f}, 4.5f, (m_online ? nxui::Color(0.45f, 0.92f, 0.18f, A) : nxui::Color(0.75f, 0.78f, 0.82f, 0.65f * A)), 14);
+    textMid(r, m_fBadge, fit(m_fBadge, m_profileName.empty() ? tr("Player") : m_profileName, gc.width - 130.f),
+            gcBar.x + 25.f, gcBar.y + 14.f, kWhite.withAlpha(A));
+    textMid(r, m_fBadge, m_clock, gcBar.right() - 10.f - measured(m_fBadge, m_clock).x * 0.90f, gcBar.y + 14.f, kWhite.withAlpha(0.92f * A), 0.90f);
+
+    // Framed square Gamerpic avatar
+    const nxui::Rect av{gc.x + 10.f, gc.y + 38.f, 58.f, 58.f};
+    r.drawRoundedRect(av, bladeShade(base, 0.56f).withAlpha(A), 6.f);
+    if (m_avatar && m_avatar->valid()) r.drawTextureRounded(m_avatar.get(), {av.x + 2.f, av.y + 2.f, 54.f, 54.f}, 5.f, kWhite.withAlpha(A));
+    else icon(r, "friends", av.x + 29.f, av.y + 29.f, 28.f, kWhite.withAlpha(A));
+
+    // Reputation 5 Golden Stars + Gamerscore (G) + Games & Playtime
+    const nxui::Color cink = bladeShade(base, 0.20f).withAlpha(A);
+    const nxui::Color cmuted = bladeShade(base, 0.36f).withAlpha(0.88f * A);
+    const float sx0 = gc.x + 80.f;
+    textMid(r, m_fBadge, tr("Reputation"), sx0, gc.y + 47.f, cmuted, 0.82f);
+    for (int st = 0; st < 5; ++st) {
+        drawXboxStar(r, gc.right() - 18.f - static_cast<float>(4 - st) * 16.f, gc.y + 47.f, 6.5f,
+                     nxui::Color(0.92f, 0.68f, 0.08f, A));
+    }
+    // Gamerscore row
+    textMid(r, m_fBadge, tr("Gamerscore"), sx0, gc.y + 68.f, cmuted, 0.82f);
+    const std::string gsVal = std::to_string(m_xboxGamerscore);
+    const float gsw = measured(m_fBadge, gsVal).x * 0.92f;
+    textMid(r, m_fBadge, gsVal, gc.right() - 12.f - gsw, gc.y + 68.f, cink, 0.92f);
+    drawXboxGamerscoreIcon(r, m_fBadge, gc.right() - 24.f - gsw, gc.y + 68.f, 7.5f,
+                           bladeShade(base, 0.42f).withAlpha(A), kWhite.withAlpha(A));
+    // Playtime / Games row
+    std::uint64_t totalSecs = 0;
+    for (const Game& gm : m_pages[kGames]) totalSecs += gm.playSeconds;
+    const std::string playSummary = std::to_string(m_pages[kGames].size()) + " " + tr("Games") + "  \xE2\x80\xA2  "
+                                  + (totalSecs ? playTime(totalSecs) : std::string("-"));
+    textMid(r, m_fBadge, fit(m_fBadge, playSummary, gc.width - 96.f, 0.82f), sx0, gc.y + 88.f, cink, 0.82f);
+
+    // --- BUILD ITEMS FOR ACTIVE BLADE (Library vs Social vs System) ---
+    std::vector<BladeAction> actions;
+    if (curBlade.kind == -1) { // Social (Live Orange)
+        actions.push_back({tr("Discord"), tr("Chat and voice channels"), "discord", "discord"});
+        actions.push_back({tr("Profile & Friends"), m_profileName.empty() ? tr("Player") : m_profileName, "friends", "profile"});
+        actions.push_back({tr("Achievements"), std::to_string(m_xboxGamerscore) + " G", "trophy", "trophies"});
+        actions.push_back({tr("News"), tr("Nintendo & launcher updates"), "news", "news"});
+        actions.push_back({tr("Notifications"), m_unread > 0 ? std::to_string(m_unread) : tr("All caught up"), "bell", "notifications"});
+        actions.push_back({tr("Switch User"), tr("Change active console profile"), "home", "users"});
+    } else if (curBlade.kind == -2) { // System (Slate-Violet)
+        actions.push_back({tr("Settings"), tr("Appearance, Home, Sound & Console"), "gear", "settings"});
+        actions.push_back({tr("Quick Settings"), tr("Volume, brightness, Wi-Fi & music"), "sun", "quick"});
+        actions.push_back({tr("Controls"), tr("Button mapping & controller glyphs"), "pad", "controls"});
+        actions.push_back({tr("Bluetooth Audio"), tr("Pair headphones & speakers"), "bluetooth", "bluetooth"});
+        actions.push_back({tr("Storage"), m_free.empty() ? tr("Manage console & SD storage") : m_free, "sdcard", "storage"});
+        actions.push_back({tr("Homebrew Updates"), m_updates.empty() ? tr("Check for .nro updates") : std::to_string(m_updates.size()), "download", "hbupdates"});
+        actions.push_back({tr("System Updates"), tr("Check GitHub for TheLauncherNX updates"), "arrows", "updates"});
+        actions.push_back({tr("Power"), tr("Sleep, Restart, Shut down or Hekate"), "power", "power"});
+    }
+
+    const bool isLibrary = (curBlade.kind >= 0);
+    const auto& page = games();
+    const int count = isLibrary ? static_cast<int>(page.size()) : static_cast<int>(actions.size());
+    int curSel = 0;
+    if (count > 0) {
+        if (isLibrary) curSel = std::clamp(sel(), 0, count - 1);
+        else {
+            int& asel = m_bladeActionSel[curBlade.kind == -1 ? 0 : 1];
+            asel = std::clamp(asel, 0, count - 1);
+            curSel = asel;
+        }
+    }
+
+    // --- GLOSSY SELECTION LIST PANEL (6 visible rows) ---
     constexpr int kRows = 6;
     constexpr float kRowH = 46.f;
-    const float listY = 230.f, listH = kRows * kRowH + 16.f;
+    const float listY = 220.f, listH = kRows * kRowH + 16.f;
     const nxui::Rect lp{left, listY, pw, listH};
     r.drawRoundedRect(lp, nxui::Color(1.f, 1.f, 1.f, 0.14f * A), 8.f);
-    r.drawRoundedRectOutline(lp, nxui::Color(1.f, 1.f, 1.f, 0.24f * A), 8.f, 1.f);
+    r.drawRoundedRectOutline(lp, nxui::Color(1.f, 1.f, 1.f, 0.30f * A), 8.f, 1.2f);
 
     if (count == 0) {
-        textMid(r, m_fBody, tr("Nothing here yet"), lp.x + 20.f, lp.y + listH * 0.5f, kWhite.withAlpha(0.85f * A));
+        textMid(r, m_fBody, tr("Nothing here yet"), lp.x + 20.f, lp.y + listH * 0.5f, kWhite.withAlpha(0.88f * A));
     } else {
         const float wantTop = std::clamp(static_cast<float>(curSel) - 2.5f, 0.f, static_cast<float>(std::max(0, count - kRows)));
-        m_bladeItemScroll += (wantTop - m_bladeItemScroll) * (m_settings.motion ? 0.25f : 1.f);
-        if (std::abs(wantTop - m_bladeItemScroll) < 0.01f) m_bladeItemScroll = wantTop;
+        if (!m_bladeTouchDrag) {
+            m_bladeItemScroll += (wantTop - m_bladeItemScroll) * (m_settings.motion ? 0.25f : 1.f);
+            if (std::abs(wantTop - m_bladeItemScroll) < 0.01f) m_bladeItemScroll = wantTop;
+        }
         const float top = m_bladeItemScroll;
         const float y0 = listY + 8.f;
-        const float selY = std::clamp(y0 + (static_cast<float>(curSel) - top) * kRowH, y0, y0 + static_cast<float>(kRows - 1) * kRowH);
-        r.drawRoundedRect({lp.x + 4.f, selY + 1.f, pw - 8.f, kRowH - 2.f}, bladeGloss(base, 1.48f).withAlpha(0.95f * A), 7.f);
-        r.drawRoundedRect({lp.x + 6.f, selY + 3.f, pw - 12.f, (kRowH - 6.f) * 0.5f}, nxui::Color(1.f, 1.f, 1.f, 0.28f * A), 6.f);
+        const bool hasBar = count > kRows;
+        const float rw = pw - (hasBar ? 12.f : 0.f);
+        const float targetSelY = std::clamp(y0 + (static_cast<float>(curSel) - top) * kRowH, y0, y0 + static_cast<float>(kRows - 1) * kRowH);
+        if (m_bladeSelAnimY < 0.f || !m_settings.motion) m_bladeSelAnimY = targetSelY;
+        else m_bladeSelAnimY += (targetSelY - m_bladeSelAnimY) * 0.34f;
+        const float selY = m_bladeSelAnimY;
 
-        r.pushClipRect({lp.x, listY + 4.f, pw, listH - 8.f});
+        // Authentic 2005 glossy selection pill (drop shadow + pale bright body + top specular sheen)
+        r.drawRoundedRect({lp.x + 5.f, selY + 3.f, rw - 10.f, kRowH - 2.f}, nxui::Color(0.f, 0.f, 0.f, 0.24f * A), 7.f);
+        r.drawRoundedRect({lp.x + 4.f, selY + 1.f, rw - 8.f, kRowH - 2.f}, bladeGloss(base, 1.56f).withAlpha(0.96f * A), 7.f);
+        r.drawRoundedRect({lp.x + 6.f, selY + 2.5f, rw - 12.f, (kRowH - 6.f) * 0.5f}, nxui::Color(1.f, 1.f, 1.f, 0.36f * A), 5.5f);
+        r.drawRoundedRectOutline({lp.x + 4.f, selY + 1.f, rw - 8.f, kRowH - 2.f}, nxui::Color(1.f, 1.f, 1.f, 0.65f * A), 7.f, 1.f);
+
+        r.pushClipRect({lp.x, listY + 4.f, rw, listH - 8.f});
         for (int i = std::max(0, static_cast<int>(top)); i < count && i <= static_cast<int>(top) + kRows; ++i) {
             const float ry = y0 + (static_cast<float>(i) - top) * kRowH;
-            const nxui::Rect rowRect{lp.x + 4.f, ry, pw - 8.f, kRowH};
+            const nxui::Rect rowRect{lp.x + 4.f, ry, rw - 8.f, kRowH};
             m_bladeRowHits.push_back({rowRect, i});
             const bool isSel = (i == curSel);
-            if (!isSel) r.drawRect({lp.x + 12.f, ry + kRowH - 1.f, pw - 24.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.24f * A));
-            const Game& g = page[(size_t)i];
-            const auto artIt = m_art.find(g.id);
+            if (!isSel) r.drawRect({lp.x + 12.f, ry + kRowH - 1.f, rw - 24.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.22f * A));
+
             const nxui::Rect ic{lp.x + 16.f, ry + 6.f, 34.f, 34.f};
-            if (g.action == "grid") drawGameCardGlyph(r, ic.x + 17.f, ic.y + 17.f, 22.f, isSel ? bladeShade(base, 0.25f).withAlpha(A) : kWhite.withAlpha(A), true);
-            else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid())
-                r.drawTextureRounded(artIt->second.icon.get(), ic, 6.f, kWhite.withAlpha(A));
-            else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid())
-                drawCover(r, artIt->second.card.get(), ic, 6.f, kWhite.withAlpha(A));
-            else
-                r.drawRoundedRect(ic, nxui::Color(0.f, 0.f, 0.f, 0.25f * A), 6.f);
-            const std::string nm = fit(m_fBody, g.name, pw - 74.f, 0.95f);
-            textMid(r, m_fBody, nm, lp.x + 60.f, ry + kRowH * 0.5f,
-                    isSel ? bladeShade(base, 0.20f).withAlpha(A) : kWhite.withAlpha(A), 0.95f);
+            if (isLibrary) {
+                const Game& g = page[(size_t)i];
+                const auto artIt = m_art.find(g.id);
+                const bool onCart = m_gameCard.status == GameCardStatus::Ready && m_gameCard.contains(g.id);
+                if (g.action == "grid") {
+                    drawGameCardGlyph(r, ic.x + 17.f, ic.y + 17.f, 22.f, isSel ? cink : kWhite.withAlpha(A), true);
+                } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
+                    r.drawTextureRounded(artIt->second.icon.get(), ic, 5.f, kWhite.withAlpha(A));
+                } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
+                    drawCover(r, artIt->second.card.get(), ic, 5.f, kWhite.withAlpha(A));
+                } else {
+                    r.drawRoundedRect(ic, nxui::Color(0.f, 0.f, 0.f, 0.25f * A), 5.f);
+                }
+                const bool running = isRunning(g.id);
+                const float badgePad = (running ? 20.f : 0.f) + (onCart ? 22.f : 0.f);
+                const std::string nm = fit(m_fBody, g.name, rw - 76.f - badgePad, 0.96f);
+                textMid(r, m_fBody, nm, lp.x + 60.f, ry + kRowH * 0.5f, isSel ? cink : kWhite.withAlpha(A), 0.96f);
+                float bx = lp.x + rw - 16.f;
+                if (running) {
+                    r.drawCircle({bx - 5.f, ry + kRowH * 0.5f}, 5.f, nxui::Color(0.42f, 0.90f, 0.16f, A), 14);
+                    bx -= 18.f;
+                }
+                if (onCart) {
+                    drawGameCardGlyph(r, bx - 7.f, ry + kRowH * 0.5f, 16.f, isSel ? cink : kWhite.withAlpha(0.90f * A), false);
+                }
+            } else {
+                const BladeAction& act = actions[(size_t)i];
+                icon(r, act.icon, ic.x + 17.f, ic.y + 17.f, 22.f, isSel ? cink : kWhite.withAlpha(0.92f * A));
+                const std::string nm = fit(m_fBody, act.label, rw - 76.f, 0.96f);
+                textMid(r, m_fBody, nm, lp.x + 60.f, ry + kRowH * 0.5f, isSel ? cink : kWhite.withAlpha(A), 0.96f);
+            }
         }
         r.popClipRect();
 
-        // Right-hand Detail Panel (cover/logo + title + developer/playtime).
-        const float dx = left + pw + 26.f, dw = right - dx;
-        if (dw >= 180.f) {
-            const Game& g = page[(size_t)curSel];
-            const nxui::Rect dp{dx, 114.f, dw, listY + listH - 114.f};
-            r.drawRoundedRect(dp, nxui::Color(0.f, 0.f, 0.f, 0.16f * A), 10.f);
-            r.drawRoundedRectOutline(dp, nxui::Color(1.f, 1.f, 1.f, 0.22f * A), 10.f, 1.f);
-            const auto artIt = m_art.find(g.id);
-            const float artH = std::min(256.f, dw * 0.95f);
-            const nxui::Rect artBox{dp.x + 18.f, dp.y + 18.f, dp.width - 36.f, artH};
-            if (g.action == "grid") {
-                drawGameCardGlyph(r, artBox.x + artBox.width * 0.5f, artBox.y + artBox.height * 0.5f, 110.f, kWhite.withAlpha(0.9f * A), true);
-            } else if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()) {
-                drawCover(r, artIt->second.bg.get(), artBox, 10.f, kWhite.withAlpha(A));
-            } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
-                drawCover(r, artIt->second.card.get(), artBox, 10.f, kWhite.withAlpha(A),
-                          artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
-            } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
-                r.drawTextureRounded(artIt->second.icon.get(), {artBox.x + (artBox.width - 140.f) * 0.5f, artBox.y + (artBox.height - 140.f) * 0.5f, 140.f, 140.f}, 18.f, kWhite.withAlpha(A));
+        if (hasBar) {
+            const float bh = kRows * kRowH;
+            const float th = std::max(28.f, bh * static_cast<float>(kRows) / static_cast<float>(count));
+            const float ty = y0 + (bh - th) * (top / static_cast<float>(std::max(1, count - kRows)));
+            r.drawRoundedRect({lp.right() - 8.f, y0, 3.5f, bh}, nxui::Color(1.f, 1.f, 1.f, 0.18f * A), 1.5f);
+            r.drawRoundedRect({lp.right() - 8.f, ty, 3.5f, th}, nxui::Color(1.f, 1.f, 1.f, 0.78f * A), 1.5f);
+        }
+
+        // --- RIGHT-HAND DARK GLOSSY SHOWCASE / EMBLEM PANEL ---
+        const float dx = left + pw + 24.f, dw = right - dx;
+        if (dw >= 190.f) {
+            const nxui::Rect dp{dx, 102.f, dw, listY + listH - 102.f};
+            r.drawRoundedRect({dp.x + 2.f, dp.y + 4.f, dp.width, dp.height}, nxui::Color(0.f, 0.f, 0.f, 0.28f * A), 10.f);
+            r.drawRoundedRect(dp, nxui::Color(0.06f, 0.08f, 0.11f, 0.86f * A), 10.f);
+            r.drawRoundedRect({dp.x + 2.f, dp.y + 2.f, dp.width - 4.f, 6.f}, bladeGloss(base, 1.15f).withAlpha(0.95f * A), 3.f);
+            r.drawRoundedRectOutline(dp, nxui::Color(1.f, 1.f, 1.f, 0.28f * A), 10.f, 1.2f);
+
+            const bool npShow = musicActuallyPlaying();
+            const float npH = npShow ? 54.f : 0.f;
+
+            if (isLibrary) {
+                const Game& g = page[(size_t)curSel];
+                const auto artIt = m_art.find(g.id);
+                const float artH = std::min(220.f, dp.height - 160.f - npH);
+                const nxui::Rect artBox{dp.x + 16.f, dp.y + 18.f, dp.width - 32.f, std::max(120.f, artH)};
+                r.drawRoundedRect(artBox, nxui::Color(0.12f, 0.14f, 0.18f, A), 8.f);
+                if (g.action == "grid") {
+                    drawGameCardGlyph(r, artBox.x + artBox.width * 0.5f, artBox.y + artBox.height * 0.5f, 88.f, kWhite.withAlpha(0.92f * A), true);
+                } else if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid()) {
+                    drawCover(r, artIt->second.bg.get(), artBox, 8.f, kWhite.withAlpha(A));
+                    if (artIt->second.logo && artIt->second.logo->valid()) {
+                        r.drawGradientRect({artBox.x, artBox.bottom() - 78.f, artBox.width, 78.f},
+                                           nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.65f * A));
+                        const float lw = static_cast<float>(artIt->second.logo->width());
+                        const float lh = static_cast<float>(artIt->second.logo->height());
+                        const float s = std::min((artBox.width - 28.f) / std::max(1.f, lw), 76.f / std::max(1.f, lh));
+                        r.drawTexture(artIt->second.logo.get(),
+                                      {artBox.x + (artBox.width - lw * s) * 0.5f, artBox.bottom() - lh * s - 10.f, lw * s, lh * s},
+                                      kWhite.withAlpha(A));
+                    }
+                } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
+                    drawCover(r, artIt->second.card.get(), artBox, 8.f, kWhite.withAlpha(A),
+                              artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
+                } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
+                    const float side = std::min(artBox.width, artBox.height) * 0.72f;
+                    r.drawTextureRounded(artIt->second.icon.get(),
+                                         {artBox.x + (artBox.width - side) * 0.5f, artBox.y + (artBox.height - side) * 0.5f, side, side},
+                                         14.f, kWhite.withAlpha(A));
+                }
+                r.drawRoundedRectOutline(artBox, nxui::Color(1.f, 1.f, 1.f, 0.24f * A), 8.f, 1.f);
+
+                const float divY = artBox.bottom() + 12.f;
+                r.drawRect({dp.x + 16.f, divY, dp.width - 32.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.20f * A));
+                textMid(r, m_fLabel, fit(m_fLabel, g.name, dp.width - 32.f, 0.90f), dp.x + 16.f, divY + 24.f, kWhite.withAlpha(A), 0.90f);
+                const std::string dev = g.author.empty() ? (g.homebrew ? tr("Homebrew") : tr("Nintendo Switch")) : g.author;
+                textMid(r, m_fBody, fit(m_fBody, dev, dp.width - 32.f, 0.84f), dp.x + 16.f, divY + 50.f, nxui::Color(0.75f, 0.78f, 0.82f, A), 0.84f);
+                const std::string pt = g.playSeconds ? playTime(g.playSeconds) : tr("Never played");
+                textMid(r, m_fBadge, pt, dp.x + 16.f, divY + 74.f, bladeGloss(base, 1.45f).withAlpha(A), 0.90f);
+                if (isRunning(g.id)) {
+                    const std::string rn = tr("Running");
+                    const float rnw = measured(m_fBadge, rn).x * 0.86f + 16.f;
+                    r.drawRoundedRect({dp.right() - 16.f - rnw, divY + 62.f, rnw, 24.f}, nxui::Color(0.24f, 0.68f, 0.14f, A), 12.f);
+                    textMid(r, m_fBadge, rn, dp.right() - 8.f - rnw, divY + 74.f, kWhite.withAlpha(A), 0.86f);
+                }
+            } else {
+                const BladeAction& act = actions[(size_t)curSel];
+                const float ecx = dp.x + dp.width * 0.5f, ecy = dp.y + 120.f;
+                r.drawCircle({ecx, ecy}, 64.f, bladeGloss(base, 1.25f).withAlpha(0.24f * A), 36);
+                r.drawCircle({ecx, ecy}, 54.f, nxui::Color(0.86f, 0.88f, 0.91f, 0.95f * A), 36);
+                r.drawCircle({ecx, ecy}, 48.f, bladeShade(base, 0.55f).withAlpha(A), 36);
+                icon(r, act.icon, ecx, ecy, 44.f, kWhite.withAlpha(A));
+                r.drawRect({dp.x + 24.f, ecy + 84.f, dp.width - 48.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.22f * A));
+                const std::string tl = fit(m_fLabel, act.label, dp.width - 36.f, 0.95f);
+                textMid(r, m_fLabel, tl, ecx - measured(m_fLabel, tl).x * 0.95f * 0.5f, ecy + 114.f, kWhite.withAlpha(A), 0.95f);
+                const std::string dl = fit(m_fBody, act.detail, dp.width - 36.f, 0.88f);
+                textMid(r, m_fBody, dl, ecx - measured(m_fBody, dl).x * 0.88f * 0.5f, ecy + 144.f, nxui::Color(0.76f, 0.80f, 0.85f, A), 0.88f);
             }
-            const float divY = artBox.bottom() + 14.f;
-            r.drawRect({dp.x + 18.f, divY, dp.width - 36.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.30f * A));
-            textMid(r, m_fLabel, fit(m_fLabel, g.name, dp.width - 36.f, 0.90f), dp.x + 18.f, divY + 26.f, kWhite.withAlpha(A), 0.90f);
-            std::string sub = g.author;
-            const std::string pt = g.playSeconds ? playTime(g.playSeconds) : tr("Never played");
-            if (!sub.empty()) sub += "  \xE2\x80\xA2  ";
-            sub += pt;
-            textMid(r, m_fBody, fit(m_fBody, sub, dp.width - 36.f, 0.84f), dp.x + 18.f, divY + 56.f, kWhite.withAlpha(0.84f * A), 0.84f);
-            if (isRunning(g.id)) {
-                textMid(r, m_fBadge, tr("Running"), dp.x + 18.f, divY + 84.f, bladeGloss(base, 1.5f).withAlpha(A), 0.90f);
+
+            // Compact live Now Playing bar inside right panel when music is active
+            if (npShow) {
+                const nxui::Rect npRect{dp.x + 12.f, dp.bottom() - 56.f, dp.width - 24.f, 44.f};
+                m_bladeMusicHit = npRect;
+                r.drawRoundedRect(npRect, bladeShade(base, 0.45f).withAlpha(0.82f * A), 8.f);
+                r.drawRoundedRectOutline(npRect, nxui::Color(1.f, 1.f, 1.f, 0.28f * A), 8.f, 1.f);
+                // Animated equalizer mini-bars
+                for (int b = 0; b < 4; ++b) {
+                    const float h = 6.f + 14.f * (0.5f + 0.5f * std::sin(m_decoTime * 5.2f + static_cast<float>(b) * 1.4f));
+                    r.drawRect({npRect.x + 12.f + static_cast<float>(b) * 5.f, npRect.bottom() - 10.f - h, 3.f, h},
+                               bladeGloss(base, 1.55f).withAlpha(A));
+                }
+                const std::string track = fit(m_fBadge, switubeOn() ? m_sp.track : m_audio.trackName(), npRect.width - 52.f, 0.88f);
+                textMid(r, m_fBadge, track.empty() ? tr("Now Playing") : track, npRect.x + 38.f, npRect.y + 22.f, kWhite.withAlpha(A), 0.88f);
             }
         }
 
-        // Signature bottom ring pill with selection name + "i of N".
-        const float py = listY + listH + 14.f, pwid = right - left - 14.f;
-        r.drawRoundedRect({left + 14.f, py, pwid, 42.f}, nxui::Color(1.f, 1.f, 1.f, 0.25f * A), 21.f);
-        r.drawRoundedRect({left + 15.5f, py + 1.5f, pwid - 3.f, 39.f}, bladeShade(base, 0.80f).withAlpha(0.85f * A), 19.5f);
-        r.drawCircle({left + 21.f, py + 21.f}, 27.f, nxui::Color(1.f, 1.f, 1.f, 0.45f * A), 28);
-        r.drawCircle({left + 21.f, py + 21.f}, 23.f, bladeShade(base, 0.62f).withAlpha(A), 28);
-        r.drawTriangle({left + 26.f, py + 13.f}, {left + 26.f, py + 29.f}, {left + 13.f, py + 21.f}, kWhite.withAlpha(0.9f * A));
-        const std::string curName = fit(m_fBody, page[(size_t)curSel].name, pwid - 190.f, 0.92f);
-        textMid(r, m_fBody, curName, left + 58.f, py + 21.f, kWhite.withAlpha(A), 0.92f);
+        // --- SIGNATURE 2005 BOTTOM LONG RING PILL ("Tray / Selection Bar") ---
+        const float py = listY + listH + 16.f, pwid = right - left - 18.f;
+        r.drawRoundedRect({left + 18.f, py + 2.f, pwid, 44.f}, nxui::Color(0.f, 0.f, 0.f, 0.26f * A), 22.f);
+        r.drawRoundedRect({left + 18.f, py, pwid, 44.f}, nxui::Color(1.f, 1.f, 1.f, 0.34f * A), 22.f);
+        r.drawRoundedRect({left + 19.5f, py + 1.5f, pwid - 3.f, 41.f}, bladeShade(base, 0.72f).withAlpha(0.90f * A), 20.5f);
+        r.drawRoundedRect({left + 26.f, py + 3.f, pwid - 16.f, 16.f}, nxui::Color(1.f, 1.f, 1.f, 0.16f * A), 8.f);
+
+        const bool anyRunning = runningId() != 0 || m_gameCard.status == GameCardStatus::Ready;
+        drawXbox360RingOrb(r, left + 26.f, py + 22.f, 28.f, anyRunning, base, A);
+
+        const std::string selTitle = isLibrary ? page[(size_t)curSel].name : actions[(size_t)curSel].label;
+        textMid(r, m_fBody, fit(m_fBody, selTitle, pwid - 190.f, 0.94f), left + 66.f, py + 22.f, kWhite.withAlpha(A), 0.94f);
         const std::string pos = std::to_string(curSel + 1) + " " + tr("of") + " " + std::to_string(count);
-        textMid(r, m_fBody, pos, right - 22.f - measured(m_fBody, pos).x * 0.88f, py + 21.f, kWhite.withAlpha(0.88f * A), 0.88f);
+        textMid(r, m_fBody, pos, right - 24.f - measured(m_fBody, pos).x * 0.90f, py + 22.f, kWhite.withAlpha(0.90f * A), 0.90f);
     }
 
-    // Bottom hints (profile-aware glyphs!).
-    drawHints(r, right, 668.f, m_searchActive ? std::initializer_list<std::pair<const char*, const char*>>{{"A", "Choose"}, {"B", "Back"}}
-                                              : std::initializer_list<std::pair<const char*, const char*>>{{"Y", "Search"}, {"+", "Options"}, {"A", "Select"}, {"B", "Menu"}}, A);
+    // --- BOTTOM CHROME LEGEND BAND (authentic 2005 corner-paired Xbox button prompts) ---
+    const bool wii = ControllerDetector::instance().activeProfile() == ControllerGlyphProfile::WiiRemote;
+    const char* pageBtn = (wii || m_settings.mapPages == 1) ? "L R" : "ZL ZR";
+    if (m_searchActive) {
+        drawXboxButtonHints(r, left, 672.f, false, {{"B", "Back"}}, true, true, A);
+        drawXboxButtonHints(r, right, 672.f, true, {{"A", "Select"}}, true, true, A);
+    } else {
+        drawXboxButtonHints(r, left, 654.f, false, {{"Y", "Search"}}, true, true, A);
+        if (isLibrary) drawXboxButtonHints(r, left, 688.f, false, {{"+", "Options"}, {"-", "Menu"}}, true, true, A);
+        else drawXboxButtonHints(r, left, 688.f, false, {{"-", "Menu"}}, true, true, A);
+
+        if (runningId() != 0) drawXboxButtonHints(r, right, 654.f, true, {{"X", "Close"}, {pageBtn, "Blades"}}, true, true, A);
+        else drawXboxButtonHints(r, right, 654.f, true, {{pageBtn, "Blades"}}, true, true, A);
+        drawXboxButtonHints(r, right, 688.f, true, {{"A", "Select"}}, true, true, A);
+    }
+}
+
+void CardsActivity::switchBlade(int dir) {
+    if (dir == 0) return;
+    int total = 2; // Social + System
+    for (int p : m_settings.pageOrder)
+        if (p >= 0 && p < pageCount() && !pageHidden(p)) ++total;
+    if (total <= 1) return;
+    if (m_bladeCur < 0) m_bladeCur = 1;
+    const int next = std::clamp(m_bladeCur + dir, 0, total - 1);
+    if (next == m_bladeCur) return;
+    m_bladeCur = next;
+    m_bladeItemScroll = 0.f;
+    m_bladeSelAnimY = -1.f;
+    m_audio.play("page");
+    // Sync m_page if landing on a library blade
+    int idx = 1;
+    for (int p : m_settings.pageOrder) {
+        if (p < 0 || p >= pageCount() || pageHidden(p)) continue;
+        if (idx == m_bladeCur) { m_page = p; wantArt(); break; }
+        ++idx;
+    }
 }
 
 void CardsActivity::navigateBlades(int moveX, bool stepX, bool repUp, bool repDown, bool aDown, bool bDown) {
-    auto& page = games();
-    const int n = static_cast<int>(page.size());
-    if (repUp && n > 0) select(std::max(0, sel() - 1));
-    if (repDown && n > 0) select(std::min(n - 1, sel() + 1));
-    if (stepX && moveX != 0) switchPage(moveX);
-    if (aDown && n > 0) play();
+    std::vector<int> bladeKinds;
+    bladeKinds.push_back(-1); // Social
+    for (int p : m_settings.pageOrder)
+        if (p >= 0 && p < pageCount() && !pageHidden(p)) bladeKinds.push_back(p);
+    bladeKinds.push_back(-2); // System
+    const int total = static_cast<int>(bladeKinds.size());
+    if (m_bladeCur < 0 || m_bladeCur >= total) m_bladeCur = std::min(1, total - 1);
+    const int curKind = bladeKinds[(size_t)m_bladeCur];
+
+    if (stepX && moveX != 0) {
+        switchBlade(moveX > 0 ? 1 : -1);
+        return;
+    }
+
+    if (curKind >= 0) {
+        m_page = curKind;
+        auto& page = games();
+        const int n = static_cast<int>(page.size());
+        if (repUp && n > 0) select(std::max(0, sel() - 1));
+        if (repDown && n > 0) select(std::min(n - 1, sel() + 1));
+        if (aDown && n > 0) play();
+    } else {
+        const int count = (curKind == -1) ? 6 : 8;
+        int& s = m_bladeActionSel[curKind == -1 ? 0 : 1];
+        if (repUp) { const int ns = std::max(0, s - 1); if (ns != s) { s = ns; m_audio.play("navigation"); } }
+        if (repDown) { const int ns = std::min(count - 1, s + 1); if (ns != s) { s = ns; m_audio.play("navigation"); } }
+        if (aDown) {
+            m_audio.play("select");
+            if (curKind == -1) {
+                switch (s) {
+                    case 0: openDiscord(); break;
+                    case 1: openProfile(); break;
+                    case 2: openTrophies(); break;
+                    case 3:
+#ifdef SWITCHU_MENU
+                        openNews();
+#else
+                        openNotifications();
+#endif
+                        break;
+                    case 4: openNotifications(); break;
+                    default: openUsers(); break;
+                }
+            } else {
+                switch (s) {
+                    case 0: openSettings(0); break;
+                    case 1: openQuick(); break;
+                    case 2: openControlsMenu(); break;
+                    case 3: openAudioDevices(); break;
+                    case 4: openStorage(); break;
+                    case 5: openHomebrewUpdates(); break;
+                    case 6: openSettings(5); break;
+                    default: openPower(); break;
+                }
+            }
+        }
+    }
     if (bDown) {
         if (m_searchActive) clearSearchFilter();
         else openDots();
     }
 }
 
-bool CardsActivity::handleTouchBlades(float x, float y, bool up, bool, bool) {
+bool CardsActivity::handleTouchBlades(float x, float y, bool up, bool down, bool moving) {
+    if (down) {
+        m_bladeTouchDrag = false;
+        m_bladeTouchStartY = y;
+        m_bladeTouchScroll0 = m_bladeItemScroll;
+        return true;
+    }
+    if (moving && !up) {
+        const float dy = y - m_bladeTouchStartY;
+        if (!m_bladeTouchDrag && std::abs(dy) > 14.f && y >= 220.f && y <= 516.f) m_bladeTouchDrag = true;
+        if (m_bladeTouchDrag) {
+            m_bladeItemScroll = std::max(0.f, m_bladeTouchScroll0 - dy / 46.f);
+            return true;
+        }
+        return false;
+    }
     if (!up) return false;
-    for (const auto& [rect, pageId] : m_bladeSpineHits) {
-        if (rect.contains(x, y) && pageId != m_page) {
-            goToPage(pageId, pageId > m_page ? 1 : -1);
+    if (m_bladeTouchDrag) { m_bladeTouchDrag = false; return true; }
+
+    if (m_bladeGamerHit.width > 0.f && m_bladeGamerHit.contains(x, y)) { openProfile(); return true; }
+    if (m_bladeMusicHit.width > 0.f && m_bladeMusicHit.contains(x, y)) { openMusic(); return true; }
+    if (m_bladeSortHit.width > 0.f && m_bladeSortHit.contains(x, y)) {
+        int at = 0;
+        for (int i = 0; i < 4; ++i) if (kSortCycle[i] == m_settings.sort) at = i;
+        sortGames(kSortCycle[(at + 1) % 4]);
+        return true;
+    }
+    for (const auto& [rect, bladeIdx] : m_bladeSpineHits) {
+        if (rect.contains(x, y) && bladeIdx != m_bladeCur) {
+            switchBlade(bladeIdx - m_bladeCur);
             return true;
         }
     }
     for (const auto& [rect, idx] : m_bladeRowHits) {
         if (rect.contains(x, y)) {
-            if (idx == sel()) play();
-            else select(idx);
+            std::vector<int> bladeKinds;
+            bladeKinds.push_back(-1);
+            for (int p : m_settings.pageOrder)
+                if (p >= 0 && p < pageCount() && !pageHidden(p)) bladeKinds.push_back(p);
+            bladeKinds.push_back(-2);
+            const int curKind = (m_bladeCur >= 0 && m_bladeCur < static_cast<int>(bladeKinds.size())) ? bladeKinds[(size_t)m_bladeCur] : 0;
+            if (curKind >= 0) {
+                if (idx == sel()) play();
+                else select(idx);
+            } else {
+                int& s = m_bladeActionSel[curKind == -1 ? 0 : 1];
+                if (idx == s) navigateBlades(0, false, false, false, true, false);
+                else { s = idx; m_audio.play("navigation"); }
+            }
             return true;
         }
     }
     return false;
 }
 
+// -----------------------------------------------------------------------------
+// Authentic Xbox 360 Metro (2012 Fall Update) Dashboard
+// -----------------------------------------------------------------------------
 void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
+    ensureXboxAssets();
     m_metroTileHits.clear();
     m_metroTabHits.clear();
+    m_metroProfileHit = {};
+
     constexpr float kW = 1280.f, kH = 720.f;
-    // Authentic Xbox 360 Metro 2012 charcoal-to-lit-floor vertical gradient.
-    r.drawGradientRect({0.f, 0.f, kW, 450.f}, nxui::Color(80.f / 255.f, 81.f / 255.f, 86.f / 255.f, 1.f),
-                       nxui::Color(164.f / 255.f, 164.f / 255.f, 166.f / 255.f, 1.f));
-    r.drawGradientRect({0.f, 450.f, kW, 130.f}, nxui::Color(164.f / 255.f, 164.f / 255.f, 166.f / 255.f, 1.f),
-                       nxui::Color(182.f / 255.f, 182.f / 255.f, 182.f / 255.f, 1.f));
-    r.drawGradientRect({0.f, 580.f, kW, 140.f}, nxui::Color(182.f / 255.f, 182.f / 255.f, 182.f / 255.f, 1.f),
-                       nxui::Color(142.f / 255.f, 143.f / 255.f, 147.f / 255.f, 1.f));
+    constexpr float kGX = 231.f, kGY = 181.f;
+    constexpr float kCW = 173.f, kRH = 130.f, kGap = 4.f;
+    constexpr float kC = kCW + kGap, kR = kRH + kGap;
+    constexpr float kSlotW = 820.f, kPanelGap = 156.f;
+    constexpr float kPeekAlpha = 0.42f;
+    const nxui::Color mtGreen(14.f / 255.f, 150.f / 255.f, 14.f / 255.f, 1.f);
+    const nxui::Color mtDark(30.f / 255.f, 30.f / 255.f, 33.f / 255.f, 1.f);
+    const nxui::Color mtInk(40.f / 255.f, 40.f / 255.f, 42.f / 255.f, 1.f);
 
-    drawStatusBarOnly(r, a);
+    // 1) Authentic 7-stop 2012 Xbox 360 Metro studio-lit floor vertical gradient.
+    struct Stop { float y; nxui::Color c; };
+    static const Stop kStops[7] = {
+        {  0.f, { 80.f / 255.f,  81.f / 255.f,  86.f / 255.f, 1.f}},
+        {160.f, {104.f / 255.f, 105.f / 255.f, 110.f / 255.f, 1.f}},
+        {300.f, {132.f / 255.f, 133.f / 255.f, 137.f / 255.f, 1.f}},
+        {450.f, {164.f / 255.f, 164.f / 255.f, 166.f / 255.f, 1.f}},
+        {575.f, {182.f / 255.f, 182.f / 255.f, 182.f / 255.f, 1.f}},
+        {625.f, {176.f / 255.f, 176.f / 255.f, 177.f / 255.f, 1.f}},
+        {720.f, {142.f / 255.f, 143.f / 255.f, 147.f / 255.f, 1.f}},
+    };
+    for (int i = 0; i < 6; ++i)
+        r.drawGradientRect({0.f, kStops[i].y, kW, kStops[i + 1].y - kStops[i].y}, kStops[i].c, kStops[i + 1].c);
 
-    // Lowercase Pivot Tabs across top-left.
-    std::vector<int> visPages;
-    for (int p : m_settings.pageOrder)
-        if (p >= 0 && p < pageCount() && !pageHidden(p)) visPages.push_back(p);
-    if (visPages.empty()) visPages.push_back(0);
-    if (m_searchActive) {
-        const std::string q = trf("Search: {text}", {m_searchQuery});
-        textMid(r, m_fTitle, fit(m_fTitle, q, 760.f, 1.1f), 78.f, 118.f, kWhite.withAlpha(a), 1.1f);
-    } else {
-        float tx = 78.f;
-        for (int p : visPages) {
-            const std::string label = asciiLower(pageName(p));
-            const float w = measured(m_fTitle, label).x * 0.96f;
-            const bool active = (p == m_page);
-            m_metroTabHits.push_back({{tx - 8.f, 92.f, w + 16.f, 52.f}, p});
-            textMid(r, m_fTitle, label, tx, 118.f, kWhite.withAlpha((active ? 1.f : 0.44f) * a), 0.96f);
-            tx += w + 36.f;
+    // Subtle studio floor shadow strip right beneath the 3-row tile band.
+    r.drawGradientRect({0.f, kGY + 3.f * kRH + 2.f * kGap, kW, 18.f},
+                       nxui::Color(0.f, 0.f, 0.f, 0.14f * a), nxui::Color(0.f, 0.f, 0.f, 0.f));
+
+    // Build Metro Hubs list: search | home | social | games | homebrew | media | nintendo | [custom] | settings
+    std::vector<MetroHubDef> hubs;
+    hubs.push_back({-1, tr("Search")});
+    hubs.push_back({-2, tr("Home")});
+    hubs.push_back({-3, tr("Social")});
+    for (int p : m_settings.pageOrder) {
+        if (p < 0 || p >= pageCount() || pageHidden(p)) continue;
+        hubs.push_back({p, pageName(p)});
+    }
+    hubs.push_back({-4, tr("Settings")});
+    const int hubCount = static_cast<int>(hubs.size());
+
+    // Jump immediately to Search hub when user submits a search query.
+    if (m_searchActive && !m_metroSearchPrev) {
+        m_metroHub = 0;
+        m_metroOnHeader = false;
+        m_metroLastTile[0] = m_searchGames.empty() ? 0 : 1;
+    }
+    m_metroSearchPrev = m_searchActive;
+    m_metroHub = std::clamp(m_metroHub, 0, hubCount - 1);
+
+    // Collect recent games indices (for Home & Spotlight)
+    auto recentGames = [&]() -> std::vector<int> {
+        const auto& gl = pageGames(kGames);
+        std::vector<int> idx;
+        idx.reserve(gl.size());
+        for (int i = 0; i < static_cast<int>(gl.size()); ++i) idx.push_back(i);
+        std::stable_sort(idx.begin(), idx.end(), [&](int ia, int ib) {
+            if (gl[(size_t)ia].lastPlayed != gl[(size_t)ib].lastPlayed)
+                return gl[(size_t)ia].lastPlayed > gl[(size_t)ib].lastPlayed;
+            return gl[(size_t)ia].order < gl[(size_t)ib].order;
+        });
+        const std::uint64_t run = runningId();
+        if (run != 0) {
+            for (size_t k = 0; k < idx.size(); ++k) {
+                if (gl[(size_t)idx[k]].id == run) {
+                    const int v = idx[k];
+                    idx.erase(idx.begin() + static_cast<std::ptrdiff_t>(k));
+                    idx.insert(idx.begin(), v);
+                    break;
+                }
+            }
         }
+        return idx;
+    };
+    const std::vector<int> rec = recentGames();
+
+    auto buildHubTiles = [&](int hIdx, std::vector<MetroTileDef>& out) {
+        out.clear();
+        const int kind = hubs[(size_t)hIdx].kind;
+        auto addAct = [&](float x, float y, float w, float h, std::string cap, std::string act, const char* gl,
+                          std::string sub = {}, nxui::Color col = {14.f / 255.f, 150.f / 255.f, 14.f / 255.f, 1.f}) {
+            MetroTileDef t;
+            t.x = x; t.y = y; t.w = w; t.h = h;
+            t.caption = std::move(cap); t.action = std::move(act); t.glyph = gl;
+            t.subtext = std::move(sub); t.tileColor = col;
+            out.push_back(std::move(t));
+        };
+        auto addGame = [&](float x, float y, float w, float h, int pg, int gIdx, std::string cap = {}, bool spot = false, int spotN = 0) {
+            const auto& lst = pageGames(pg);
+            if (gIdx < 0 || gIdx >= static_cast<int>(lst.size())) return;
+            MetroTileDef t;
+            t.x = x; t.y = y; t.w = w; t.h = h;
+            t.page = pg; t.gameIdx = gIdx;
+            t.spotlight = spot; t.spotCount = spotN;
+            t.caption = cap.empty() ? lst[(size_t)gIdx].name : std::move(cap);
+            out.push_back(std::move(t));
+        };
+
+        if (kind == -1) { // Search hub (peeks from left of Home!)
+            if (m_searchActive) {
+                addAct(0.f, 0.f, kCW, 2.f * kRH + kGap, tr("New Search"), "search", "search", m_searchQuery);
+                addAct(0.f, 2.f * kR, kCW, kRH, tr("Clear"), "clearsearch", "arrows");
+                for (int i = 0; i < static_cast<int>(m_searchGames.size()); ++i) {
+                    MetroTileDef t;
+                    t.x = kC + static_cast<float>(i / 3) * kC;
+                    t.y = static_cast<float>(i % 3) * kR;
+                    t.w = kCW; t.h = kRH;
+                    t.page = m_page; t.gameIdx = i; t.fromSearch = true;
+                    t.caption = m_searchGames[(size_t)i].name;
+                    out.push_back(std::move(t));
+                }
+            } else {
+                // Positioned at right edge of slot so it peeks authentically into the left side of Home!
+                addAct(kSlotW - (kC + kCW), kR * 0.5f, kC + kCW, 2.f * kRH + kGap, tr("Search"), "search", "search");
+            }
+        } else if (kind == -2) { // Authentic 2012 Xbox 360 HOME hub
+            size_t next = 0;
+            auto popRec = [&]() -> int { return next < rec.size() ? rec[next++] : -1; };
+            const int g0 = popRec();
+            if (g0 >= 0) {
+                const Game& gm = pageGames(kGames)[(size_t)g0];
+                const std::string verb = isRunning(gm.id) ? tr("Resume") : tr("Play");
+                addGame(0.f, 0.f, kCW, kRH, kGames, g0, verb + " " + gm.name);
+            } else {
+                addAct(0.f, 0.f, kCW, kRH, tr("My Games"), "grid", "grid");
+            }
+            addAct(0.f, kR, kCW, kRH, tr("My Games"), "grid", "grid");
+            addAct(0.f, 2.f * kR, kCW, kRH, tr("Quick Settings"), "quick", "sun");
+
+            // Authentic 466x264 Rotating Spotlight tile (cols 1-2, rows 0-1)
+            std::vector<int> spot;
+            for (int k = 0; k < 4; ++k) { const int gi = popRec(); if (gi >= 0) spot.push_back(gi); }
+            if (!spot.empty()) {
+                const int sIdx = spot[(size_t)(m_metroSpotIdx % static_cast<int>(spot.size()))];
+                addGame(kC, 0.f, 466.f, 2.f * kRH + kGap, kGames, sIdx, {}, true, static_cast<int>(spot.size()));
+            } else {
+                addAct(kC, 0.f, 466.f, 2.f * kRH + kGap, tr("Settings"), "settings", "gear");
+            }
+
+            // Two 231x130 tiles underneath spotlight + two 173x130 on right col + live Now Playing bottom-right!
+            const int gA = popRec(), gB = popRec(), gC = popRec(), gD = popRec();
+            if (gA >= 0) addGame(kC, 2.f * kR, 231.f, kRH, kGames, gA);
+            else addAct(kC, 2.f * kR, 231.f, kRH, tr("Album"), "album", "photo");
+            if (gB >= 0) addGame(kC + 235.f, 2.f * kR, 231.f, kRH, kGames, gB);
+            else addAct(kC + 235.f, 2.f * kR, 231.f, kRH, tr("Discord"), "discord", "discord");
+
+            if (gC >= 0) addGame(kC + 470.f, 0.f, kCW, kRH, kGames, gC);
+            else addAct(kC + 470.f, 0.f, kCW, kRH, tr("Web Browser"), "browser", "sys_browser");
+            if (gD >= 0) addGame(kC + 470.f, kR, kCW, kRH, kGames, gD);
+            else addAct(kC + 470.f, kR, kCW, kRH, tr("Achievements"), "trophies", "trophy");
+
+            MetroTileDef np;
+            np.x = kC + 470.f; np.y = 2.f * kR; np.w = kCW; np.h = kRH;
+            np.nowPlaying = true; np.action = "music"; np.glyph = "music"; np.tileColor = mtGreen;
+            np.caption = musicActuallyPlaying() ? (switubeOn() ? m_sp.track : m_audio.trackName()) : tr("Now Playing");
+            if (np.caption.empty()) np.caption = tr("Now Playing");
+            out.push_back(std::move(np));
+        } else if (kind == -3) { // Authentic 2012 Social Hub (peeks from right of Home!)
+            MetroTileDef gc;
+            gc.x = 0.f; gc.y = 0.f; gc.w = 350.f; gc.h = 3.f * kRH + 2.f * kGap;
+            gc.gamerCard = true; gc.action = "profile";
+            gc.caption = m_profileName.empty() ? tr("Player") : m_profileName;
+            out.push_back(std::move(gc));
+            addAct(354.f, 0.f, kCW, 2.f * kRH + kGap, tr("Discord"), "discord", "discord");
+            addAct(354.f, 2.f * kR, kCW, kRH, tr("Achievements"), "trophies", "trophy", std::to_string(m_xboxGamerscore) + " G");
+            addAct(354.f + kC, 0.f, kCW, kRH, tr("News"), "news", "news");
+            addAct(354.f + kC, kR, kCW, kRH, tr("Notifications"), "notifications", "bell", m_unread > 0 ? std::to_string(m_unread) : std::string());
+            addAct(354.f + kC, 2.f * kR, kCW, kRH, tr("Switch User"), "users", "friends");
+        } else if (kind == -4) { // Authentic 2012 centered 2-row Settings Hub
+            const float y0 = kR * 0.5f;
+            addAct(0.f, y0, kC + kCW, kRH, tr("Settings"), "settings", "gear");
+            addAct(2.f * kC, y0, kCW, kRH, tr("Profile"), "profile", "friends");
+            addAct(3.f * kC, y0, kCW, kRH, tr("Network"), "net", "wifi");
+            addAct(0.f, y0 + kR, kCW, kRH, tr("Controls"), "controls", "pad");
+            addAct(kC, y0 + kR, kCW, kRH, tr("Bluetooth"), "bluetooth", "bluetooth");
+            addAct(2.f * kC, y0 + kR, kCW, kRH, tr("Storage"), "storage", "sdcard");
+            addAct(3.f * kC, y0 + kR, kCW, kRH, tr("Updates"), "updates", "arrows");
+            addAct(4.f * kC, y0, kCW, 2.f * kRH + kGap, tr("Power"), "power", "power");
+        } else if (kind == kGames) { // Games Hub
+            addAct(0.f, 0.f, kCW, 2.f * kRH + kGap, tr("My Games"), "grid", "grid");
+            addAct(0.f, 2.f * kR, kCW, kRH, tr(kSortNames[m_settings.sort]), "sort", "sort");
+            const auto& gl = pageGames(kGames);
+            const int gn = static_cast<int>(gl.size());
+            if (gn > 0) addGame(kC, 0.f, 466.f, 2.f * kRH + kGap, kGames, 0);
+            if (gn > 1) addGame(kC, 2.f * kR, 231.f, kRH, kGames, 1);
+            if (gn > 2) addGame(kC + 235.f, 2.f * kR, 231.f, kRH, kGames, 2);
+            for (int i = 3; i < gn; ++i) {
+                const int local = i - 3;
+                addGame(kC + 470.f + static_cast<float>(local / 3) * kC, static_cast<float>(local % 3) * kR, kCW, kRH, kGames, i);
+            }
+        } else if (kind == kHomebrew) { // Homebrew Hub
+            addAct(0.f, 0.f, kCW, 2.f * kRH + kGap, tr("All Homebrew"), "grid", "cube");
+            addAct(0.f, 2.f * kR, kCW, kRH, tr("Updates"), "hbupdates", "download",
+                   m_updates.empty() ? std::string() : std::to_string(m_updates.size()));
+            const auto& hl = pageGames(kHomebrew);
+            for (int i = 0; i < static_cast<int>(hl.size()); ++i)
+                addGame(kC + static_cast<float>(i / 3) * kC, static_cast<float>(i % 3) * kR, kCW, kRH, kHomebrew, i);
+        } else if (kind == kMedia) { // Media Hub
+            MetroTileDef np;
+            np.x = 0.f; np.y = 0.f; np.w = 350.f; np.h = 2.f * kRH + kGap;
+            np.nowPlaying = true; np.action = "music"; np.glyph = "music"; np.tileColor = mtGreen;
+            np.caption = musicActuallyPlaying() ? (switubeOn() ? m_sp.track : m_audio.trackName()) : tr("Now Playing");
+            if (np.caption.empty()) np.caption = tr("Now Playing");
+            out.push_back(std::move(np));
+            addAct(0.f, 2.f * kR, kCW, kRH, tr("Album"), "album", "photo");
+            addAct(kC, 2.f * kR, kCW, kRH, tr("Web Browser"), "browser", "sys_browser");
+            const auto& ml = pageGames(kMedia);
+            for (int i = 0; i < static_cast<int>(ml.size()); ++i)
+                addGame(2.f * kC + static_cast<float>(i / 3) * kC, static_cast<float>(i % 3) * kR, kCW, kRH, kMedia, i);
+        } else { // Nintendo or Custom Page Hub
+            const auto& pl = pageGames(kind);
+            const int pn = static_cast<int>(pl.size());
+            if (pn >= 3) {
+                addGame(0.f, 0.f, 350.f, 2.f * kRH + kGap, kind, 0);
+                addGame(0.f, 2.f * kR, kCW, kRH, kind, 1);
+                addGame(kC, 2.f * kR, kCW, kRH, kind, 2);
+                for (int i = 3; i < pn; ++i) {
+                    const int local = i - 3;
+                    addGame(2.f * kC + static_cast<float>(local / 3) * kC, static_cast<float>(local % 3) * kR, kCW, kRH, kind, i);
+                }
+            } else {
+                for (int i = 0; i < pn; ++i)
+                    addGame(static_cast<float>(i / 3) * kC, static_cast<float>(i % 3) * kR, kCW, kRH, kind, i);
+            }
+        }
+    };
+
+    // Build all hubs and compute exact horizontal strip positions!
+    std::vector<std::vector<MetroTileDef>> allTiles(static_cast<size_t>(hubCount));
+    std::vector<float> hubX(static_cast<size_t>(hubCount), 0.f);
+    std::vector<float> hubW(static_cast<size_t>(hubCount), kSlotW);
+    float runX = 0.f;
+    for (int h = 0; h < hubCount; ++h) {
+        buildHubTiles(h, allTiles[(size_t)h]);
+        float maxR = 0.f;
+        for (const auto& t : allTiles[(size_t)h]) maxR = std::max(maxR, t.x + t.w);
+        hubX[(size_t)h] = runX;
+        hubW[(size_t)h] = std::max(maxR, kSlotW);
+        runX += hubW[(size_t)h] + kPanelGap;
     }
 
-    // Build Metro asymmetric 3-row tile grid for current page + quick green action tiles.
-    constexpr float kCW = 173.f, kRH = 130.f, kGap = 4.f, kGY = 176.f, kStartX = 78.f;
-    constexpr float kC = kCW + kGap, kR = kRH + kGap;
-    const nxui::Color mtGreen(14.f / 255.f, 150.f / 255.f, 14.f / 255.f, 1.f);
-    const auto& page = games();
-    const int n = static_cast<int>(page.size());
-    const int curSel = n > 0 ? std::clamp(sel(), 0, n - 1) : 0;
-    if (curSel != m_metroLastSel) { m_metroLastSel = curSel; m_metroFocusT = 0.f; }
+    auto& curTiles = allTiles[(size_t)m_metroHub];
+    int& curTile = m_metroLastTile[m_metroHub];
+    if (!curTiles.empty()) curTile = std::clamp(curTile, 0, static_cast<int>(curTiles.size()) - 1);
+    else curTile = 0;
+
+    // Auto-rotate Home spotlight every 7s when not focused.
+    const bool spotFocused = !curTiles.empty() && !m_metroOnHeader && curTiles[(size_t)curTile].spotlight;
+    if (!spotFocused && m_metroSpotTimer >= 7.f) {
+        m_metroSpotTimer = 0.f;
+        ++m_metroSpotIdx;
+    }
+
+    // Focus zoom pulse reset when moving tile or hub.
+    if (curTile != m_metroLastSel || m_metroHub != m_metroLastHub) {
+        m_metroLastSel = curTile;
+        m_metroLastHub = m_metroHub;
+        m_metroFocusT = 0.f;
+    }
     m_metroFocusT = std::min(1.f, m_metroFocusT + (m_settings.motion ? 0.14f : 1.f));
 
-    struct Tile { nxui::Rect rect; int idx; std::string caption; std::string action; const char* glyph; };
-    std::vector<Tile> tiles;
-    int col = 0;
-    if (n > 0) {
-        // Spotlight tile: cols 0-1, rows 0-1 (350x264)
-        tiles.push_back({{0.f, 0.f, kCW * 2.f + kGap, kRH * 2.f + kGap}, 0, page[0].name, {}, nullptr});
-        if (n > 1) tiles.push_back({{0.f, 2.f * kR, kCW, kRH}, 1, page[1].name, {}, nullptr});
-        if (n > 2) tiles.push_back({{kC, 2.f * kR, kCW, kRH}, 2, page[2].name, {}, nullptr});
-        col = 2;
-        for (int i = 3; i < n; ++i) {
-            const int local = i - 3;
-            const int c = col + local / 3;
-            const int row = local % 3;
-            tiles.push_back({{static_cast<float>(c) * kC, static_cast<float>(row) * kR, kCW, kRH}, i, page[(size_t)i].name, {}, nullptr});
-        }
-        col += (std::max(0, n - 3) + 2) / 3;
-    }
-    // Signature Xbox green quick-action tiles at the end.
-    const std::pair<const char*, const char*> acts[] = {
-        {"search", "Search"}, {"music", "Now Playing"}, {"settings", "Settings"}, {"power", "Power"}
-    };
-    for (int i = 0; i < 4; ++i) {
-        const int c = col + i / 3, row = i % 3;
-        tiles.push_back({{static_cast<float>(c) * kC, static_cast<float>(row) * kR, kCW, kRH}, -1, tr(acts[i].second), acts[i].first,
-                         i == 0 ? "search" : i == 1 ? "music" : i == 2 ? "gear" : "power"});
-    }
-
-    // Smooth camera panning to keep focused tile comfortably framed.
-    float targetCam = 0.f;
-    for (const auto& t : tiles) {
-        if (t.idx == curSel) {
-            const float center = t.rect.x + t.rect.width * 0.5f;
-            targetCam = std::max(0.f, center - 460.f);
-            break;
+    // Sync m_page & sel() with focused game tile so + Options, A Play/Game Page, and art fetching stay 100% unified!
+    if (!m_metroOnHeader && !curTiles.empty()) {
+        const auto& ft = curTiles[(size_t)curTile];
+        if (ft.gameIdx >= 0 && ft.page >= 0) {
+            if (ft.fromSearch) {
+                m_searchSel = std::clamp(ft.gameIdx, 0, std::max(0, static_cast<int>(m_searchGames.size()) - 1));
+            } else {
+                m_page = ft.page;
+                m_sels[m_page] = std::clamp(ft.gameIdx, 0, std::max(0, static_cast<int>(pageGames(m_page).size()) - 1));
+            }
         }
     }
-    if (m_metroCam < -5000.f) m_metroCam = targetCam;
-    m_metroCam += (targetCam - m_metroCam) * (m_settings.motion ? 0.22f : 1.f);
-    if (std::abs(targetCam - m_metroCam) < 0.5f) m_metroCam = targetCam;
 
-    auto drawOne = [&](const Tile& t, bool focused) {
-        nxui::Rect rc{kStartX + t.rect.x - m_metroCam, kGY + t.rect.y, t.rect.width, t.rect.height};
+    // 2) Authentic Top-Right Xbox 360 Metro Profile & Status Header.
+    {
+        const float ax = 1154.f, ay = 24.f, as = 54.f;
+        m_metroProfileHit = {ax - 240.f, ay - 4.f, 240.f + as + 8.f, as + 8.f};
+        if (m_avatar && m_avatar->valid()) r.drawTexture(m_avatar.get(), {ax, ay, as, as}, kWhite.withAlpha(a));
+        else {
+            r.drawRect({ax, ay, as, as}, mtGreen.withAlpha(a));
+            icon(r, "friends", ax + as * 0.5f, ay + as * 0.5f, 28.f, kWhite.withAlpha(a));
+        }
+        const std::string nick = m_profileName.empty() ? tr("Player") : m_profileName;
+        const float nw = measured(m_fLabel, nick).x * 0.92f;
+        textMid(r, m_fLabel, nick, ax - 14.f - nw, ay + 15.f, kWhite.withAlpha(0.95f * a), 0.92f);
+
+        // Second line under Gamertag: Gamerscore + Clock + Battery + optional status items
+        float sx = ax - 14.f;
+        const float sy = ay + 41.f;
+        const nxui::Color dimInk = kWhite.withAlpha(0.84f * a);
+        const float batW = measured(m_fBadge, m_battery).x * 0.92f;
+        sx -= batW;
+        textMid(r, m_fBadge, m_battery, sx, sy, dimInk, 0.92f);
+        if (m_charging) {
+            sx -= 16.f;
+            switchu::battery_drawing::drawLightningBolt(r, {sx, sy - 7.f, 14.f, 14.f}, kGreen.withAlpha(a),
+                                                        nxui::Color(0.f, 0.f, 0.f, 0.2f * a), 0.f);
+        }
+        sx -= 26.f;
+        const int charge = m_battery.empty() ? -1 : std::atoi(m_battery.c_str());
+        r.drawRectOutline({sx, sy - 6.f, 20.f, 12.f}, dimInk, 1.6f);
+        r.drawRect({sx + 20.f, sy - 3.f, 2.5f, 6.f}, dimInk);
+        if (charge >= 0) {
+            const float fw = 15.f * clamp01(static_cast<float>(charge) / 100.f);
+            r.drawRect({sx + 2.5f, sy - 3.5f, std::max(2.f, fw), 7.f}, (charge <= 15 ? kRed : m_charging ? kGreen : kWhite).withAlpha(a));
+        }
+        sx -= 14.f;
+        const float cw = measured(m_fBadge, m_clock).x * 0.92f;
+        sx -= cw;
+        textMid(r, m_fBadge, m_clock, sx, sy, dimInk, 0.92f);
+        sx -= 14.f;
+        // Gamerscore
+        const std::string gs = std::to_string(m_xboxGamerscore);
+        const float gsw = measured(m_fBadge, gs).x * 0.92f;
+        sx -= gsw;
+        textMid(r, m_fBadge, gs, sx, sy, dimInk, 0.92f);
+        sx -= 11.f;
+        drawXboxGamerscoreIcon(r, m_fBadge, sx, sy, 7.f, kWhite.withAlpha(0.88f * a), mtInk.withAlpha(a));
+        sx -= 14.f;
+        if (m_settings.showNowPlaying && musicActuallyPlaying()) {
+            const std::string np = fit(m_fBadge, switubeOn() ? m_sp.track : m_audio.trackName(), 160.f, 0.86f);
+            if (!np.empty()) {
+                const float npw = measured(m_fBadge, np).x * 0.86f;
+                sx -= npw;
+                textMid(r, m_fBadge, np, sx, sy, dimInk, 0.86f);
+                sx -= 18.f;
+                icon(r, "music", sx + 7.f, sy, 14.f, kWhite.withAlpha(0.90f * a));
+            }
+        }
+    }
+
+    // 3) Authentic Lowercase Light Pivot Tabs Header (y = 104).
+    {
+        constexpr float kTabX0 = 78.f, kTabY = 122.f, kTabGap = 36.f;
+        std::vector<float> txs(static_cast<size_t>(hubCount)), tws(static_cast<size_t>(hubCount));
+        float x = 0.f;
+        for (int h = 0; h < hubCount; ++h) {
+            const std::string lbl = asciiLower(hubs[(size_t)h].label);
+            tws[(size_t)h] = m_fMetroPivot.measure(lbl).x;
+            txs[(size_t)h] = x;
+            x += tws[(size_t)h] + kTabGap;
+        }
+        const float wantTabX = std::max(0.f, kTabX0 + txs[(size_t)m_metroHub] + tws[(size_t)m_metroHub] - 1150.f);
+        m_metroTabX += (wantTabX - m_metroTabX) * (m_settings.motion ? 0.24f : 1.f);
+        if (std::abs(wantTabX - m_metroTabX) < 0.5f) m_metroTabX = wantTabX;
+
+        for (int h = 0; h < hubCount; ++h) {
+            const std::string lbl = asciiLower(hubs[(size_t)h].label);
+            const float dx = kTabX0 + txs[(size_t)h] - m_metroTabX;
+            const bool active = (h == m_metroHub);
+            m_metroTabHits.push_back({{dx - 10.f, 92.f, tws[(size_t)h] + 20.f, 56.f}, h});
+            textMid(r, m_fMetroPivot, lbl, dx, kTabY, kWhite.withAlpha((active ? 1.f : 0.44f) * a));
+            if (active && m_metroOnHeader)
+                r.drawRect({dx, kTabY + 24.f, tws[(size_t)h], 2.5f}, kWhite.withAlpha(a));
+        }
+    }
+
+    // 4) Smooth Camera Panning across the Continuous Multi-Hub Strip!
+    float targetCam = hubX[(size_t)m_metroHub] - kGX;
+    if (!curTiles.empty()) {
+        float x0 = curTiles[0].x, x1 = 0.f;
+        for (const auto& t : curTiles) { x0 = std::min(x0, t.x); x1 = std::max(x1, t.x + t.w); }
+        if (x1 - x0 < kSlotW) {
+            targetCam = hubX[(size_t)m_metroHub] + (x0 + x1) * 0.5f - kW * 0.5f;
+        } else if (!m_metroOnHeader) {
+            const auto& ft = curTiles[(size_t)curTile];
+            const float fScreenX = hubX[(size_t)m_metroHub] + ft.x - targetCam;
+            if (fScreenX + ft.w > kW - 140.f)
+                targetCam = hubX[(size_t)m_metroHub] + ft.x + ft.w - (kW - 160.f);
+        }
+    }
+    if (m_metroCam < -5000.f || !m_settings.motion) m_metroCam = targetCam;
+    else {
+        m_metroCam += (targetCam - m_metroCam) * 0.22f;
+        if (std::abs(targetCam - m_metroCam) < 0.5f) m_metroCam = targetCam;
+    }
+
+    // 5) Draw All Visible Hubs (with Peeking Neighbor Panels at 42% alpha) + Focused Pop-Out Tile Last!
+    auto drawOneTile = [&](int hIdx, int tIdx, const MetroTileDef& t, float hubOriginX, float ta, bool focused) {
+        nxui::Rect rc{hubOriginX + t.x, kGY + t.y, t.w, t.h};
         if (focused) {
-            const float grow = 1.f + 0.045f * easeOut(m_metroFocusT) * std::min(1.f, 220.f / std::max(1.f, rc.width));
+            const float grow = 1.f + 0.045f * easeOut(m_metroFocusT) * std::min(1.f, 260.f / std::max(1.f, rc.width));
             rc = scaled(rc, grow);
+            r.drawRect({rc.x - 4.f, rc.y + 4.f, rc.width + 8.f, rc.height + 6.f}, nxui::Color(0.f, 0.f, 0.f, 0.30f * ta));
         }
         if (rc.right() < -20.f || rc.x > kW + 20.f) return;
-        m_metroTileHits.push_back({rc, t.idx, -1, t.action});
-        const float ta = (rc.x < kStartX - 10.f || rc.right() > kW - 10.f) ? 0.55f * a : a;
-        if (t.idx >= 0) {
-            const Game& g = page[(size_t)t.idx];
-            const auto artIt = m_art.find(g.id);
-            r.drawRect(rc, nxui::Color(0.14f, 0.16f, 0.20f, ta));
-            if (g.action == "grid") {
+        m_metroTileHits.push_back({rc, hIdx, tIdx, t.page, t.gameIdx, t.action});
+
+        bool darkCaption = false;
+        const Game* gp = nullptr;
+        if (t.gameIdx >= 0) {
+            if (t.fromSearch && t.gameIdx < static_cast<int>(m_searchGames.size())) gp = &m_searchGames[(size_t)t.gameIdx];
+            else if (t.page >= 0 && t.gameIdx < static_cast<int>(pageGames(t.page).size())) gp = &pageGames(t.page)[(size_t)t.gameIdx];
+        }
+
+        if (t.gamerCard) {
+            // Authentic 2012 Social Hub tall pale-silver Gamer Card standing on the studio floor.
+            r.drawRect(rc, nxui::Color(232.f / 255.f, 233.f / 255.f, 235.f / 255.f, ta));
+            const float avs = std::min(rc.width - 54.f, rc.height - 140.f);
+            const nxui::Rect avR{rc.x + (rc.width - avs) * 0.5f, rc.y + 28.f, avs, avs};
+            r.drawRect({avR.x + 2.f, avR.y + 6.f, avR.width, avR.height}, nxui::Color(0.f, 0.f, 0.f, 0.14f * ta));
+            if (m_avatar && m_avatar->valid()) r.drawTexture(m_avatar.get(), avR, kWhite.withAlpha(ta));
+            else {
+                r.drawRect(avR, nxui::Color(0.76f, 0.78f, 0.80f, ta));
+                icon(r, "friends", avR.x + avR.width * 0.5f, avR.y + avR.height * 0.5f, avs * 0.45f, kWhite.withAlpha(ta));
+            }
+            // Gamerscore + Games count on plate
+            const float infoY = avR.bottom() + 22.f;
+            drawXboxGamerscoreIcon(r, m_fBadge, rc.x + 24.f, infoY, 8.f, mtGreen.withAlpha(ta), kWhite.withAlpha(ta));
+            textMid(r, m_fPill, std::to_string(m_xboxGamerscore) + " G", rc.x + 38.f, infoY, mtInk.withAlpha(ta), 0.90f);
+            const std::string gcnt = std::to_string(m_pages[kGames].size()) + " " + tr("Games");
+            textMid(r, m_fBadge, gcnt, rc.right() - 16.f - measured(m_fBadge, gcnt).x * 0.90f, infoY,
+                    nxui::Color(0.36f, 0.37f, 0.40f, ta), 0.90f);
+            darkCaption = true;
+        } else if (gp) {
+            const auto artIt = m_art.find(gp->id);
+            r.drawRect(rc, mtDark.withAlpha(ta));
+            if (gp->action == "grid") {
                 r.drawRect(rc, mtGreen.withAlpha(ta));
-                drawGameCardGlyph(r, rc.x + rc.width * 0.5f, rc.y + rc.height * 0.44f, 52.f, kWhite.withAlpha(ta), true);
-            } else if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid() && rc.width > 200.f) {
+                drawGameCardGlyph(r, rc.x + rc.width * 0.5f, rc.y + (rc.height - 28.f) * 0.5f, 52.f, kWhite.withAlpha(ta), true);
+            } else if (artIt != m_art.end() && artIt->second.bg && artIt->second.bg->valid() && (rc.width > 200.f || rc.height > 200.f)) {
                 drawCover(r, artIt->second.bg.get(), rc, 0.f, kWhite.withAlpha(ta));
+                if (t.spotlight && artIt->second.logo && artIt->second.logo->valid()) {
+                    const float lw = static_cast<float>(artIt->second.logo->width());
+                    const float lh = static_cast<float>(artIt->second.logo->height());
+                    const float s = std::min((rc.width - 44.f) / std::max(1.f, lw), 92.f / std::max(1.f, lh));
+                    r.drawTexture(artIt->second.logo.get(),
+                                  {rc.x + 18.f, rc.bottom() - 42.f - lh * s, lw * s, lh * s}, kWhite.withAlpha(ta));
+                }
             } else if (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid()) {
                 drawCover(r, artIt->second.card.get(), rc, 0.f, kWhite.withAlpha(ta),
                           artIt->second.kind == ArtKind::Box ? 0.125f : 0.f);
             } else if (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid()) {
-                const float side = std::min(rc.width, rc.height) * 0.62f;
-                r.drawTextureRounded(artIt->second.icon.get(), {rc.x + (rc.width - side) * 0.5f, rc.y + (rc.height - side) * 0.44f, side, side}, 10.f, kWhite.withAlpha(ta));
+                if (rc.width > 200.f || rc.height > 200.f) {
+                    const float side = std::min(rc.width, rc.height - 36.f) * 0.72f;
+                    r.drawTexture(artIt->second.icon.get(),
+                                  {rc.x + (rc.width - side) * 0.5f, rc.y + (rc.height - 34.f - side) * 0.5f, side, side},
+                                  kWhite.withAlpha(ta));
+                } else {
+                    drawCover(r, artIt->second.icon.get(), rc, 0.f, kWhite.withAlpha(ta));
+                }
             }
-            r.drawGradientRect({rc.x, rc.bottom() - 48.f, rc.width, 48.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.78f * ta));
-            if (isRunning(g.id)) r.drawCircle({rc.right() - 16.f, rc.bottom() - 16.f}, 6.f, kWhite.withAlpha(ta), 16);
-            textMid(r, m_fBadge, fit(m_fBadge, t.caption, rc.width - (isRunning(g.id) ? 38.f : 18.f), 0.90f),
-                    rc.x + 10.f, rc.bottom() - 16.f, kWhite.withAlpha(ta), 0.90f);
+            // Authentic crisp 34px semi-opaque flat Metro caption strip along the bottom!
+            r.drawRect({rc.x, rc.bottom() - 34.f, rc.width, 34.f}, nxui::Color(0.f, 0.f, 0.f, 0.58f * ta));
         } else {
-            r.drawRect(rc, mtGreen.withAlpha(ta));
-            if (t.glyph) icon(r, t.glyph, rc.x + rc.width * 0.5f, rc.y + rc.height * 0.44f, 40.f, kWhite.withAlpha(ta));
-            textMid(r, m_fBadge, fit(m_fBadge, t.caption, rc.width - 18.f, 0.90f), rc.x + 10.f, rc.bottom() - 16.f, kWhite.withAlpha(ta), 0.90f);
+            // Flat Xbox 360 Green System / Live Action Tile
+            r.drawRect(rc, t.tileColor.withAlpha(ta));
+            if (t.nowPlaying && musicActuallyPlaying()) {
+                // Live animated Metro equalizer bars!
+                const int bars = rc.width > 240.f ? 10 : 6;
+                const float bw = rc.width > 240.f ? 14.f : 10.f;
+                const float totalW = static_cast<float>(bars) * (bw + 5.f) - 5.f;
+                const float bx0 = rc.x + (rc.width - totalW) * 0.5f;
+                const float baseY = rc.y + rc.height - 46.f;
+                for (int b = 0; b < bars; ++b) {
+                    const float h = 10.f + (rc.height > 200.f ? 84.f : 44.f) * (0.5f + 0.5f * std::sin(m_decoTime * 4.8f + static_cast<float>(b) * 0.9f));
+                    r.drawRect({bx0 + static_cast<float>(b) * (bw + 5.f), baseY - h, bw, h}, kWhite.withAlpha(0.92f * ta));
+                }
+            } else if (t.glyph) {
+                const float isz = std::clamp(std::min(rc.width, rc.height) * 0.36f, 38.f, 76.f);
+                icon(r, t.glyph, rc.x + rc.width * 0.5f, rc.y + (rc.height - 28.f) * 0.5f, isz, kWhite.withAlpha(ta));
+            }
+            if (!t.subtext.empty()) {
+                const float sw = measured(m_fBadge, t.subtext).x * 0.90f;
+                textMid(r, m_fBadge, t.subtext, rc.right() - 12.f - sw, rc.y + 18.f, kWhite.withAlpha(0.92f * ta), 0.90f);
+            }
         }
-        if (focused) r.drawRoundedRectOutline({rc.x - 2.f, rc.y - 2.f, rc.width + 4.f, rc.height + 4.f}, kWhite.withAlpha(a), 0.f, 2.5f);
+
+        // Caption + Running Disc / Game Card badges
+        const bool running = gp && isRunning(gp->id);
+        const bool onCart = gp && m_gameCard.status == GameCardStatus::Ready && m_gameCard.contains(gp->id);
+        const float badgeW = (running ? 24.f : 0.f) + (onCart ? 22.f : 0.f);
+        const float capScale = (t.w > 300.f && t.h > 200.f) ? 1.0f : 0.90f;
+        const std::string cap = fit(m_fBody, t.caption, rc.width - 20.f - badgeW, capScale);
+        textMid(r, m_fBody, cap, rc.x + 10.f, rc.bottom() - 17.f, (darkCaption ? mtInk : kWhite).withAlpha(ta), capScale);
+
+        float bx = rc.right() - 14.f;
+        if (running) {
+            // Authentic Xbox 360 square disc tray indicator
+            r.drawRect({bx - 7.f, rc.bottom() - 24.f, 14.f, 14.f}, kWhite.withAlpha(ta));
+            r.drawRect({bx - 2.f, rc.bottom() - 19.f, 4.f, 4.f}, mtDark.withAlpha(ta));
+            bx -= 22.f;
+        }
+        if (onCart) {
+            drawGameCardGlyph(r, bx - 4.f, rc.bottom() - 17.f, 15.f, kWhite.withAlpha(0.92f * ta), false);
+        }
+
+        // Spotlight horizontal dot-bars underneath the 3-row grid (exact 2012 detail!)
+        if (t.spotlight && t.spotCount > 1 && hIdx == m_metroHub) {
+            const float dy = kGY + 3.f * kRH + 2.f * kGap + 10.f;
+            for (int i = 0; i < t.spotCount; ++i) {
+                const bool on = (i == (m_metroSpotIdx % t.spotCount));
+                r.drawRect({rc.right() - static_cast<float>(t.spotCount - i) * 14.f, dy, 10.f, 4.f},
+                           (on ? nxui::Color(0.24f, 0.24f, 0.26f, a) : nxui::Color(0.62f, 0.63f, 0.65f, a)));
+            }
+        }
+
+        // Authentic razor-sharp white Metro focus border
+        if (focused) r.drawRectOutline({rc.x - 2.5f, rc.y - 2.5f, rc.width + 5.f, rc.height + 5.f}, kWhite.withAlpha(a), 2.5f);
     };
 
-    const Tile* focusedTile = nullptr;
-    for (const auto& t : tiles) {
-        if (t.idx == curSel && n > 0) { focusedTile = &t; continue; }
-        drawOne(t, false);
+    const MetroTileDef* focusedTile = nullptr;
+    float focusedOriginX = 0.f;
+    for (int h = 0; h < hubCount; ++h) {
+        const float sx = hubX[(size_t)h] - m_metroCam;
+        if (sx > kW + 40.f || sx + hubW[(size_t)h] < -40.f) continue;
+        const float ta = (h == m_metroHub) ? a : (kPeekAlpha * a);
+        const auto& tiles = allTiles[(size_t)h];
+        for (int i = 0; i < static_cast<int>(tiles.size()); ++i) {
+            if (h == m_metroHub && i == curTile && !m_metroOnHeader) {
+                focusedTile = &tiles[(size_t)i];
+                focusedOriginX = sx;
+                continue;
+            }
+            drawOneTile(h, i, tiles[(size_t)i], sx, ta, false);
+        }
     }
-    if (focusedTile) drawOne(*focusedTile, true);
+    if (focusedTile) drawOneTile(m_metroHub, curTile, *focusedTile, focusedOriginX, a, true);
 
-    drawHints(r, 1202.f, 654.f, m_searchActive ? std::initializer_list<std::pair<const char*, const char*>>{{"A", "Select"}, {"B", "Back"}}
-                                              : std::initializer_list<std::pair<const char*, const char*>>{{"A", "Select"}, {"+", "Options"}, {"Y", "Search"}, {"B", "Menu"}}, a);
+    // 6) Authentic 2012 Bottom-Left Xbox Button Legend (ControllerGlyphProfile-aware!)
+    const bool hasGameFocus = focusedTile && focusedTile->gameIdx >= 0;
+    const char* backWord = m_searchActive ? "Back" : (m_metroHub != 1 ? "Home" : "Menu");
+    if (hasGameFocus && runningId() != 0)
+        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {"X", "Close"}, {"Y", "Search"}}, true, false, a);
+    else if (hasGameFocus)
+        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {"Y", "Search"}, {"-", "Menu"}}, true, false, a);
+    else
+        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"Y", "Search"}, {"-", "Menu"}}, true, false, a);
 }
 
-void CardsActivity::navigateMetro(int moveX, bool repUp, bool repDown, bool aDown, bool bDown) {
-    auto& page = games();
-    const int n = static_cast<int>(page.size());
-    if (n > 0) {
-        const int cur = sel();
-        if (moveX < 0) {
-            if (cur == 0) switchPage(-1);
-            else if (cur <= 2) select(cur == 1 ? 0 : 1);
-            else if (cur <= 5) select(cur == 5 ? 2 : 0);
-            else select(cur - 3);
-        } else if (moveX > 0) {
-            if (cur == 0) select(std::min(n - 1, 3));
-            else if (cur == 1) select(std::min(n - 1, 2));
-            else if (cur == 2) select(std::min(n - 1, 5));
-            else if (cur + 3 < n) select(cur + 3);
-            else switchPage(1);
-        }
-        if (repDown) {
-            if (cur == 0 && n > 1) select(1);
-            else if (cur >= 3 && cur + 1 < n && (cur - 3) % 3 < 2) select(cur + 1);
-        }
-        if (repUp) {
-            if (cur == 1 || cur == 2) select(0);
-            else if (cur >= 3 && (cur - 3) % 3 > 0) select(cur - 1);
-        }
-        if (aDown) play();
-    } else if (moveX != 0) {
-        switchPage(moveX);
-    }
+void CardsActivity::switchMetroHub(int dir) {
+    if (dir == 0) return;
+    int hubCount = 4; // search, home, social, settings
+    for (int p : m_settings.pageOrder)
+        if (p >= 0 && p < pageCount() && !pageHidden(p)) ++hubCount;
+    const int next = std::clamp(m_metroHub + dir, 0, hubCount - 1);
+    if (next == m_metroHub) return;
+    m_metroHub = next;
+    m_metroFocusT = 0.f;
+    m_audio.play("page");
+}
+
+void CardsActivity::navigateMetro(int moveX, bool stepX, bool repUp, bool repDown, bool aDown, bool bDown) {
+    (void)stepX;
+    // Rebuild current hub tiles & hubs count to perform exact 2D spatial navigation!
+    std::vector<int> hubKinds;
+    hubKinds.push_back(-1); // Search
+    hubKinds.push_back(-2); // Home
+    hubKinds.push_back(-3); // Social
+    for (int p : m_settings.pageOrder)
+        if (p >= 0 && p < pageCount() && !pageHidden(p)) hubKinds.push_back(p);
+    hubKinds.push_back(-4); // Settings
+    const int hubCount = static_cast<int>(hubKinds.size());
+    m_metroHub = std::clamp(m_metroHub, 0, hubCount - 1);
+
     if (bDown) {
-        if (m_searchActive) clearSearchFilter();
-        else openDots();
+        if (m_searchActive) { clearSearchFilter(); m_metroHub = 1; m_metroOnHeader = false; return; }
+        if (m_metroOnHeader) { m_metroOnHeader = false; m_audio.play("navigation"); return; }
+        if (m_metroHub != 1) { m_metroHub = 1; m_metroFocusT = 0.f; m_audio.play("page"); return; }
+        openDots();
+        return;
+    }
+
+    if (m_metroOnHeader) {
+        if (moveX < 0) switchMetroHub(-1);
+        else if (moveX > 0) switchMetroHub(1);
+        else if (repDown || aDown) { m_metroOnHeader = false; m_metroFocusT = 0.f; m_audio.play("navigation"); }
+        return;
+    }
+
+    // Collect tiles for current hub from the most recent frame's hit list (already exact!).
+    std::vector<MetroTileHit> tiles;
+    for (const auto& h : m_metroTileHits)
+        if (h.hub == m_metroHub) tiles.push_back(h);
+    std::sort(tiles.begin(), tiles.end(), [](const MetroTileHit& a, const MetroTileHit& b) { return a.tileIdx < b.tileIdx; });
+
+    int& cur = m_metroLastTile[m_metroHub];
+    if (tiles.empty()) {
+        if (repUp) { m_metroOnHeader = true; m_audio.play("navigation"); }
+        else if (moveX != 0) switchMetroHub(moveX > 0 ? 1 : -1);
+        return;
+    }
+    cur = std::clamp(cur, 0, static_cast<int>(tiles.size()) - 1);
+    const MetroTileHit& f = tiles[(size_t)cur];
+    const float fcx = f.rect.x + f.rect.width * 0.5f, fcy = f.rect.y + f.rect.height * 0.5f;
+
+    auto findNeighbor = [&](int dx, int dy) -> int {
+        int best = -1;
+        float bestD = 1e9f;
+        for (int i = 0; i < static_cast<int>(tiles.size()); ++i) {
+            if (i == cur) continue;
+            const auto& c = tiles[(size_t)i].rect;
+            float along = 0.f, across = 0.f;
+            if (dx != 0) {
+                along = dx > 0 ? (c.x - f.rect.right()) : (f.rect.x - c.right());
+                const float ov = std::min(f.rect.bottom(), c.bottom()) - std::max(f.rect.y, c.y);
+                across = ov > 0.f ? 0.f : std::abs(c.y + c.height * 0.5f - fcy);
+            } else {
+                along = dy > 0 ? (c.y - f.rect.bottom()) : (f.rect.y - c.bottom());
+                const float ov = std::min(f.rect.right(), c.right()) - std::max(f.rect.x, c.x);
+                across = ov > 0.f ? 0.f : std::abs(c.x + c.width * 0.5f - fcx);
+            }
+            if (along < -6.f) continue;
+            const float d = along + across * 3.f;
+            if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
+    };
+
+    if (moveX != 0) {
+        const int nb = findNeighbor(moveX > 0 ? 1 : -1, 0);
+        if (nb >= 0) { cur = nb; m_metroFocusT = 0.f; m_audio.play("navigation"); }
+        else switchMetroHub(moveX > 0 ? 1 : -1);
+    } else if (repUp) {
+        const int nb = findNeighbor(0, -1);
+        if (nb >= 0) { cur = nb; m_metroFocusT = 0.f; m_audio.play("navigation"); }
+        else { m_metroOnHeader = true; m_audio.play("navigation"); }
+    } else if (repDown) {
+        const int nb = findNeighbor(0, 1);
+        if (nb >= 0) { cur = nb; m_metroFocusT = 0.f; m_audio.play("navigation"); }
+    }
+
+    if (aDown) {
+        const auto& actTile = tiles[(size_t)std::clamp(cur, 0, static_cast<int>(tiles.size()) - 1)];
+        if (actTile.gameIdx >= 0) {
+            if (m_searchActive && m_metroHub == 0) {
+                m_searchSel = std::clamp(actTile.gameIdx, 0, std::max(0, static_cast<int>(m_searchGames.size()) - 1));
+            } else if (actTile.page >= 0) {
+                m_page = actTile.page;
+                m_sels[m_page] = std::clamp(actTile.gameIdx, 0, std::max(0, static_cast<int>(pageGames(m_page).size()) - 1));
+            }
+            play();
+        } else {
+            m_audio.play("select");
+            const std::string& aId = actTile.action;
+            if (aId == "search") openSearch();
+            else if (aId == "clearsearch") clearSearchFilter();
+            else if (aId == "grid") openGrid();
+            else if (aId == "quick") openQuick();
+            else if (aId == "music") openMusic();
+            else if (aId == "album") openGallery(3);
+            else if (aId == "discord") openDiscord();
+            else if (aId == "browser") openBrowser();
+            else if (aId == "profile") openProfile();
+            else if (aId == "trophies") openTrophies();
+            else if (aId == "news") {
+#ifdef SWITCHU_MENU
+                openNews();
+#else
+                openNotifications();
+#endif
+            } else if (aId == "notifications") openNotifications();
+            else if (aId == "users") openUsers();
+            else if (aId == "settings") openSettings(0);
+            else if (aId == "net") openSettings(3);
+            else if (aId == "controls") openControlsMenu();
+            else if (aId == "bluetooth") openAudioDevices();
+            else if (aId == "storage") openStorage();
+            else if (aId == "updates") openSettings(5);
+            else if (aId == "hbupdates") openHomebrewUpdates();
+            else if (aId == "power") openPower();
+            else if (aId == "sort") {
+                int at = 0;
+                for (int i = 0; i < 4; ++i) if (kSortCycle[i] == m_settings.sort) at = i;
+                sortGames(kSortCycle[(at + 1) % 4]);
+            }
+        }
     }
 }
 
 bool CardsActivity::handleTouchMetro(float x, float y, bool up) {
     if (!up) return false;
-    for (const auto& [rect, pageId] : m_metroTabHits) {
-        if (rect.contains(x, y) && pageId != m_page) {
-            goToPage(pageId, pageId > m_page ? 1 : -1);
+    if (m_metroProfileHit.width > 0.f && m_metroProfileHit.contains(x, y)) { openProfile(); return true; }
+    for (const auto& [rect, hIdx] : m_metroTabHits) {
+        if (rect.contains(x, y)) {
+            if (hIdx != m_metroHub) {
+                m_metroHub = hIdx;
+                m_metroOnHeader = false;
+                m_metroFocusT = 0.f;
+                m_audio.play("page");
+            }
             return true;
         }
     }
     for (auto it = m_metroTileHits.rbegin(); it != m_metroTileHits.rend(); ++it) {
         if (!it->rect.contains(x, y)) continue;
-        if (it->index >= 0) {
-            if (it->index == sel()) play();
-            else select(it->index);
+        if (it->hub != m_metroHub) {
+            // Tapped a peeking neighboring hub -> smoothly glide to that hub & focus that tile!
+            m_metroHub = it->hub;
+            m_metroLastTile[m_metroHub] = std::max(0, it->tileIdx);
+            m_metroOnHeader = false;
+            m_metroFocusT = 0.f;
+            m_audio.play("page");
             return true;
         }
-        if (it->action == "search") { openSearch(); return true; }
-        if (it->action == "music") { openMusic(); return true; }
-        if (it->action == "settings") { openSettings(); return true; }
-        if (it->action == "power") { openPower(); return true; }
+        if (m_metroLastTile[m_metroHub] == it->tileIdx && !m_metroOnHeader) {
+            navigateMetro(0, false, false, false, true, false);
+            return true;
+        }
+        m_metroLastTile[m_metroHub] = std::max(0, it->tileIdx);
+        m_metroOnHeader = false;
+        m_metroFocusT = 0.f;
+        m_audio.play("navigation");
+        return true;
     }
     return false;
 }
