@@ -516,6 +516,12 @@ private:
     std::function<void()> m_switubeTrackBack;
     Switube::Now m_sp;
     bool m_switubeBrowseOpen = false;
+    int m_browseTab = 0;
+    unsigned m_browseDepth = 0;
+    nxui::Rect m_browseSearchHit{};
+    std::vector<std::pair<nxui::Rect, int>> m_browseTabHits;
+    void triggerSwitubeSearch();
+    void switchSwitubeBrowseTab(int tab);
     // The companion app's pairing QR code (Settings > Internet > Pair a phone).
     void openCompanionQr();
     void updateCompanionQr();

@@ -661,11 +661,17 @@ bool parseUid(const std::string& hex, AccountUidLike& out) {
 }
 
 // Popup sizes: at most kPopupRows rows show (more scroll with the choice).
-constexpr size_t kPopupRows = 9, kMusicPopupRows = 7;
+constexpr size_t kPopupRows = 9, kMusicPopupRows = 6;
 void popupGeometry(size_t rows, nxui::Rect& box, float& rowH, bool music) {
-    const float w = music ? 800.f : 600.f;
-    rows = std::min(rows, music ? kMusicPopupRows : kPopupRows);
-    rowH = std::min(music ? 72.f : 56.f, (650.f - 84.f - 44.f) / static_cast<float>(std::max<size_t>(1, rows)));
+    if (music) {
+        const float w = 920.f, h = 620.f;
+        rowH = 68.f;
+        box = {(1280.f - w) * 0.5f, (720.f - h) * 0.5f, w, h};
+        return;
+    }
+    const float w = 600.f;
+    rows = std::min(rows, kPopupRows);
+    rowH = std::min(56.f, (650.f - 84.f - 44.f) / static_cast<float>(std::max<size_t>(1, rows)));
     const float h = 84.f + 44.f + rowH * static_cast<float>(rows); // (44: the buttons' hints at its foot)
     box = {(1280.f - w) * 0.5f, (720.f - h) * 0.5f, w, h};
 }
@@ -2142,8 +2148,37 @@ int CardsActivity::firstShownPage() const {
 }
 
 void CardsActivity::switchPage(int dir) {
+    auto isHidden = [this](const std::string& id) {
+        return std::find(m_settings.sidebarHidden.begin(), m_settings.sidebarHidden.end(), id) != m_settings.sidebarHidden.end();
+    };
+    std::vector<std::string> vis;
+    vis.reserve(m_settings.sidebarOrder.size());
+    for (const std::string& id : m_settings.sidebarOrder) {
+        if (id != "settings" && isHidden(id)) continue;
+        vis.push_back(id);
+    }
+    std::vector<int> middlePages;
+    const size_t start = vis.size() > 4 ? 1 : 0;
+    const size_t end = vis.size() > 4 ? vis.size() - 3 : vis.size();
+    for (size_t i = start; i < end; ++i) {
+        const std::string& id = vis[i];
+        if (id.rfind("page:", 0) == 0) {
+            const int p = std::atoi(id.c_str() + 5);
+            if (p >= 0 && p < pageCount() && !pageHidden(p)) middlePages.push_back(p);
+        }
+    }
+    if (!middlePages.empty()) {
+        int idx = -1;
+        for (int i = 0; i < static_cast<int>(middlePages.size()); ++i) {
+            if (middlePages[(size_t)i] == m_page) { idx = i; break; }
+        }
+        const int n = static_cast<int>(middlePages.size());
+        const int next = idx < 0 ? (dir > 0 ? 0 : n - 1) : (idx + (dir > 0 ? 1 : -1) + n) % n;
+        goToPage(middlePages[(size_t)next], dir > 0 ? 1 : -1);
+        return;
+    }
     int pos = pagePos(m_page);
-    for (int i = 0; i < pageCount(); ++i) { // the next page shown: hidden ones are skipped
+    for (int i = 0; i < pageCount(); ++i) { // fallback: pageOrder skipping hidden ones
         pos = (pos + (dir > 0 ? 1 : -1) + pageCount()) % pageCount();
         if (!pageHidden(m_settings.pageOrder[(size_t)pos])) break;
     }
@@ -8288,13 +8323,14 @@ void CardsActivity::openMusic() {
 namespace {
 const nxui::Rect kMusicCard{110.f, 46.f, 1060.f, 628.f};
 constexpr float kMusicInfoX = 470.f, kMusicInfoW = 340.f, kMusicListX = 852.f, kMusicListW = 290.f;
-constexpr float kMusicRowH = 46.f, kMusicListTop = 132.f, kMusicListBottom = 452.f;
-constexpr float kQueueHeading = 134.f, kQueueTop = 184.f;
+constexpr float kMusicRowH = 46.f, kMusicListTop = 148.f, kMusicListBottom = 476.f;
+constexpr float kQueueHeading = 120.f, kQueueTop = 166.f;
 constexpr float kQueueRowH = 52.f;
 nxui::Vec2 musicButton(int col, float dy) { // shuffle, previous, play / pause, next, repeat
-    return {kMusicInfoX + 34.f + 68.f * static_cast<float>(col), 330.f + dy};
+    return {kMusicInfoX + 34.f + 68.f * static_cast<float>(col), 322.f + dy};
 }
-nxui::Rect musicVolume(float dy) { return {kMusicInfoX + 44.f, 402.f + dy, kMusicInfoW - 110.f, 8.f}; }
+nxui::Rect musicVolume(float dy) { return {kMusicInfoX + 44.f, 392.f + dy, kMusicInfoW - 110.f, 8.f}; }
+nxui::Rect musicBrowseBtn(float dy) { return {kMusicInfoX, 436.f + dy, kMusicInfoW, 40.f}; }
 } // namespace
 
 void CardsActivity::musicControl(int col) {
@@ -8342,13 +8378,13 @@ void CardsActivity::updateMusic() {
         m_audio.play("hide_modal");
         return;
     }
-    if (switubeOn() && in.isDown(B::X)) { openSwitubeBrowse(); return; }
-    if (switubeOn() && in.isDown(B::Y) && !m_sp.queue.empty()) {
+    if (switubeOn() && in.isDown(B::X)) { openSwitubeBrowse(!m_settings.spotify); return; }
+    if (switubeOn() && !m_settings.spotify && in.isDown(B::Y) && !m_sp.queue.empty()) {
         switubeDo(Switube::Cmd::RemoveQueued, std::clamp(m_musicRow, 0, static_cast<int>(m_sp.queue.size()) - 1));
         m_audio.play("activation");
         return;
     }
-    if (switubeOn() && in.isDown(B::R)) {
+    if (switubeOn() && !m_settings.spotify && in.isDown(B::R)) {
         switubeDo(Switube::Cmd::AutoAdvance);
         m_audio.play("toggle_on");
         return;
@@ -8365,6 +8401,7 @@ void CardsActivity::updateMusic() {
         if (in.isDown(B::A)) musicControl(m_musicCol);
     } else if (zone == 1) {
         if (up) m_musicZone = 0;
+        else if (down && online) m_musicZone = 3;
         if ((left || right) && switubeOn()) {
             switubeDo(Switube::Cmd::Volume, std::clamp(std::max(0, m_sp.volume) + (right ? 5 : -5), 0, 100));
         } else if (left || right) {
@@ -8372,6 +8409,10 @@ void CardsActivity::updateMusic() {
             m_audio.setMusic(homeMusic(), m_settings.musicVolume);
             m_settings.save();
         }
+    } else if (zone == 3) {
+        if (up) m_musicZone = 1;
+        else if (right && songs > 0) m_musicZone = 2;
+        if (in.isDown(B::A)) { openSwitubeBrowse(!m_settings.spotify); return; }
     } else {
         if (up || down) m_musicListManualScroll = false;
         if (up && m_musicRow > 0) --m_musicRow;
@@ -8458,12 +8499,12 @@ bool CardsActivity::musicTouch() {
             return true;
         }
     }
+    if (online && musicBrowseBtn(0.f).contains(x, y)) {
+        m_musicZone = 3;
+        openSwitubeBrowse(!m_settings.spotify);
+        return true;
+    }
     if (x >= kMusicListX && x <= kMusicListX + kMusicListW) {
-        if (online && y >= kQueueHeading - 16.f && y < listTop) {
-            const bool playlists = x >= kMusicListX + 120.f && x < kMusicListX + 220.f;
-            openSwitubeBrowse(!playlists, playlists);
-            return true;
-        }
         if (y >= listTop && y <= kMusicListBottom) {
             if (m_musicListDrag || std::abs(y - m_musicTouchStartY) > 10.f) {
                 m_musicListDrag = false;
@@ -9481,17 +9522,20 @@ void CardsActivity::openSwitubeBrowse(bool online, bool playlists) {
     m_musicOpen = false;
     m_quickOpen = false;
     m_switubeBrowseOpen = true;
+    m_browseDepth = 0;
     m_switube.start();
     m_switube.setWatching(true);
     m_spWatch = true;
     Switube::Page page;
     page.loading = true;
     if (m_settings.spotify) {
+        m_browseTab = playlists ? 1 : 0;
         page.title = "Spotify";
         page.online = false;
         showSwitubePage(page);
-        m_switube.browse(Switube::Browse::Home);
+        m_switube.browse(playlists ? Switube::Browse::Library : Switube::Browse::Home);
     } else {
+        m_browseTab = playlists ? 1 : online ? 0 : 2;
         page.title = online ? "YouTube Music" : "Downloads";
         page.online = online;
         showSwitubePage(page);
@@ -9499,6 +9543,64 @@ void CardsActivity::openSwitubeBrowse(bool online, bool playlists) {
     }
 #else
     (void)online;
+    (void)playlists;
+#endif
+}
+
+void CardsActivity::triggerSwitubeSearch() {
+#ifdef SWITCHU_MENU
+    if (m_settings.spotify) {
+        askText(tr("Search Spotify"), tr("Song, artist or album"), m_switubeQuery, 127,
+            [this](const std::string& query) {
+                if (query.find_first_not_of(" \t") == std::string::npos) return;
+                m_switubeQuery = query;
+                m_switube.browse(Switube::Browse::Search, 0, 0, query);
+                Switube::Page loading;
+                loading.loading = true;
+                loading.online = false;
+                loading.title = "Spotify";
+                showSwitubePage(loading);
+            });
+    } else {
+        askText(tr("Search YouTube Music"), tr("Song or artist"), m_switubeQuery, 127,
+            [this](const std::string& query) {
+                if (query.find_first_not_of(" \t") == std::string::npos) return;
+                m_switubeQuery = query;
+                m_browseTab = 0;
+                m_switube.browse(Switube::Browse::OnlineSearch, 0, 0, query);
+                Switube::Page loading;
+                loading.loading = true;
+                loading.online = true;
+                loading.title = "YouTube Music";
+                showSwitubePage(loading);
+            });
+    }
+#endif
+}
+
+void CardsActivity::switchSwitubeBrowseTab(int tab) {
+#ifdef SWITCHU_MENU
+    const int tabCount = m_settings.spotify ? 2 : 3;
+    m_browseTab = ((tab % tabCount) + tabCount) % tabCount;
+    m_browseDepth = 0;
+    Switube::Page loading;
+    loading.loading = true;
+    if (m_settings.spotify) {
+        loading.online = false;
+        loading.title = m_browseTab == 1 ? tr("Library") : "Spotify";
+        showSwitubePage(loading);
+        m_switube.browse(m_browseTab == 1 ? Switube::Browse::Library : Switube::Browse::Home);
+    } else {
+        loading.online = (m_browseTab == 0);
+        loading.title = m_browseTab == 0 ? "YouTube Music" : m_browseTab == 1 ? tr("Playlists") : tr("Downloads");
+        showSwitubePage(loading);
+        m_switube.browse(m_browseTab == 0 ? Switube::Browse::OnlineHome
+                       : m_browseTab == 1 ? Switube::Browse::Playlists
+                                          : Switube::Browse::Home);
+    }
+    m_audio.play("tab_transition");
+#else
+    (void)tab;
 #endif
 }
 
@@ -9582,32 +9684,14 @@ void CardsActivity::showSwitubePage(const Switube::Page& page) {
         item.stay = true;
         items.push_back(std::move(item));
     };
+    m_browseDepth = page.depth;
     m_switubeTrackBack = {};
-    if (page.online || page.background) {
-        add("Search YouTube Music", [this, browse] {
-            askText("Search YouTube Music", "Song or artist", m_switubeQuery, 127,
-                [this, browse](const std::string& query) {
-                    if (query.find_first_not_of(" \t") == std::string::npos) return;
-                    m_switubeQuery = query;
-                    browse(Switube::Browse::OnlineSearch, 0, 0, query);
-                });
-        });
-    }
-    add("Now playing", [this] {
-        m_menu.clear();
-        m_switubeBrowseOpen = false;
-        m_musicOpen = true;
-        m_musicIn = 0.f;
-    });
-    add("Playlists", [browse] { browse(Switube::Browse::Playlists); });
-    if (page.background && page.title == "Playlists")
+    if (!m_settings.spotify && page.background && page.title == "Playlists")
         add("Save current queue as playlist", [this, browse] {
             askText("Save playlist", "Playlist name", "", 60, [browse](const std::string& name) {
                 if (!name.empty()) browse(Switube::Browse::SavePlaylist, 0, 0, name);
             });
         });
-    if (!page.online) add("YouTube Music", [browse] { browse(Switube::Browse::OnlineHome); });
-    if (page.online || page.background) add("Downloads", [browse] { browse(Switube::Browse::Home); });
     int firstResult = static_cast<int>(items.size());
     if (page.loading) {
         add("Loading...", [] {});
@@ -9683,20 +9767,6 @@ void CardsActivity::showSwitubePage(const Switube::Page& page) {
             items.back().mediaTrack = entry.kind == SwitubeBrowseItemKind_Track;
         }
     }
-    if (page.online) add("Play SD video", [this] {
-        constexpr const char* player = "sdmc:/switch/homenx-video/homenx-video.nro";
-        std::error_code ec;
-        if (!std::filesystem::exists(player, ec)) {
-            say("CardsNX Video is missing from this installation.");
-            return;
-        }
-        if (m_sp.playing) m_switube.command(Switube::Cmd::PlayPause);
-        m_menu.clear();
-        m_switubeBrowseOpen = false;
-        openNro(player);
-    });
-    // Refresh without replaying the popup sound or resetting selection on every
-    // asynchronous page update. The worker publishes complete snapshots only.
     int selection = 0;
     if (!page.onlineTracks.empty()) {
         selection = firstResult;
@@ -9705,7 +9775,13 @@ void CardsActivity::showSwitubePage(const Switube::Page& page) {
     } else if (!page.items.empty()) {
         selection = firstResult;
     }
-    m_menuTitle = page.title.empty() ? "Downloads" : page.title;
+    m_menuTitle = m_settings.spotify ? (page.title.empty() ? "Spotify" : page.title)
+                                     : (page.title.empty() ? "YouTube Music" : page.title);
+    if (items.empty()) {
+        auto empty = action(tr("Nothing here yet"), {});
+        empty.kind = MenuItem::Info;
+        items.push_back(std::move(empty));
+    }
     m_menu = std::move(items);
     m_menuSel = std::clamp(selection, 0, static_cast<int>(m_menu.size()) - 1);
     m_menuIn = 1.f;
@@ -9756,9 +9832,10 @@ void CardsActivity::drawMusic(nxui::Renderer& r) {
     const float dy = card.y - kMusicCard.y;
     icon(r, "music", kMusicCard.x + 46.f, kMusicCard.y + 46.f + dy, 28.f, ink.withAlpha(a));
     textMid(r, m_fTitle, "Music", kMusicCard.x + 72.f, kMusicCard.y + 46.f + dy, ink.withAlpha(a));
-    const std::string hint = "A Choose    B Back";
-    textMid(r, m_fBody, hint, kMusicCard.x + kMusicCard.width - 36.f - measured(m_fBody, hint).x, kMusicCard.y + 46.f + dy,
-            quiet.withAlpha(0.8f * a));
+    if (spot) drawHints(r, kMusicCard.x + kMusicCard.width - 36.f, kMusicCard.y + 46.f + dy,
+                        {{"X", "Browse"}, {"A", "Choose"}, {"B", "Back"}}, a);
+    else drawHints(r, kMusicCard.x + kMusicCard.width - 36.f, kMusicCard.y + 46.f + dy,
+                   {{"A", "Choose"}, {"B", "Back"}}, a);
 
     // The record: it turns while the music plays, its glow beats with the bass.
     const nxui::Vec2 c{kMusicCard.x + 190.f, 262.f + dy};
@@ -9806,7 +9883,7 @@ void CardsActivity::drawMusic(nxui::Renderer& r) {
     if (now >= 0 && !titles.empty())
         sub += "    " + trf("Song {n} of {total}", {std::to_string(now + 1), std::to_string(titles.size())});
     if (!m_settings.music) sub = "Music is off: play to start it";
-    if (spot) sub = m_sp.active ? m_sp.artist : std::string(m_settings.spotify ? "Spotify (X)" : "Browse music (X)");
+    if (spot) sub = m_sp.active ? m_sp.artist : tr(m_settings.spotify ? "Spotify" : "YouTube Music");
     r.drawText(fit(m_fBody, sub, kMusicInfoW), {kMusicInfoX, 194.f + dy}, &m_fBody, quiet.withAlpha(a));
     const float length = spot ? m_sp.durationMs / 1000.f : m_audio.duration();
     const float songAt = spot ? switubePos() : m_settings.music ? m_audio.position() : 0.f;
@@ -9848,26 +9925,42 @@ void CardsActivity::drawMusic(nxui::Renderer& r) {
     const std::string pct = spot && m_sp.volume < 0 ? std::string("-") : std::to_string(volume) + "%";
     textMid(r, m_fBody, pct, vol.x + vol.width + 18.f, vol.y + 4.f, quiet.withAlpha(a), 0.9f);
 
+    if (spot) {
+        const nxui::Rect br = musicBrowseBtn(dy);
+        const bool brFocus = (m_musicZone == 3);
+        r.drawRoundedRect(br, brFocus ? hue(0.24f * a) : tile.withAlpha(tile.a * a), 20.f);
+        r.drawRoundedRectOutline(br, brFocus ? hue(ring * a) : track.withAlpha(track.a * a), 20.f, brFocus ? 2.f : 1.f);
+        icon(r, "search", br.x + 22.f, br.y + br.height * 0.5f, 18.f, ink.withAlpha(a));
+        const std::string blbl = tr(m_settings.spotify ? "Browse Spotify" : "Browse YouTube Music");
+        textMid(r, m_fPill, fit(m_fPill, blbl, br.width - 96.f, 0.88f), br.x + 42.f, br.y + br.height * 0.5f, ink.withAlpha(a), 0.88f);
+        const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+        const char* xLbl = prof == ControllerGlyphProfile::Xbox ? "Y" : prof == ControllerGlyphProfile::WiiRemote ? "B" : "X";
+        const nxui::Rect xPill{br.right() - 36.f, br.y + 9.f, 22.f, 22.f};
+        r.drawRoundedRect(xPill, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 11.f);
+        const float xw = measured(m_fBadge, xLbl).x * 0.8f;
+        textMid(r, m_fBadge, xLbl, xPill.x + (xPill.width - xw) * 0.5f, xPill.y + 11.f, ink.withAlpha(a), 0.8f);
+    }
+
     // Track list beside the player controls.
     const float listTop = spot ? kQueueTop : kMusicListTop;
     const float rowHeight = spot ? kQueueRowH : kMusicRowH;
-    const float headingY = spot ? kQueueHeading : 106.f;
-    r.drawRect({kMusicListX - 22.f, headingY + 6.f + dy, 1.f, kMusicListBottom - headingY},
+    const float headingY = spot ? kQueueHeading : 114.f;
+    r.drawRect({kMusicListX - 22.f, headingY - 8.f + dy, 1.f, kMusicListBottom - headingY + 8.f},
                md ? m_m3.outline.withAlpha(0.4f * a) : nxui::Color(1.f, 1.f, 1.f, 0.10f * a));
     icon(r, "playlist", kMusicListX + 10.f, headingY + dy, 20.f, quiet.withAlpha(a));
-    textMid(r, m_fPill, spot ? (m_settings.spotify ? "Spotify" : "YouTube Music") : "Playlist", kMusicListX + 30.f, headingY + dy, ink.withAlpha(a), 0.9f);
+    textMid(r, m_fPill, spot ? (m_settings.spotify ? "Spotify" : "YouTube Music") : tr("Playlist"), kMusicListX + 30.f, headingY + dy, ink.withAlpha(a), 0.9f);
     const int songs = static_cast<int>(spot ? m_sp.queue.size() : titles.size());
+    const std::string cntTxt = std::to_string(songs);
+    textMid(r, m_fBody, cntTxt, kMusicListX + kMusicListW - measured(m_fBody, cntTxt).x * 0.85f, headingY + dy, quiet.withAlpha(0.8f * a), 0.85f);
     if (spot) {
-        textMid(r, m_fBody, "Queue", kMusicListX, headingY + 28.f + dy, quiet.withAlpha(a), 0.9f);
-        textMid(r, m_fBody, "Playlists", kMusicListX + 164.f, headingY + 28.f + dy, hue(a), 0.82f);
-        const std::string browse = "X Browse";
-        textMid(r, m_fBody, browse, kMusicListX + kMusicListW - measured(m_fBody, browse).x * 0.85f,
-                headingY + 28.f + dy, hue(a), 0.85f);
+        textMid(r, m_fBody, tr("Queue"), kMusicListX, headingY + 26.f + dy, quiet.withAlpha(a), 0.86f);
+        if (!m_settings.spotify) {
+            const std::string autoTxt = std::string("Auto: ") + tr(m_sp.autoAdvance ? "On" : "Off");
+            textMid(r, m_fBody, autoTxt, kMusicListX + kMusicListW - measured(m_fBody, autoTxt).x * 0.82f,
+                    headingY + 26.f + dy, hue(a), 0.82f);
+        }
         if (songs == 0)
-            textMid(r, m_fBody, "Queue is empty", kMusicListX + 8.f, listTop + 20.f + dy, quiet.withAlpha(a), 0.9f);
-        const std::string queueHint = "Y Remove   R Auto-next: " + std::string(m_sp.autoAdvance ? "On" : "Off");
-        textMid(r, m_fBody, queueHint, kMusicListX + kMusicListW * 0.5f, kMusicListBottom - 10.f + dy,
-                quiet.withAlpha(0.78f * a), 0.72f);
+            textMid(r, m_fBody, tr("Queue is empty"), kMusicListX + 8.f, listTop + 20.f + dy, quiet.withAlpha(a), 0.9f);
     }
     const float listHeight = kMusicListBottom - listTop;
     const float want = std::clamp(m_musicRow * rowHeight - listHeight * 0.5f + rowHeight * 0.5f, 0.f,
@@ -9901,12 +9994,12 @@ void CardsActivity::drawMusic(nxui::Renderer& r) {
     }
     r.popClipRect();
 
-    // The music's bars, along the bottom (and their reflection).
-    const float baseY = kMusicCard.y + kMusicCard.height - 44.f + dy, left = kMusicCard.x + 40.f;
+    // The music's bars, along the bottom (and their reflection), cleanly below Explore & Queue.
+    const float baseY = kMusicCard.y + kMusicCard.height - 38.f + dy, left = kMusicCard.x + 40.f;
     const float step = (kMusicCard.width - 80.f) / Audio::kBands, bw = step - 6.f;
     for (int i = 0; i < Audio::kBands; ++i) {
         const float lv = m_viz[(size_t)i];
-        const float h = 4.f + 118.f * lv;
+        const float h = 4.f + 88.f * lv;
         const nxui::Rect b{left + i * step + 3.f, baseY - h, bw, h};
         const nxui::Color col = nxui::Color::lerp(hue(1.f), ink, lv * 0.45f);
         r.drawRoundedRect(b, col.withAlpha((0.55f + 0.45f * lv) * a), std::min(bw * 0.5f, 5.f));
@@ -10470,6 +10563,9 @@ void CardsActivity::buildSettings() {
                 return;
             }
             m_nxtifyAuth.signOut();
+            m_sp = Switube::Now{};
+            m_switube.setWatching(false);
+            m_spWatch = false;
             m_rebuildSheet = true;
             say("Signed out of Spotify");
         });
@@ -12291,11 +12387,33 @@ void CardsActivity::closePopup() {
     if (m_bootMemoryWarning) return;
 #endif
     if (auto back = std::exchange(m_switubeTrackBack, {})) back();
+#ifdef SWITCHU_MENU
+    else if (m_switubeBrowseOpen && m_browseDepth > 0) {
+        m_switube.browse(Switube::Browse::Back);
+        Switube::Page loading;
+        loading.loading = true;
+        loading.online = !m_settings.spotify && m_browseTab == 0;
+        loading.title = m_settings.spotify ? "Spotify" : "YouTube Music";
+        showSwitubePage(loading);
+    }
+#endif
     else m_menu.clear();
 }
 
 bool CardsActivity::updatePopup() {
     if (m_menu.empty()) return false;
+#ifdef SWITCHU_MENU
+    if (m_switubeBrowseOpen && !m_switubeTrackBack) {
+        auto& in = app().input();
+        using B = nxui::Button;
+        if (in.isDown(B::Y)) { triggerSwitubeSearch(); return true; }
+        if (in.isDown(B::L) || in.isDown(B::R) || in.isDown(B::ZL) || in.isDown(B::ZR)) {
+            const int dir = (in.isDown(B::R) || in.isDown(B::ZR)) ? 1 : -1;
+            switchSwitubeBrowseTab(m_browseTab + dir);
+            return true;
+        }
+    }
+#endif
     if (m_menuSel >= 0 && m_menuSel < static_cast<int>(m_menu.size()) &&
         m_menu[m_menuSel].songOptions && app().input().isDown(nxui::Button::X)) {
         auto open = m_menu[m_menuSel].songOptions;
@@ -12705,10 +12823,23 @@ bool CardsActivity::handleTouch() {
             m_audio.play("hide_modal");
             return true;
         }
+        if (m_switubeBrowseOpen) {
+            if (m_browseSearchHit.contains(x, y)) {
+                triggerSwitubeSearch();
+                return true;
+            }
+            for (const auto& [rect, tabIdx] : m_browseTabHits) {
+                if (rect.contains(x, y)) {
+                    switchSwitubeBrowseTab(tabIdx);
+                    return true;
+                }
+            }
+        }
         const auto visibleRows = m_switubeBrowseOpen ? kMusicPopupRows : kPopupRows;
+        const float listStartY = m_switubeBrowseOpen ? (box.y + 124.f) : (box.y + 66.f);
         const int top = static_cast<int>(popupTop(m_menu.size(), m_menuSel, visibleRows));
-        const int shownRow = static_cast<int>((y - box.y - 66.f) / rowH), row = top + shownRow;
-        if (y < box.y + 66.f || shownRow >= static_cast<int>(visibleRows) || row < 0 || row >= static_cast<int>(m_menu.size()))
+        const int shownRow = static_cast<int>((y - listStartY) / rowH), row = top + shownRow;
+        if (y < listStartY || shownRow >= static_cast<int>(visibleRows) || row < 0 || row >= static_cast<int>(m_menu.size()))
             return true;
         m_menuSel = row;
         MenuItem& item = m_menu[(size_t)row];
@@ -17482,21 +17613,79 @@ void CardsActivity::drawPopup(nxui::Renderer& r) {
         r.drawGradientRect({box.x + 2.f, box.y + 2.f, box.width - 4.f, 60.f}, nxui::Color(1.f, 1.f, 1.f, 0.06f * a),
                            nxui::Color(1.f, 1.f, 1.f, 0.f)); // a sheen
     }
-    r.drawText(fit(m_fLabel, m_menuTitle, box.width - 48.f), {box.x + 26.f, box.y + 22.f}, &m_fLabel,
-               (m3() ? m_m3.onSurface : kWhite).withAlpha(a));
-    // The rows as one grouped list: a glass block, hairlines between them.
     const auto visibleRows = m_switubeBrowseOpen ? kMusicPopupRows : kPopupRows;
     const size_t n = m_menu.size(), shown = std::min(n, visibleRows), top = popupTop(n, m_menuSel, visibleRows);
-    r.drawRoundedRect({box.x + 14.f, box.y + 62.f, box.width - 28.f, rowH * static_cast<float>(shown) + 2.f},
+    m_browseTabHits.clear();
+    m_browseSearchHit = {};
+    float listContainerY = box.y + 62.f;
+    float rowStartY = box.y + 66.f;
+    if (m_switubeBrowseOpen) {
+        // Redesigned header: title + service tabs (L/R) + dedicated search bar (Y)
+        const nxui::Color ink = m3() ? m_m3.onSurface : kWhite;
+        const nxui::Color quiet = m3() ? m_m3.onSurfaceVar : kMuted;
+        const nxui::Color hi = m3() ? m_m3.primary : accent();
+        icon(r, "music", box.x + 32.f, box.y + 34.f, 22.f, hi.withAlpha(a));
+        r.drawText(fit(m_fLabel, m_menuTitle, 320.f), {box.x + 52.f, box.y + 20.f}, &m_fLabel, ink.withAlpha(a));
+        std::vector<std::string> tabNames;
+        if (m_settings.spotify) tabNames = {tr("Home"), tr("Library")};
+        else tabNames = {"YouTube Music", tr("Playlists"), tr("Downloads")};
+        float tx = box.right() - 24.f;
+        for (int t = static_cast<int>(tabNames.size()) - 1; t >= 0; --t) {
+            const float tw = measured(m_fBody, tabNames[(size_t)t]).x * 0.86f + 28.f;
+            tx -= tw;
+            const nxui::Rect pill{tx, box.y + 18.f, tw, 32.f};
+            const bool active = (t == m_browseTab);
+            r.drawRoundedRect(pill, active ? hi.withAlpha(a) : (m3() ? m_m3.surfaceHigh.withAlpha(a) : nxui::Color(1.f, 1.f, 1.f, 0.10f * a)), 16.f);
+            textMid(r, m_fBody, tabNames[(size_t)t], pill.x + 14.f, pill.y + 16.f,
+                    (active ? (m3() ? m_m3.onPrimary : nxui::Color(0.06f, 0.07f, 0.09f, 1.f)) : ink).withAlpha(a), 0.86f);
+            m_browseTabHits.push_back({pill, t});
+            tx -= 8.f;
+        }
+        const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+        const char* tabHint = prof == ControllerGlyphProfile::PlayStation ? "L1/R1"
+                            : prof == ControllerGlyphProfile::Xbox        ? "LB/RB"
+                                                                          : "L/R";
+        const float thw = measured(m_fBadge, tabHint).x * 0.8f;
+        textMid(r, m_fBadge, tabHint, tx - 6.f - thw, box.y + 34.f, quiet.withAlpha(0.75f * a), 0.8f);
+
+        // Search bar pill with Y glyph badge
+        const nxui::Rect sb{box.x + 24.f, box.y + 66.f, box.width - 48.f, 44.f};
+        m_browseSearchHit = sb;
+        r.drawRoundedRect(sb, m3() ? m_m3.surfaceHigh.withAlpha(a) : nxui::Color(1.f, 1.f, 1.f, 0.09f * a), 22.f);
+        r.drawRoundedRectOutline(sb, nxui::Color(1.f, 1.f, 1.f, 0.18f * a), 22.f, 1.2f);
+        icon(r, "search", sb.x + 24.f, sb.y + 22.f, 19.f, quiet.withAlpha(a));
+        const std::string stxt = m_switubeQuery.empty()
+            ? tr(m_settings.spotify ? "Search Spotify..." : "Search YouTube Music...")
+            : m_switubeQuery;
+        textMid(r, m_fBody, fit(m_fBody, stxt, sb.width - 104.f, 0.92f), sb.x + 44.f, sb.y + 22.f,
+                (m_switubeQuery.empty() ? quiet : ink).withAlpha(a), 0.92f);
+        const char* yLbl = prof == ControllerGlyphProfile::Xbox ? "X" : prof == ControllerGlyphProfile::WiiRemote ? "A" : "Y";
+        const nxui::Rect yPill{sb.right() - 36.f, sb.y + 10.f, 24.f, 24.f};
+        r.drawRoundedRect(yPill, hi.withAlpha(0.28f * a), 12.f);
+        const float yw = measured(m_fBadge, yLbl).x * 0.85f;
+        textMid(r, m_fBadge, yLbl, yPill.x + (yPill.width - yw) * 0.5f, yPill.y + 12.f, ink.withAlpha(a), 0.85f);
+
+        listContainerY = box.y + 120.f;
+        rowStartY = box.y + 124.f;
+    } else {
+        r.drawText(fit(m_fLabel, m_menuTitle, box.width - 48.f), {box.x + 26.f, box.y + 22.f}, &m_fLabel,
+                   (m3() ? m_m3.onSurface : kWhite).withAlpha(a));
+    }
+    r.drawRoundedRect({box.x + 14.f, listContainerY, box.width - 28.f, rowH * static_cast<float>(shown) + 2.f},
                       m3() ? m_m3.surfaceHigh.withAlpha(a) : nxui::Color(1.f, 1.f, 1.f, 0.05f * a), m3() ? 24.f : 18.f);
     for (size_t i = top; i < top + shown; ++i) {
-        const nxui::Rect row{box.x + 14.f, box.y + 66.f + rowH * static_cast<float>(i - top), box.width - 28.f, rowH - 6.f};
+        const nxui::Rect row{box.x + 14.f, rowStartY + rowH * static_cast<float>(i - top), box.width - 28.f, rowH - 6.f};
         const int at = static_cast<int>(i);
         if (i + 1 < n && at != m_menuSel && at + 1 != m_menuSel)
             r.drawRect({row.x + 16.f, row.y + row.height + 2.5f, row.width - 32.f, 1.f}, nxui::Color(1.f, 1.f, 1.f, 0.08f * a));
         drawRow(r, m_menu[i], row, at == m_menuSel, a, false, at == m_menuSel && m_popupEditing);
     }
-    if (m_menuSel >= 0 && m_menuSel < static_cast<int>(n) && m_menu[m_menuSel].songOptions)
+    if (m_switubeBrowseOpen) {
+        if (m_menuSel >= 0 && m_menuSel < static_cast<int>(n) && m_menu[m_menuSel].songOptions)
+            drawHints(r, box.right() - 24.f, box.bottom() - 26.f, {{"A", "Play"}, {"Y", "Search"}, {"X", "Options"}, {"L R", "Tabs"}, {"B", "Back"}}, a);
+        else
+            drawHints(r, box.right() - 24.f, box.bottom() - 26.f, {{"A", "Open"}, {"Y", "Search"}, {"L R", "Tabs"}, {"B", "Back"}}, a);
+    } else if (m_menuSel >= 0 && m_menuSel < static_cast<int>(n) && m_menu[m_menuSel].songOptions)
         drawHints(r, box.right() - 24.f, box.bottom() - 26.f, {{"A", "Play"}, {"X", "Options"}, {"B", "Back"}}, a);
     else
         drawHints(r, box.right() - 24.f, box.bottom() - 26.f, {{"A", "Choose"}, {"B", "Back"}}, a);
@@ -17977,10 +18166,11 @@ void CardsActivity::updateGrid() {
         return;
     }
     if (m_gridFolder < 0 && (in.isDown(B::L) || in.isDown(B::R) || in.isDown(B::ZL) || in.isDown(B::ZR))) {
-        switchPage(in.isDown(B::R) || in.isDown(B::ZR) ? 1 : -1);
+        const int dir = (in.isDown(B::R) || in.isDown(B::ZR)) ? 1 : -1;
+        switchPage(dir);
         m_gridPos = 0;
         m_gridScroll = 0.f;
-        m_audio.play("tab_transition");
+        m_audio.play((blades() || metro()) ? (dir < 0 ? "page_left" : "page_right") : "tab_transition");
         return;
     }
     if (!n) return;
@@ -18043,18 +18233,28 @@ void CardsActivity::drawGrid(nxui::Renderer& r) {
             tx -= w;
             const nxui::Rect pill{tx, 40.f + dy, w, 44.f};
             const bool on = *it == m_page;
-            if (on) r.drawRoundedRect(pill, (md ? m_m3.primary : kWhite).withAlpha(a), 22.f);
-            else r.drawRoundedRect(pill, (md ? m_m3.surfaceHigh : nxui::Color(1.f, 1.f, 1.f, 0.08f)).withAlpha(a), 22.f);
+            if (on) {
+                r.drawRoundedRect(pill, (md ? m_m3.primary : kWhite).withAlpha(a), 22.f);
+            } else {
+                r.drawRoundedRect(pill, md ? m_m3.surfaceHigh.withAlpha(a) : nxui::Color(1.f, 1.f, 1.f, 0.14f * a), 22.f);
+                if (!md) r.drawRoundedRectOutline(pill, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), 22.f, 1.f);
+            }
             textMid(r, m_fPill, name, tx + 20.f, pill.y + 22.f,
                     (on ? (md ? m_m3.onPrimary : nxui::Color(0.07f, 0.07f, 0.09f, 1.f)) : ink).withAlpha(a));
             tx -= 8.f;
         }
-        if (!tabs.empty()) textMid(r, m_fBody, "L R", tx - 34.f, 62.f + dy, quiet.withAlpha(0.7f * a), 0.85f);
+        if (!tabs.empty()) {
+            const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+            const char* pageHint = prof == ControllerGlyphProfile::PlayStation ? "L1 R1"
+                                 : prof == ControllerGlyphProfile::Xbox        ? "LB RB"
+                                                                               : "L R";
+            textMid(r, m_fBody, pageHint, tx - 34.f, 62.f + dy, quiet.withAlpha(0.7f * a), 0.85f);
+        }
     }
     // A card's picture: its cover, else its very small one.
     auto cover = [&](const Game& g, const nxui::Rect& at, float radius) {
         if (hasMinimalNintendoGlyph(g.action)) {
-            r.drawRoundedRect(at, (md ? m_m3.surfaceHigh : nxui::Color(1.f, 1.f, 1.f, 0.10f)).withAlpha(a), radius);
+            r.drawRoundedRect(at, md ? m_m3.surfaceHigh.withAlpha(a) : nxui::Color(1.f, 1.f, 1.f, 0.10f * a), radius);
             const nxui::Color tileCol = md ? nxui::Color::lerp(m_m3.primary, m_m3.onSurface, 0.35f) : accent();
             drawNintendoGlyph(r, g.action, at.x + at.width * 0.5f, at.y + at.height * 0.5f, std::min(at.width, at.height) * 0.52f, tileCol.withAlpha(a));
             return true;
@@ -18079,7 +18279,7 @@ void CardsActivity::drawGrid(nxui::Renderer& r) {
         if (item.folder >= 0) { // a folder: its first four cards, small, on glass
             const GridFolder& f = m_settings.folders[(size_t)item.folder];
             name = f.name;
-            r.drawRoundedRect(card, (md ? m_m3.surfaceHigh : nxui::Color(1.f, 1.f, 1.f, 0.10f)).withAlpha(a), 18.f);
+            r.drawRoundedRect(card, md ? m_m3.surfaceHigh.withAlpha(a) : nxui::Color(1.f, 1.f, 1.f, 0.10f * a), 18.f);
             if (!md) r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.18f * a), 18.f, 1.5f);
             const float pad = 10.f, cw = (card.width - pad * 3.f) * 0.5f, ch = (card.height - pad * 3.f) * 0.5f;
             int shown = 0;
@@ -18930,10 +19130,19 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
             if (s == "B") return "1";
             if (s == "X") return "B";
             if (s == "Y") return "A";
+            if (s == "L R" || s == "ZL ZR") return "L/R";
+            if (s == "+") return "+";
+            if (s == "-") return "-";
         }
         return s;
     };
     auto discColor = [&](const std::string& raw, const std::string& shown) -> nxui::Color {
+        if (prof == ControllerGlyphProfile::PlayStation) {
+            return nxui::Color(0.14f, 0.15f, 0.18f, 0.94f * a);
+        }
+        if (prof == ControllerGlyphProfile::WiiRemote) {
+            return nxui::Color(0.94f, 0.95f, 0.97f, 0.96f * a);
+        }
         // Authentic Xbox 360 colored face buttons (Green A, Red B, Blue X, Yellow Y).
         if (shown == "A" || (prof != ControllerGlyphProfile::Xbox && raw == "A")) return nxui::Color(0.38f, 0.72f, 0.18f, a);
         if (shown == "B" || (prof != ControllerGlyphProfile::Xbox && raw == "B")) return nxui::Color(0.87f, 0.18f, 0.22f, a);
@@ -18943,18 +19152,51 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
     };
     const nxui::Color textCol = lightText ? kWhite.withAlpha(0.95f * a) : nxui::Color(0.18f, 0.19f, 0.21f, a);
     auto drawBadge = [&](float bx, const std::string& raw, const std::string& shown, float bw) {
+        const bool isPs = (prof == ControllerGlyphProfile::PlayStation);
+        const bool isWii = (prof == ControllerGlyphProfile::WiiRemote);
+        const bool psFace = isPs && (raw == "A" || raw == "B" || raw == "X" || raw == "Y");
         const nxui::Color dc = discColor(raw, shown);
         if (bw <= 24.f) {
             r.drawCircle({bx + 11.f, cy + 1.f}, 11.5f, nxui::Color(0.f, 0.f, 0.f, 0.28f * a), 20);
             r.drawCircle({bx + 11.f, cy}, 11.f, dc, 20);
-            if (glossy) r.drawCircle({bx + 11.f, cy - 3.f}, 7.f, nxui::Color(1.f, 1.f, 1.f, 0.26f * a), 16);
+            if (glossy) r.drawCircle({bx + 11.f, cy - 3.f}, 7.f, nxui::Color(1.f, 1.f, 1.f, isWii ? 0.45f * a : 0.26f * a), 16);
+            if (isPs) r.drawRoundedRectOutline({bx, cy - 11.f, 22.f, 22.f}, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), 11.f, 1.f);
+            else if (isWii) {
+                const nxui::Color rim = (shown == "A") ? nxui::Color(0.22f, 0.68f, 0.95f, 0.92f * a)
+                                                       : nxui::Color(0.55f, 0.58f, 0.64f, 0.72f * a);
+                r.drawRoundedRectOutline({bx, cy - 11.f, 22.f, 22.f}, rim, 11.f, 1.4f);
+            }
         } else {
             r.drawRoundedRect({bx, cy - 11.f, bw, 22.f}, dc, 11.f);
-            if (glossy) r.drawRoundedRect({bx + 2.f, cy - 9.5f, bw - 4.f, 9.f}, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), 4.5f);
+            if (glossy) r.drawRoundedRect({bx + 2.f, cy - 9.5f, bw - 4.f, 9.f}, nxui::Color(1.f, 1.f, 1.f, isWii ? 0.40f * a : 0.22f * a), 4.5f);
+            if (isPs) r.drawRoundedRectOutline({bx, cy - 11.f, bw, 22.f}, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), 11.f, 1.f);
+            else if (isWii) r.drawRoundedRectOutline({bx, cy - 11.f, bw, 22.f}, nxui::Color(0.55f, 0.58f, 0.64f, 0.72f * a), 11.f, 1.2f);
         }
-        const float sc = shown.size() > 2 ? 0.72f : 0.88f;
-        const float lw = measured(m_fBadge, shown).x * sc;
-        textMid(r, m_fBadge, shown, bx + (bw - lw) * 0.5f, cy, kWhite.withAlpha(a), sc);
+        if (psFace) {
+            const float cx = bx + bw * 0.5f;
+            const float d = 4.6f;
+            if (raw == "A") {
+                const nxui::Color col(1.f, 0.42f, 0.44f, a);
+                r.drawRoundedRectOutline({cx - 5.5f, cy - 5.5f, 11.f, 11.f}, col, 5.5f, 1.9f);
+            } else if (raw == "B") {
+                const nxui::Color col(0.45f, 0.72f, 1.f, a);
+                r.drawLine({cx - d, cy - d}, {cx + d, cy + d}, col, 2.0f);
+                r.drawLine({cx + d, cy - d}, {cx - d, cy + d}, col, 2.0f);
+            } else if (raw == "X") {
+                const nxui::Color col(0.32f, 0.88f, 0.68f, a);
+                r.drawLine({cx, cy - 5.2f}, {cx + 5.6f, cy + 4.4f}, col, 1.8f);
+                r.drawLine({cx + 5.6f, cy + 4.4f}, {cx - 5.6f, cy + 4.4f}, col, 1.8f);
+                r.drawLine({cx - 5.6f, cy + 4.4f}, {cx, cy - 5.2f}, col, 1.8f);
+            } else {
+                const nxui::Color col(0.95f, 0.56f, 0.85f, a);
+                r.drawRoundedRectOutline({cx - 4.7f, cy - 4.7f, 9.4f, 9.4f}, col, 1.2f, 1.8f);
+            }
+        } else {
+            const nxui::Color glyphInk = isWii ? nxui::Color(0.14f, 0.16f, 0.20f, a) : kWhite.withAlpha(a);
+            const float sc = shown.size() > 2 ? 0.72f : 0.88f;
+            const float lw = measured(m_fBadge, shown).x * sc;
+            textMid(r, m_fBadge, shown, bx + (bw - lw) * 0.5f, cy, glyphInk, sc);
+        }
     };
 
     if (!rightAlign) {
@@ -18963,7 +19205,10 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
             const std::string rawS = raw ? raw : "";
             const std::string shown = mapKey(raw);
             const std::string lbl = tr(word);
-            const float bw = shown.size() <= 1 ? 22.f : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.72f : 0.88f) + 14.f);
+            const bool isPsFace = (prof == ControllerGlyphProfile::PlayStation)
+                               && (rawS == "A" || rawS == "B" || rawS == "X" || rawS == "Y");
+            const float bw = isPsFace ? 22.f
+                           : (shown.size() <= 1 ? 22.f : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.72f : 0.88f) + 14.f));
             drawBadge(cx, rawS, shown, bw);
             cx += bw + 8.f;
             textMid(r, m_fBody, lbl, cx, cy, textCol, 0.94f);
@@ -18975,7 +19220,10 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
             const std::string rawS = it->first ? it->first : "";
             const std::string shown = mapKey(it->first);
             const std::string lbl = tr(it->second);
-            const float bw = shown.size() <= 1 ? 22.f : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.72f : 0.88f) + 14.f);
+            const bool isPsFace = (prof == ControllerGlyphProfile::PlayStation)
+                               && (rawS == "A" || rawS == "B" || rawS == "X" || rawS == "Y");
+            const float bw = isPsFace ? 22.f
+                           : (shown.size() <= 1 ? 22.f : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.72f : 0.88f) + 14.f));
             cx -= bw;
             drawBadge(cx, rawS, shown, bw);
             cx -= 8.f;
@@ -19631,7 +19879,7 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
         if (isLibrary) drawXboxButtonHints(r, left, 688.f, false, {{"+", "Options"}, {"-", "Menu"}}, true, true, A);
         else drawXboxButtonHints(r, left, 688.f, false, {{"-", "Menu"}}, true, true, A);
 
-        if (runningId() != 0) drawXboxButtonHints(r, right, 654.f, true, {{"X", "Close"}, {pageBtn, "Blades"}}, true, true, A);
+        if (runningId() != 0) drawXboxButtonHints(r, right, 654.f, true, {{wii ? "-" : "X", "Close"}, {pageBtn, "Blades"}}, true, true, A);
         else drawXboxButtonHints(r, right, 654.f, true, {{pageBtn, "Blades"}}, true, true, A);
         drawXboxButtonHints(r, right, 688.f, true, {{"A", "Select"}}, true, true, A);
     }
@@ -19649,7 +19897,7 @@ void CardsActivity::switchBlade(int dir) {
     m_bladeCur = next;
     m_bladeItemScroll = 0.f;
     m_bladeSelAnimY = -1.f;
-    m_audio.play("page");
+    m_audio.play(dir < 0 ? "page_left" : "page_right");
     // Sync m_page if landing on a library blade
     int idx = 1;
     for (int p : m_settings.pageOrder) {
@@ -20139,7 +20387,7 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
             const float dx = kTabX0 + txs[(size_t)h] - m_metroTabX;
             const bool active = (h == m_metroHub);
             m_metroTabHits.push_back({{dx - 10.f, 92.f, tws[(size_t)h] + 20.f, 56.f}, h});
-            textMid(r, m_fMetroPivot, lbl, dx, kTabY, kWhite.withAlpha((active ? 1.f : 0.44f) * a));
+            textMid(r, m_fMetroPivot, lbl, dx, kTabY, kWhite.withAlpha((active ? 1.f : 0.58f) * a));
             if (active && m_metroOnHeader)
                 r.drawRect({dx, kTabY + 24.f, tws[(size_t)h], 2.5f}, kWhite.withAlpha(a));
         }
@@ -20325,8 +20573,9 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
     // 6) Authentic 2012 Bottom-Left Xbox Button Legend (ControllerGlyphProfile-aware!)
     const bool hasGameFocus = focusedTile && focusedTile->gameIdx >= 0;
     const char* backWord = m_searchActive ? "Back" : (m_metroHub != 1 ? "Home" : "Menu");
+    const bool wiiRemote = ControllerDetector::instance().activeProfile() == ControllerGlyphProfile::WiiRemote;
     if (hasGameFocus && runningId() != 0)
-        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {"X", "Close"}, {"Y", "Search"}}, true, false, a);
+        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {wiiRemote ? "-" : "X", "Close"}, {"Y", "Search"}}, true, false, a);
     else if (hasGameFocus)
         drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {"Y", "Search"}, {"-", "Menu"}}, true, false, a);
     else
@@ -20342,7 +20591,7 @@ void CardsActivity::switchMetroHub(int dir) {
     if (next == m_metroHub) return;
     m_metroHub = next;
     m_metroFocusT = 0.f;
-    m_audio.play("page");
+    m_audio.play(dir < 0 ? "page_left" : "page_right");
 }
 
 void CardsActivity::navigateMetro(int moveX, bool stepX, bool repUp, bool repDown, bool aDown, bool bDown) {
@@ -20361,7 +20610,7 @@ void CardsActivity::navigateMetro(int moveX, bool stepX, bool repUp, bool repDow
     if (bDown) {
         if (m_searchActive) { clearSearchFilter(); m_metroHub = 1; m_metroOnHeader = false; return; }
         if (m_metroOnHeader) { m_metroOnHeader = false; m_audio.play("navigation"); return; }
-        if (m_metroHub != 1) { m_metroHub = 1; m_metroFocusT = 0.f; m_audio.play("page"); return; }
+        if (m_metroHub != 1) { const int prev = m_metroHub; m_metroHub = 1; m_metroFocusT = 0.f; m_audio.play(1 < prev ? "page_left" : "page_right"); return; }
         openDots();
         return;
     }
@@ -20479,10 +20728,11 @@ bool CardsActivity::handleTouchMetro(float x, float y, bool up) {
     for (const auto& [rect, hIdx] : m_metroTabHits) {
         if (rect.contains(x, y)) {
             if (hIdx != m_metroHub) {
+                const int prev = m_metroHub;
                 m_metroHub = hIdx;
                 m_metroOnHeader = false;
                 m_metroFocusT = 0.f;
-                m_audio.play("page");
+                m_audio.play(hIdx < prev ? "page_left" : "page_right");
             }
             return true;
         }
@@ -20491,11 +20741,12 @@ bool CardsActivity::handleTouchMetro(float x, float y, bool up) {
         if (!it->rect.contains(x, y)) continue;
         if (it->hub != m_metroHub) {
             // Tapped a peeking neighboring hub -> smoothly glide to that hub & focus that tile!
+            const int prev = m_metroHub;
             m_metroHub = it->hub;
             m_metroLastTile[m_metroHub] = std::max(0, it->tileIdx);
             m_metroOnHeader = false;
             m_metroFocusT = 0.f;
-            m_audio.play("page");
+            m_audio.play(it->hub < prev ? "page_left" : "page_right");
             return true;
         }
         if (m_metroLastTile[m_metroHub] == it->tileIdx && !m_metroOnHeader) {

@@ -378,6 +378,10 @@ void NxtifyAuth::signOut() {
     if (std::FILE* f = std::fopen(kNoMigrationFile, "wb")) {
         std::fclose(f);
     }
+    if (R_SUCCEEDED(pmshellInitialize())) {
+        pmshellTerminateProgram(kNxtifyProgramId);
+        pmshellExit();
+    }
     std::lock_guard<std::mutex> lock(m_mu);
     m_metaLoaded = true;
     m_signedIn = false;

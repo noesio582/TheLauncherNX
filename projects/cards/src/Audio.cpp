@@ -276,6 +276,11 @@ void Audio::opened() {
         for (const char* name : {"navigation", "activation", "confirm", "launch_game", "show_modal", "hide_modal",
                                  "tab_transition", "toggle_on", "toggle_off"})
             l.sounds.emplace_back(name, readAll(std::string(kSounds) + "/sfx/" + name + ".wav"));
+        for (const char* name : {"page_left", "page_right"}) {
+            auto bytes = readAll(std::string(kSounds) + "/sfx/" + name + ".wav");
+            if (bytes.empty()) bytes = readAll(std::string("romfs:/sfx/") + name + ".wav");
+            l.sounds.emplace_back(name, std::move(bytes));
+        }
         return l;
     });
     setMusic(m_music, m_volume); // (as HOME asked meanwhile)

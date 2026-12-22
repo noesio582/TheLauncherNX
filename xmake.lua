@@ -483,6 +483,8 @@ target("CardsNX")
         os.cp(path.join(os.projectdir(), "projects/cards/romfs/icons/*.png"), path.join(romfs_dir, "icons"))
         os.mkdir(path.join(romfs_dir, "certs"))
         os.cp(path.join(os.projectdir(), "projects/cards/romfs/certs/*.pem"), path.join(romfs_dir, "certs"))
+        os.mkdir(path.join(romfs_dir, "sfx"))
+        os.cp(path.join(os.projectdir(), "romfs/sfx/*.wav"), path.join(romfs_dir, "sfx"))
         os.cp(path.join(os.projectdir(), "projects/cards/romfs/lang.tsv"), romfs_dir)
         -- The Nintendo page shows HomeNX's own icons (as HOME, from switch/TheLauncherNX/icons).
         os.mkdir(path.join(romfs_dir, "icons/hx"))
