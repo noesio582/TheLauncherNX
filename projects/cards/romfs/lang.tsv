@@ -238,7 +238,6 @@ My Order is how you arranged them (Plus > Move)	Mi orden es como los colocaste (
 Ask who's playing	Preguntar quién juega	Perguntar quem vai jogar	Спрашивать, кто играет	Demander qui joue	Fragen, wer spielt	Chiedi chi gioca	誰が遊ぶか確認する	询问谁来玩
 Starting a game shows the users first, as Nintendo's HOME does	Al iniciar un juego se muestran antes los usuarios, como en el HOME de Nintendo	Ao iniciar um jogo, os usuários aparecem antes, como no HOME da Nintendo	При запуске игры сначала показываются пользователи, как в HOME от Nintendo	Lancer un jeu affiche d'abord les utilisateurs, comme le HOME de Nintendo	Beim Spielstart erscheinen zuerst die Benutzer, wie im HOME von Nintendo	Avviando un gioco compaiono prima gli utenti, come nella HOME di Nintendo	ゲームを始めるときに、NintendoのHOMEのようにユーザーを先に表示します	启动游戏时先显示用户，与Nintendo的HOME一样
 Panel button	Botón del panel	Botão do painel	Кнопка панели	Bouton du panneau	Panel-Taste	Pulsante del pannello	パネルのボタン	面板按钮
-Nothing	Nada	Nada	Ничего	Rien	Nichts	Niente	なし	无
 An app that's gone	Una aplicación que ya no está	Um app que não existe mais	Удалённое приложение	Une application disparue	Eine App, die weg ist	Un'app che non c'è più	なくなったアプリ	已不存在的应用
 The panel's right button. Any app: + on its card > Put on the panel button	El botón derecho del panel. Cualquier aplicación: + en su tarjeta > Poner en el botón del panel	O botão direito do painel. Qualquer app: + no cartão > Colocar no botão do painel	Правая кнопка панели. Любое приложение: + на его карточке > Поставить на кнопку панели	Le bouton droit du panneau. N'importe quelle application : + sur sa carte > Mettre sur le bouton du panneau	Die rechte Panel-Taste. Jede App: + auf ihrer Karte > Auf die Panel-Taste legen	Il pulsante destro del pannello. Qualsiasi app: + sulla sua scheda > Metti sul pulsante del pannello	パネルの右のボタン。どのアプリも: カードで+ > パネルのボタンに置く	面板右侧按钮。任意应用：在其卡片上按+ > 放到面板按钮上
 Look for new software	Buscar programas nuevos	Procurar novos softwares	Искать новые программы	Chercher de nouveaux logiciels	Nach neuer Software suchen	Cerca nuovo software	新しいソフトを探す	查找新软件
@@ -368,7 +367,7 @@ Checking...	Comprobando...	Verificando...	Проверка...	Vérification...	P
 Up to date	Actualizado	Atualizado	Обновлено	À jour	Aktuell	Aggiornato	最新です	已是最新
 Home style (NXToggle)	Estilo de HOME (NXToggle)	Estilo do HOME (NXToggle)	Стиль HOME (NXToggle)	Style de HOME (NXToggle)	HOME-Stil (NXToggle)	Stile della HOME (NXToggle)	HOMEのスタイル（NXToggle）	HOME样式（NXToggle）
 NXToggle isn't there yet: restart the console once.	NXToggle aún no está: reinicia la consola una vez.	O NXToggle ainda não está lá: reinicie o console uma vez.	NXToggle ещё нет: перезапустите консоль один раз.	NXToggle n'est pas encore là : redémarrez la console une fois.	NXToggle ist noch nicht da: Starte die Konsole einmal neu.	NXToggle non c'è ancora: riavvia la console una volta.	NXToggleはまだありません。本体を一度再起動してください。	NXToggle还不存在：请重新启动主机一次。
-About	Información	Sobre	О программе	À propos	Info	Informazioni	情報	关于
+About	Información	Sobre	О программе	À propos	Über	Informazioni	情報	关于
 System version	Versión del sistema	Versão do sistema	Версия системы	Version du système	Systemversion	Versione del sistema	システムバージョン	系统版本
 Free on the SD card	Libre en la tarjeta SD	Livre no cartão SD	Свободно на SD-карте	Libre sur la carte SD	Frei auf der SD-Karte	Libero sulla scheda SD	SDカードの空き容量	SD卡剩余空间
 Terms, privacy, licenses	Términos, privacidad, licencias	Termos, privacidade, licenças	Условия, конфиденциальность, лицензии	Conditions, confidentialité, licences	Bedingungen, Datenschutz, Lizenzen	Termini, privacy, licenze	利用規約、プライバシー、ライセンス	条款、隐私、许可
@@ -475,7 +474,7 @@ Online and classics	Online y clásicos	Online e clássicos	Онлайн и кл�
 Games and add-ons	Juegos y contenido adicional	Jogos e conteúdo adicional	Игры и дополнения	Jeux et contenus additionnels	Spiele und Zusatzinhalte	Giochi e contenuti aggiuntivi	ソフトと追加コンテンツ	游戏和追加内容
 Your screenshots	Tus capturas	Suas capturas	Ваши снимки экрана	Vos captures	Deine Screenshots	I tuoi screenshot	あなたのスクリーンショット	你的截图
 Pair controllers	Emparejar mandos	Parear controles	Подключение контроллеров	Associer des manettes	Controller koppeln	Associa controller	コントローラーをペアリング	配对手柄
-Mii Maker	Editor de Mii	Editor de Mii	Редактор Mii	Studio Mii	Mii-Maker	Studio Mii	Mii作成	Mii制作
+Mii Maker	Editor de Mii	Editor de Mii	Редактор Mii	Éditeur Mii	Mii-Maker	Centro creazione Mii	Miiスタジオ	Mii 编辑器
 Make your Miis	Crea tus Mii	Crie seus Miis	Создайте своих Mii	Créez vos Mii	Erstelle deine Miis	Crea i tuoi Mii	Miiを作る	制作你的Mii
 Friends	Amigos	Amigos	Друзья	Amis	Freunde	Amici	フレンド	好友
 Your friend list	Tu lista de amigos	Sua lista de amigos	Ваш список друзей	Votre liste d'amis	Deine Freundesliste	La tua lista amici	フレンドリスト	你的好友列表
@@ -710,7 +709,7 @@ Software	Programas	Programas	Программы	Logiciels	Programme	Programmi	�
 Style	Estilo	Estilo	Стиль	Apparence	Stil	Stile	スタイル	样式
 Wallpaper	Fondo de pantalla	Papel de parede	Обои	Fond d'écran	Hintergrundbild	Sfondo	壁紙	壁纸
 Top bar	Barra superior	Barra superior	Верхняя панель	Barre du haut	Obere Leiste	Barra superiore	上部バー	顶部栏
-TV			ТВ				テレビ	电视
+TV	TV	TV	ТВ	TV	TV	TV	TV	电视
 Security	Seguridad	Segurança	Безопасность	Sécurité	Sicherheit	Sicurezza	セキュリティ	安全
 Playing game	Juego abierto	Jogo aberto	Запущенная игра	Jeu en cours	Laufendes Spiel	Gioco in corso	プレイ中のゲーム	正在玩的游戏
 Background music	Música de fondo	Música de fundo	Фоновая музыка	Musique de fond	Hintergrundmusik	Musica di sottofondo	BGM	背景音乐
@@ -845,15 +844,15 @@ Each game	Cada juego	Cada jogo	Каждая игра	Chaque jeu	Jedes Spiel	Ogni
 {n} of {total} earned	{n} de {total} conseguidos	{n} de {total} conquistados	Получено: {n} из {total}	{n} sur {total} obtenus	{n} von {total} erreicht	{n} di {total} ottenuti	{total}個中{n}個獲得	已获得 {n}/{total}
 Tabs	Pestañas	Abas	Вкладки	Onglets	Tabs	Schede	タブ	标签页
 Playtime: {t}	Tiempo de juego: {t}	Tempo de jogo: {t}	Время в игре: {t}	Temps de jeu : {t}	Spielzeit: {t}	Tempo di gioco: {t}	プレイ時間: {t}	游戏时间：{t}
-Menu	Menú		Меню		Menü		メニュー	菜单
-Options	Opciones	Opções	Параметры		Optionen	Opzioni	オプション	选项
+Menu	Menú	Menu	Меню	Menu	Menü	Menu	メニュー	菜单
+Options	Opciones	Opções	Опции	Options	Optionen	Opzioni	オプション	选项
 Select	Seleccionar	Selecionar	Выбрать	Choisir	Auswählen	Seleziona	選択	选择
 Play	Jugar	Jogar	Играть	Jouer	Spielen	Gioca	プレイ	开始
 Open	Abrir	Abrir	Открыть	Ouvrir	Öffnen	Apri	開く	打开
 Sort	Ordenar	Ordenar	Сортировка	Trier	Sortieren	Ordina	並べ替え	排序
 Grid	Cuadrícula	Grade	Сетка	Grille	Raster	Griglia	グリッド	网格
-Online	En línea		В сети	En ligne			オンライン	在线
-Offline	Sin conexión		Не в сети	Hors ligne			オフライン	离线
+Online	En línea	Online	В сети	En ligne	Online	Online	オンライン	在线
+Offline	Sin conexión	Offline	Не в сети	Hors ligne	Offline	Offline	オフライン	离线
 Spotify: what plays on your phone, computer or speaker, with its buttons	Spotify: lo que suena en tu teléfono, ordenador o altavoz, con sus botones	Spotify: o que toca no celular, computador ou caixa de som, com os botões	Spotify: то, что играет на телефоне, компьютере или колонке, с кнопками	Spotify : ce qui joue sur votre téléphone, ordinateur ou enceinte, avec ses boutons	Spotify: was auf Handy, Computer oder Lautsprecher läuft, mit Tasten	Spotify: ciò che suona su telefono, computer o altoparlante, con i suoi pulsanti	Spotify: スマホやパソコン、スピーカーで再生中の曲をボタンで操作	Spotify：手机、电脑或音箱上正在播放的内容，可用按钮控制
 Signed out of Spotify	Sesión de Spotify cerrada	Saiu do Spotify	Выход из Spotify выполнен	Déconnecté de Spotify	Von Spotify abgemeldet	Disconnesso da Spotify	Spotifyからサインアウトしました	已退出Spotify
 Signed in (A signs out)	Sesión iniciada (A la cierra)	Conectado (A para sair)	Вход выполнен (A — выйти)	Connecté (A pour se déconnecter)	Angemeldet (A meldet ab)	Accesso eseguito (A per uscire)	サインイン中（Aでサインアウト）	已登录（按A退出）
@@ -879,279 +878,271 @@ A on a game (Big Picture)	A en un juego (Big Picture)	A num jogo (Big Picture)	A
 Big Picture: A starts the game, or opens its page with a big Play button	Big Picture: A inicia el juego o abre su página con un gran botón Jugar	Big Picture: A inicia o jogo ou abre a página dele com um botão Jogar grande	Big Picture: A запускает игру или открывает её страницу с большой кнопкой «Играть»	Big Picture : A lance le jeu ou ouvre sa page avec un grand bouton Jouer	Big Picture: A startet das Spiel oder öffnet seine Seite mit großem Spielen-Knopf	Big Picture: A avvia il gioco o apre la sua pagina con un grande pulsante Gioca	Big Picture：Aでゲームを起動、または大きなプレイボタンのあるページを開く	Big Picture：按 A 启动游戏，或打开带大开始按钮的页面
 No achievements for this game yet	Este juego aún no tiene logros	Este jogo ainda não tem conquistas	У этой игры пока нет достижений	Pas encore de succès pour ce jeu	Für dieses Spiel gibt es noch keine Erfolge	Nessun obiettivo per questo gioco	このゲームの実績はまだありません	这款游戏还没有成就
 No pictures of this game yet	Aún no hay fotos de este juego	Ainda não há fotos deste jogo	Снимков этой игры пока нет	Pas encore de photos de ce jeu	Noch keine Bilder von diesem Spiel	Ancora nessuna foto di questo gioco	このゲームの写真はまだありません	还没有这款游戏的图片
-Details	Detalles	Detalhes	Подробности	Détails	Details	Dettagli	詳細	详情
+Details	Detalles	Detalhes	Подробнее	Détails	Details	Dettagli	詳細	详情
 Publisher	Editor	Editora	Издатель	Éditeur	Publisher	Editore	パブリッシャー	发行商
-Welcome to TheLauncherNX	Te damos la bienvenida a TheLauncherNX							
-Your selected provider's music	La música de tu proveedor seleccionado							
-Spotify keeps playing when a game starts	Spotify sigue sonando al empezar un juego							
-Auto-play on startup	Reproducir al encender							
-Start playing music when the console turns on	Empieza a reproducir música al encender la consola							
-Startup playlist	Playlist al encender							
-Choose a specific playlist to start on boot	Elige una playlist específica para iniciar al encender							
-Default (all songs)	Predeterminada (todas las canciones)							
-Default (resume last)	Predeterminada (reanudar la última)							
-Controls	Controles							
-Remap Discord, Quick Settings, Search and Switch pages	Reasigna Discord, Ajustes rápidos, Buscar y Pasar por páginas							
-Switch pages	Pasar por páginas							
-Reset to default	Restablecer controles							
-Controls reset to default.	Controles restablecidos.							
-Move or disable Discord, Quick Settings and Search off L/R first.	Desactiva o mueve Discord, Ajustes rápidos y Buscar fuera de L/R primero.							
-Move Discord, Quick Settings and Search off ZL/ZR first.	Mueve Discord, Ajustes rápidos y Buscar fuera de ZL/ZR primero.							
-Current: {style}	Actual: {style}							
-It changes as you choose.	Cambia mientras eliges.							
-It changes as you choose. Settings > Customisation > Style changes it later.	Cambia mientras eliges. Puedes cambiarlo en Ajustes > Personalización > Estilo.							
-Arrows to choose, A when you like it	Flechas para elegir, A para confirmar							
-Pick a music provider	Elige tu proveedor de música							
-You can change this anytime in Settings > Sound.	Puedes cambiarlo en cualquier momento en Ajustes > Sonido.							
-Local MP3/OGG tracks on your SD card	Canciones MP3/OGG locales en tu tarjeta SD							
-Stream or download music online	Escucha o descarga música en línea							
-Play from Spotify via background service	Reproduce Spotify con el servicio en segundo plano							
-A on a game	A en un juego							
-A starts the game or app, or opens its page with a big Play button	A abre el juego o app, o muestra su página con un botón grande de Jugar							
-Native System Settings	Configuración nativa de la consola							
-Open Nintendo's settings screens or reboot to stock System Settings	Abre pantallas de configuración de Nintendo o reinicia a la configuración nativa							
-Reboot to Nintendo System Settings	Reiniciar a Configuración nativa de Switch							
-Disables TheLauncherNX temporarily; re-enable from Album > TheLauncherNX-Installer	Desactiva TheLauncherNX temporalmente; reactívalo en Álbum > TheLauncherNX-Installer							
-Reboot now	Reiniciar ahora							
-Could not switch to native HOME.	No se pudo cambiar al menú nativo.							
-Internet settings	Configuración de internet							
-User settings	Configuración de usuario							
-Keyboard type	Tipo de teclado							
-Choose between TheLauncherNX's keyboard and the console's native keyboard	Elige entre el teclado de TheLauncherNX o el nativo de la consola							
-Author	Autor							
-File	Archivo							
-Appearance	Apariencia								
-Home & Controls	Inicio y controles								
-Sound & Music	Sonido y música								
-Connections	Conexiones								
-Updates & Info	Actualizaciones e info								
-Launcher Keyboard	Teclado de TheLauncherNX								
-TheLauncherNX keyboard layout: QWERTY, AZERTY or QWERTZ	Distribución del teclado de TheLauncherNX: QWERTY, AZERTY o QWERTZ								
-Now Playing	Está sonando								
-Sidebar	Barra lateral								
-Show, hide and reorder the left sidebar sections	Muestra, oculta y reordena las secciones de la barra lateral								
-Show / hide sections	Mostrar / ocultar secciones								
-Always on	Siempre visible								
-Notifications in status bar	Notificaciones en la barra de estado								
-Show the bell icon chip in the status bar	Muestra el icono de campana en la barra de estado								
-Clock, notifications, free space, temperature and LinkSol players	Reloj, notificaciones, espacio libre, temperatura y jugadores LinkSol								
-Clock screen, password, wallpapers and docked behaviour	Pantalla de reloj, contraseña, fondos y comportamiento en el dock								
-More visual options...	Más opciones visuales...								
-Layout, glass, animations, artwork, SteamGridDB, TV and game card icons	Diseño, cristal, animaciones, portadas, SteamGridDB, TV e iconos del cartucho								
-Page order, visible pages, custom collections and Grid card	Orden de páginas, páginas visibles, colecciones y tarjeta de cuadrícula								
-More home options...	Más opciones de inicio...								
-User prompt, homebrew resume, hidden cards, notifications and reset order	Selector de usuario, reanudar homebrew, tarjetas ocultas, notificaciones y restablecer orden								
-More connection options...	Más opciones de conexión...								
-IP & test details, friends, Discord, companion app and controller settings	IP y pruebas, amigos, Discord, app compañera y ajustes de mandos								
-More console options...	Más opciones de la consola...								
-Date & time, Nintendo theme, TV output, sleep timers, brightness and SD test	Fecha y hora, tema de Nintendo, salida de TV, suspensión, brillo y prueba de SD								
-System info & Advanced...	Información del sistema y avanzado...								
-Firmware, Atmosphere, counts, bug report, tab order and performance log	Firmware, Atmosphere, conteos, informe de errores, orden de pestañas y registro								
-Enable or disable TheLauncherNX	Activar o desactivar TheLauncherNX								
-Pressing A on the cover opens its page; pressing Play/Open launches directly	Al pulsar A en la carátula se abre su página; al pulsar Jugar/Abrir entra directo								
-Disables TheLauncherNX temporarily; re-enable from Album > TheLauncherNX	Desactiva TheLauncherNX temporalmente; reactívalo en Álbum > TheLauncherNX								
-TheLauncherNX isn't there yet: restart the console once.	TheLauncherNX aún no está disponible: reinicia la consola una vez.								
-TheLauncherNX isn't on the SD card yet.	TheLauncherNX aún no está en la tarjeta SD.								
-Sidebar  (< > moves a section)	Barra lateral  (< > mueve una sección)								
-Top item is large; last 3 sit at the bottom	El primero se ve en grande; los últimos 3 van abajo								
-Reset sidebar	Restablecer barra lateral								
-TheLauncherNX opens on the first; ZL / ZR go in this order	TheLauncherNX abre en la primera; ZL / ZR avanzan en este orden								
-TheLauncherNX's words. Same as the console: the one in System Settings	Idioma de TheLauncherNX. Igual que la consola: el de Configuración del sistema								
-Close TheLauncherNX	Cerrar TheLauncherNX								
-Your account, your risk	Tu cuenta, tu riesgo								
-Your Switch on your phone	Tu Switch en tu teléfono								
-TheLauncherNX	TheLauncherNX								
-Logo	Logotipo								
-Text title	Título en texto								
-Summary	Resumen								
-Developer	Desarrollador								
-Genre	Género								
-Loading game details...	Cargando información del juego...								
-You are not connected to the internet. Game details will load once the connection is restored.	No estás conectado a internet. Los datos del juego se cargarán al recuperar la conexión.								
-No description available.	No hay descripción disponible.								
-No screenshots of this game yet	Aún no hay capturas de este juego								
-View	Ver								
-Top	Arriba								
-Middle	Centro								
-Bottom	Abajo								
-Move (↑↓)	Mover (↑↓)								
-Place	Soltar								
-Toggle	Cambiar								
-Show / Hide	Mostrar / ocultar								
-Settings is always visible.	Ajustes siempre está visible.								
-A to grab and move with ↑↓ · inline switch shows or hides	A para tomar y mover con ↑↓ · el interruptor muestra u oculta								
-A to grab and move with ↑↓	A para tomar y mover con ↑↓								
-Basic	Básico							
-Edit Artwork	Editar ilustraciones							
-Cover picture	Imagen de la portada							
-Logo picture	Imagen del logotipo							
-Icon picture	Imagen del icono							
-Crop cover	Recortar portada							
-Crop background	Recortar fondo							
-Search pictures again	Volver a buscar imágenes							
-Sign out of Spotify	Cerrar sesión en Spotify							
-Spotify Premium required for background streaming	Se requiere Spotify Premium para reproducir en segundo plano							
-Requires a Spotify Premium account.	Se requiere una cuenta de Spotify Premium para funcionar.							
-Signed in to Spotify.	Sesión iniciada en Spotify.							
-User & Clock	Usuario y hora							
-Battery	Batería							
-Free space	Espacio libre							
-Temperature	Temperatura							
-Always visible in the status bar.	Siempre visible en la barra de estado.							
-Move (←→)	Mover (←→)							
-A to grab and move with ←→ · inline switch shows or hides	A para tomar y mover con ←→ · el interruptor muestra u oculta							
-Show, hide and reorder status bar tiles left to right	Muestra, oculta y reordena la barra de estado de izquierda a derecha							
-The stick or D-pad moves it. The dim part is cut off.	El joystick o la cruceta la mueven. La parte oscura se recorta.							
-The stick, D-pad or touch moves it. The dim part is cut off.	El joystick, la cruceta o el táctil la mueven. La parte oscura se recorta.							
-Controller glyphs	Glifos del control							
-Wii Remote extension	Extensión del Wii Remote							
-Detected controller	Control detectado							
-None (Wiimote)	Ninguna (Wiimote)							
-Nunchuk	Nunchuk							
-Classic Controller	Classic Controller							
-Classic Controller Pro	Classic Controller Pro							
-Wii Remote	Wii Remote							
-Wii + Nunchuk	Wii + Nunchuk							
-Wii Classic	Wii Classic							
-Wii Classic Pro	Wii Classic Pro							
-Wii U Pro	Wii U Pro							
-Handheld	Portátil							
-Automatically matches the active Bluetooth controller	Se adapta automáticamente al control Bluetooth activo							
-Used when a Wii Remote is detected automatically	Usado cuando se detecta un Wii Remote automáticamente							
-All cards	Todas las tarjetas							
-At the front	Al principio							
-At the back	Al final							
-Browse Spotify	Explorar Spotify							
-Browse YouTube Music	Explorar YouTube Music							
-Search YouTube Music	Buscar en YouTube Music							
-Music player	Reproductor de música							
-New items in Last Played	Elementos nuevos en Jugados recientemente							
-Disable when docked	Desactivar en el dock							
-Grid card	Tarjeta de cuadrícula							
-Lite mode	Modo ligero							
-Show on HOME	Mostrar en INICIO							
-TheLauncherNX updates	Actualizaciones de TheLauncherNX							
-Downloads the newest TheLauncherNX from GitHub	Descarga la versión más reciente de TheLauncherNX desde GitHub							
-Newer versions of your .nro apps	Versiones nuevas de tus apps .nro							
-Downloads	Descargas							
-Playlists	Listas de reproducción							
-Queue	Cola							
-Queue is empty	La cola está vacía							
-Add to queue	Añadir a la cola							
-Save playlist	Guardar lista							
-Track	Pista							
-Install service	Instalar servicio							
-Spotify service installed — restart to enable, then sign in	Servicio de Spotify instalado — reinicia para activarlo e inicia sesión							
-Folders	Carpetas							
-A new folder	Una carpeta nueva							
-A new folder with it	Una carpeta nueva con esto							
-Rename the folder	Renombrar la carpeta							
-Delete the folder	Eliminar la carpeta							
-Take it out of the folder	Sacarlo de la carpeta							
-The folder is gone. Its cards are still here.	La carpeta se eliminó. Sus tarjetas siguen aquí.							
-The grid view	La vista en cuadrícula							
-The picture isn't here yet	La imagen aún no está lista							
-Nothing here yet	Aún no hay nada aquí							
-Loading...	Cargando...							
-Back to results	Volver a resultados							
-Continue to HOME	Continuar a INICIO							
-Keep	Guardar							
-Keep default	Mantener predeterminado							
-Keep game open and use applet mode	Dejar juego abierto y usar modo applet							
-Reset	Restablecer							
-Size	Tamaño							
-Skip all	Omitir todo							
-On	Sí							
-What to do	Qué hacer							
-Discord button	Botón de Discord							
-Your Discord profile shows the game you're playing.	Tu perfil de Discord muestra el juego que estás jugando.							
-Could not resume the suspended application.	No se pudo reanudar la aplicación suspendida.							
-The style's picture couldn't be downloaded. Is the Switch online?	No se pudo descargar la imagen del estilo. ¿Está conectada la Switch?							
-Low HOME memory	Poca memoria de INICIO							
-Measured HOME memory	Memoria medida de INICIO							
-4 to 8 D-pad presses before HOME opens	De 4 a 8 pulsaciones de cruceta antes de abrir INICIO							
-Forgot it? Delete config/TheLauncherNX/lock_password on a computer	¿La olvidaste? Borra config/TheLauncherNX/lock_password en una computadora							
-One picture behind everything: yours (sdmc:/config/TheLauncherNX/backgrounds) or a screenshot	Una imagen detrás de todo: tuya (sdmc:/config/TheLauncherNX/backgrounds) o una captura							
-config/TheLauncherNX/backgrounds and your screenshots, page {n} of {pages}	config/TheLauncherNX/backgrounds y tus capturas, página {n} de {pages}							
-New: {name}	Nuevo: {name}							
-Disable optional Atmosphere sysmodules at boot, then restart.	Desactiva sysmodules opcionales de Atmosphere al iniciar y reinicia.							
-CardsNX could not reserve its measured minimum at startup.	TheLauncherNX no pudo reservar su memoria mínima al iniciar.							
-CardsNX measures the HOME resource pool; it cannot attribute memory to individual modules.	TheLauncherNX mide el bloque de memoria de INICIO; no puede atribuir memoria a módulos individuales.							
-CardsNX Video is missing from this installation.	Falta el reproductor de video en esta instalación.							
-Blades	Blades							
-Metro	Metro							
-of	de							
-Running	En ejecución							
-Player	Jugador							
-Social	Social							
-System	Sistema							
-Reputation	Reputación							
-Gamerscore	Puntuación							
-Profile & Friends	Perfil y amigos							
-Chat and voice channels	Chat y canales de voz							
-Nintendo & launcher updates	Noticias de Nintendo y del launcher							
-All caught up	Todo al día							
-Switch User	Cambiar usuario							
-Change active console profile	Cambiar el perfil activo de la consola							
-Appearance, Home, Sound & Console	Apariencia, Inicio, Sonido y Consola							
-Volume, brightness, Wi-Fi & music	Volumen, brillo, Wi-Fi y música							
-Button mapping & controller glyphs	Mapeo de botones e iconos de control							
-Pair headphones & speakers	Vincular audífonos y altavoces							
-Manage console & SD storage	Administrar almacenamiento de consola y SD							
-Check for .nro updates	Buscar actualizaciones de apps .nro							
-Check GitHub for TheLauncherNX updates	Buscar actualizaciones de TheLauncherNX en GitHub							
-Sleep, Restart, Shut down or Hekate	Suspender, Reiniciar, Apagar o Hekate							
-Nintendo Switch	Nintendo Switch							
-My Games	Mis juegos							
-New Search	Nueva búsqueda							
-All Homebrew	Todo el Homebrew							
-Web Browser	Navegador web							
-Bluetooth Audio	Audio Bluetooth							
-System Updates	Actualizaciones del sistema							
-Profile	Perfil							
-Resume	Reanudar							
-Discord	Discord							
-B Close	B Cerrar							
-Requesting pairing code...	Solicitando código de vinculación...							
-Go to spotify.com/pair and enter the code	Ve a spotify.com/pair e introduce el código							
-Open on your phone or PC:	Abre en tu teléfono o PC:							
-Enter this code:	Introduce este código:							
-Approve access to link Spotify.	Autoriza el acceso para vincular Spotify.							
-Scan with your phone	Escanea con tu teléfono							
-Saving Spotify session...	Guardando sesión de Spotify...							
-Downloading the Spotify background service from GitHub.	Descargando el servicio de Spotify en segundo plano desde GitHub.							
-Keep your Switch connected to Wi-Fi until it finishes.	Mantén tu Switch conectada al Wi-Fi hasta que termine.							
-Search Spotify	Buscar en Spotify							
-Search Spotify...	Buscar en Spotify...							
-Search YouTube Music...	Buscar en YouTube Music...							
-Song, artist or album	Canción, artista o álbum							
-Queue	Cola							
-Queue is empty	La cola está vacía							
-Tabs	Pestañas							
-Library	Biblioteca							
-Open	Abrir							
-Browse	Explorar							
-Quick Access	Acceso rápido							
-Game Card	Cartucho							
-Recent Games	Juegos recientes							
-Details	Detalles							
-Steam Menu	Menú Big Picture							
-Big Picture	Big Picture							
-Wii U	Wii U							
-WaraWara Plaza	Plaza WaraWara							
-Wii U Menu	Menú Wii U							
-Swap Screens	Cambiar vista							
-Change User	Cambiar usuario							
-Mii Maker	Editor de Mii							
-Console Mii	Mii de la consola							
-Let's play!	¡Vamos a jugar!							
-Great game!	¡Qué juegazo!							
-Recently played!	¡Jugado hace poco!							
-Game Card inserted!	¡Cartucho insertado!							
-Playing now!	¡En ejecución!							
-Update available!	¡Actualización lista!							
-Time to play {game}!	¡A jugar a {game}!							
-{t} played!	¡{t} jugadas!							
-Page {n} of {total}	Página {n} de {total}							
-Offline	Sin conexión							
-Online	En línea							
+Welcome to TheLauncherNX	Te damos la bienvenida a TheLauncherNX	Boas-vindas ao TheLauncherNX	Добро пожаловать в TheLauncherNX	Bienvenue dans TheLauncherNX	Willkommen bei TheLauncherNX	Benvenuto in TheLauncherNX	TheLauncherNXへようこそ	欢迎使用 TheLauncherNX
+Your selected provider's music	La música de tu proveedor seleccionado	A música do provedor selecionado	Музыка выбранного сервиса	La musique du service sélectionné	Musik deines gewählten Anbieters	La musica del servizio selezionato	選択中のサービスの音楽	当前所选服务的音乐
+Spotify keeps playing when a game starts	Spotify sigue sonando al empezar un juego	O Spotify continua tocando ao iniciar um jogo	Spotify продолжает играть при запуске игры	Spotify continue de jouer au lancement d'un jeu	Spotify läuft beim Spielstart weiter	Spotify continua a riprodurre quando avvii un gioco	ゲーム起動中もSpotifyの再生を続ける	启动游戏时保持 Spotify 继续播放
+Auto-play on startup	Reproducir al encender	Reproduzir ao iniciar	Автозапуск музыки при включении	Lecture automatique au démarrage	Beim Start automatisch abspielen	Riproduzione automatica all'avvio	起動時に自動再生	开机自动播放
+Start playing music when the console turns on	Empieza a reproducir música al encender la consola	Começa a tocar música quando o console liga	Запускать музыку при включении консоли	Lance la musique à l'allumage de la console	Startet Musik beim Einschalten der Konsole	Avvia la musica all'accensione della console	コンソールの電源を入れたら音楽を再生します	控制台开机时自动开始播放音乐
+Startup playlist	Playlist al encender	Playlist ao iniciar	Плейлист при запуске	Playlist au démarrage	Start-Playlist	Playlist all'avvio	起動時プレイリスト	启动播放列表
+Choose a specific playlist to start on boot	Elige una playlist específica para iniciar al encender	Escolha uma playlist específica para iniciar ao ligar	Выберите плейлист для запуска при включении	Choisissez une playlist à lancer au démarrage	Wähle eine Playlist für den Start	Scegli una playlist da avviare all'accensione	起動時に再生するプレイリストを選択	选择开机时播放的指定播放列表
+Default (all songs)	Predeterminada (todas las canciones)	Padrão (todas as músicas)	По умолчанию (все треки)	Par défaut (tous les titres)	Standard (alle Titel)	Predefinita (tutti i brani)	デフォルト（すべての曲）	默认（所有歌曲）
+Default (resume last)	Predeterminada (reanudar la última)	Padrão (retomar a última)	По умолчанию (последняя)	Par défaut (reprendre la dernière)	Standard (zuletzt gehört)	Predefinita (riprendi l'ultima)	デフォルト（前回を再開）	默认（继续上次）
+Controls	Controles	Controles	Управление	Commandes	Steuerung	Comandi	操作設定	按键设置
+Remap Discord, Quick Settings, Search and Switch pages	Reasigna Discord, Ajustes rápidos, Buscar y Pasar por páginas	Remapeie Discord, Ajustes rápidos, Buscar e Mudar páginas	Переназначьте Discord, быстрые настройки, поиск и переключение страниц	Réassignez Discord, Réglages rapides, Recherche et Changement de page	Discord, Schnelleinstellungen, Suche und Seitenwechsel neu belegen	Riassegna Discord, Impostazioni rapide, Cerca e Cambio pagine	Discord・クイック設定・検索・ページ切替のボタン割り当て	重新映射 Discord、快捷设置、搜索与翻页按键
+Switch pages	Pasar por páginas	Trocar páginas	Смена страниц	Changer de page	Seiten wechseln	Cambia pagine	ページ切替	切换页面
+Reset to default	Restablecer controles	Restaurar padrão	Сбросить по умолчанию	Réinitialiser	Zurücksetzen	Ripristina predefiniti	初期設定に戻す	恢复默认
+Controls reset to default.	Controles restablecidos.	Controles restaurados.	Управление сброшено.	Commandes réinitialisées.	Steuerung zurückgesetzt.	Comandi ripristinati.	操作設定を初期化しました。	按键设置已恢复默认。
+Move or disable Discord, Quick Settings and Search off L/R first.	Desactiva o mueve Discord, Ajustes rápidos y Buscar fuera de L/R primero.	Desative ou mova Discord, Ajustes rápidos e Buscar para fora de L/R primeiro.	Сначала уберите или отключите Discord, быстрые настройки и поиск с L/R.	Retirez ou désactivez d'abord Discord, Réglages rapides et Recherche de L/R.	Lege Discord, Schnelleinstellungen und Suche zuerst von L/R weg oder deaktiviere sie.	Sposta o disattiva prima Discord, Impostazioni rapide e Cerca da L/R.	先にDiscord・クイック設定・検索をL/Rから外してください。	请先将 Discord、快捷设置和搜索从 L/R 移开或禁用。
+Move Discord, Quick Settings and Search off ZL/ZR first.	Mueve Discord, Ajustes rápidos y Buscar fuera de ZL/ZR primero.	Mova Discord, Ajustes rápidos e Buscar para fora de ZL/ZR primeiro.	Сначала уберите Discord, быстрые настройки и поиск с ZL/ZR.	Retirez d'abord Discord, Réglages rapides et Recherche de ZL/ZR.	Lege Discord, Schnelleinstellungen und Suche zuerst von ZL/ZR weg.	Sposta prima Discord, Impostazioni rapide e Cerca da ZL/ZR.	先にDiscord・クイック設定・検索をZL/ZRから外してください。	请先将 Discord、快捷设置和搜索从 ZL/ZR 移开。
+Current: {style}	Actual: {style}	Atual: {style}	Текущий: {style}	Actuel : {style}	Aktuell: {style}	Attuale: {style}	現在: {style}	当前：{style}
+It changes as you choose.	Cambia mientras eliges.	Muda enquanto você escolhe.	Меняется сразу при выборе.	Change au fur et à mesure.	Ändert sich direkt beim Auswählen.	Cambia mentre scegli.	選ぶとすぐに反映されます。	选择时会实时切换。
+It changes as you choose. Settings > Customisation > Style changes it later.	Cambia mientras eliges. Puedes cambiarlo en Ajustes > Personalización > Estilo.	Muda enquanto você escolhe. Mude depois em Configurações > Personalização > Estilo.	Меняется сразу. Позже: Настройки > Оформление > Стиль.	Change en direct. Modifiable ensuite dans Paramètres > Personnalisation > Style.	Ändert sich live. Später unter Einstellungen > Anpassung > Stil.	Cambia in tempo reale. Modificabile in Impostazioni > Personalizzazione > Stile.	選ぶとすぐに反映されます。後から設定 > カスタマイズ > スタイルで変更できます。	选择时实时切换。之后可在 设置 > 个性化 > 风格 中修改。
+Arrows to choose, A when you like it	Flechas para elegir, A para confirmar	Setas para escolher, A para confirmar	Стрелки — выбор, A — подтвердить	Flèches pour choisir, A pour valider	Pfeile zum Wählen, A zum Bestätigen	Frecce per scegliere, A per confermare	矢印で選択、Aで決定	方向键选择，A 确认
+Pick a music provider	Elige tu proveedor de música	Escolha um provedor de música	Выберите музыкальный сервис	Choisissez un service de musique	Musikanbieter wählen	Scegli un servizio musicale	音楽サービスを選択	选择音乐服务
+You can change this anytime in Settings > Sound.	Puedes cambiarlo en cualquier momento en Ajustes > Sonido.	Você pode mudar isso a qualquer momento em Configurações > Som.	Можно изменить в любой момент в Настройки > Звук.	Modifiable à tout moment dans Paramètres > Son.	Jederzeit unter Einstellungen > Sound änderbar.	Modificabile in qualsiasi momento in Impostazioni > Audio.	設定 > サウンドからいつでも変更できます。	可随时在 设置 > 声音 中更改。
+Local MP3/OGG tracks on your SD card	Canciones MP3/OGG locales en tu tarjeta SD	Faixas MP3/OGG locais no cartão SD	Локальные MP3/OGG на SD-карте	Pistes MP3/OGG locales sur la carte SD	Lokale MP3/OGG-Titel auf der SD-Karte	Brani MP3/OGG locali sulla scheda SD	SDカード内のMP3/OGG曲	SD 卡中的本地 MP3/OGG 音频
+Stream or download music online	Escucha o descarga música en línea	Ouça ou baixe músicas online	Слушайте или скачивайте музыку онлайн	Écoutez ou téléchargez de la musique en ligne	Musik online streamen oder herunterladen	Ascolta o scarica musica online	オンラインで音楽をストリーミング・保存	在线播放或下载音乐
+Play from Spotify via background service	Reproduce Spotify con el servicio en segundo plano	Reproduza do Spotify pelo serviço em segundo plano	Воспроизведение Spotify через фоновый сервис	Lecture Spotify via le service en arrière-plan	Spotify über den Hintergrunddienst abspielen	Riproduci Spotify tramite il servizio in background	バックグラウンドサービスでSpotifyを再生	通过后台服务播放 Spotify
+A on a game	A en un juego	A em um jogo	A на игре	A sur un jeu	A bei einem Spiel	A su un gioco	ゲームでAを押した時	在游戏上按 A
+A starts the game or app, or opens its page with a big Play button	A abre el juego o app, o muestra su página con un botón grande de Jugar	A abre o jogo ou app, ou exibe a página com um botão grande Jogar	A запускает игру/приложение или открывает её страницу с кнопкой «Играть»	A lance le jeu/l'app, ou ouvre sa page avec un grand bouton Jouer	A startet das Spiel/die App oder öffnet die Detailseite mit Spielen-Taste	A avvia il gioco/l'app o apre la sua pagina con il pulsante Gioca	Aですぐに起動するか、プレイボタン付きの詳細ページを開きます	按 A 直接启动游戏/应用，或先打开带开始按钮的详情页
+Native System Settings	Configuración nativa de la consola	Configurações nativas do console	Системные настройки Switch	Paramètres système natifs	Originale Systemeinstellungen	Impostazioni di sistema native	Switch本体の設定	Switch 原生系统设置
+Open Nintendo's settings screens or reboot to stock System Settings	Abre pantallas de configuración de Nintendo o reinicia a la configuración nativa	Abra telas de configuração da Nintendo ou reinicie para as configurações nativas	Открыть экраны настроек Nintendo или перезагрузить в стоковые настройки	Ouvrir les réglages Nintendo ou redémarrer vers les paramètres natifs	Nintendo-Einstellungen öffnen oder in die Originaleinstellungen neu starten	Apri le schermate Nintendo o riavvia nelle impostazioni native	任天堂の設定画面を開くか、純正の本体設定へ再起動します	打开任天堂设置界面或重启至原生系统设置
+Reboot to Nintendo System Settings	Reiniciar a Configuración nativa de Switch	Reiniciar para Configurações da Nintendo	Перезагрузить в настройки Nintendo	Redémarrer vers les paramètres Nintendo	In Nintendo-Systemeinstellungen neu starten	Riavvia nelle impostazioni Nintendo	任天堂の本体設定へ再起動	重启至任天堂系统设置
+Disables TheLauncherNX temporarily; re-enable from Album > TheLauncherNX-Installer	Desactiva TheLauncherNX temporalmente; reactívalo en Álbum > TheLauncherNX-Installer	Desativa o TheLauncherNX temporariamente; reative em Álbum > TheLauncherNX-Installer	Временно отключает TheLauncherNX; включить снова: Альбом > TheLauncherNX-Installer	Désactive temporairement TheLauncherNX ; réactivez via Album > TheLauncherNX-Installer	Deaktiviert TheLauncherNX vorübergehend; erneut aktivieren über Album > TheLauncherNX-Installer	Disattiva temporaneamente TheLauncherNX; riattiva da Album > TheLauncherNX-Installer	TheLauncherNXを一時無効化します（アルバム > TheLauncherNX-Installerで再有効化）	临时禁用 TheLauncherNX；可在 相册 > TheLauncherNX-Installer 中重新启用
+Reboot now	Reiniciar ahora	Reiniciar agora	Перезагрузить сейчас	Redémarrer	Jetzt neu starten	Riavvia ora	今すぐ再起動	立即重启
+Could not switch to native HOME.	No se pudo cambiar al menú nativo.	Não foi possível voltar ao HOME nativo.	Не удалось переключиться на стандартное меню HOME.	Impossible de passer au menu HOME natif.	Wechsel zum originalen HOME-Menü fehlgeschlagen.	Impossibile passare alla HOME nativa.	純正HOMEメニューに切り替えられませんでした。	无法切换至原生 HOME 菜单。
+Internet settings	Configuración de internet	Configurações de internet	Настройки интернета	Paramètres Internet	Interneteinstellungen	Impostazioni Internet	インターネット設定	互联网设置
+User settings	Configuración de usuario	Configurações de usuário	Настройки пользователя	Paramètres utilisateur	Nutzereinstellungen	Impostazioni utente	ユーザー設定	用户设置
+Keyboard type	Tipo de teclado	Tipo de teclado	Тип клавиатуры	Type de clavier	Tastaturtyp	Tipo di tastiera	キーボードの種類	键盘类型
+Choose between TheLauncherNX's keyboard and the console's native keyboard	Elige entre el teclado de TheLauncherNX o el nativo de la consola	Escolha entre o teclado do TheLauncherNX ou o nativo do console	Выбор между клавиатурой TheLauncherNX и стандартной клавиатурой	Choisissez entre le clavier TheLauncherNX et le clavier natif	Wähle zwischen TheLauncherNX-Tastatur und Konsolentastatur	Scegli tra la tastiera di TheLauncherNX e quella nativa della console	TheLauncherNXのキーボードか本体標準キーボードを選択	选择使用 TheLauncherNX 键盘或系统原生键盘
+Author	Autor	Autor	Автор	Auteur	Autor	Autore	作者	作者
+File	Archivo	Arquivo	Файл	Fichier	Datei	File	ファイル	文件
+Appearance	Apariencia	Aparência	Внешний вид	Apparence	Aussehen	Aspetto	外観	外观
+Home & Controls	Inicio y controles	Início e controles	Главная и управление	Accueil et commandes	Start & Steuerung	Home e comandi	ホームと操作	主页与按键
+Sound & Music	Sonido y música	Som e música	Звук и музыка	Son et musique	Ton & Musik	Audio e musica	サウンドと音楽	声音与音乐
+Connections	Conexiones	Conexões	Подключения	Connexions	Verbindungen	Connessioni	接続	连接
+Info	Información	Informações	Инфо	Infos	Info	Info	情報	信息
+Launcher Keyboard	Teclado de TheLauncherNX	Teclado do TheLauncherNX	Клавиатура лаунчера	Clavier TheLauncherNX	Launcher-Tastatur	Tastiera launcher	ランチャーキーボード	启动器键盘
+TheLauncherNX keyboard layout: QWERTY, AZERTY or QWERTZ	Distribución del teclado de TheLauncherNX: QWERTY, AZERTY o QWERTZ	Layout do teclado do TheLauncherNX: QWERTY, AZERTY ou QWERTZ	Раскладка клавиатуры TheLauncherNX: QWERTY, AZERTY или QWERTZ	Disposition du clavier TheLauncherNX : QWERTY, AZERTY ou QWERTZ	Tastaturlayout von TheLauncherNX: QWERTY, AZERTY oder QWERTZ	Layout tastiera TheLauncherNX: QWERTY, AZERTY o QWERTZ	TheLauncherNXキーボード配列: QWERTY・AZERTY・QWERTZ	TheLauncherNX 键盘布局：QWERTY、AZERTY 或 QWERTZ
+Now Playing	Está sonando	Tocando agora	Сейчас играет	Lecture en cours	Läuft gerade	In riproduzione	再生中	正在播放
+Sidebar	Barra lateral	Barra lateral	Боковая панель	Barre latérale	Seitenleiste	Barra laterale	サイドバー	侧边栏
+Show, hide and reorder the left sidebar sections	Muestra, oculta y reordena las secciones de la barra lateral	Mostre, oculte e reordene as seções da barra lateral	Показать, скрыть и упорядочить разделы боковой панели	Afficher, masquer et réorganiser les sections de la barre latérale	Bereiche der Seitenleiste ein-/ausblenden und sortieren	Mostra, nascondi e riordina le sezioni della barra laterale	左サイドバーの項目の表示・非表示・並び替え	显示、隐藏和排序左侧边栏栏目
+Show / hide sections	Mostrar / ocultar secciones	Mostrar / ocultar seções	Показать / скрыть разделы	Afficher / masquer les sections	Bereiche ein-/ausblenden	Mostra / nascondi sezioni	項目の表示/非表示	显示/隐藏栏目
+Always on	Siempre visible	Sempre visível	Всегда вкл.	Toujours actif	Immer an	Sempre attivo	常に表示	始终显示
+Notifications in status bar	Notificaciones en la barra de estado	Notificações na barra de status	Уведомления в строке состояния	Notifications dans la barre d'état	Benachrichtigungen in der Statusleiste	Notifiche nella barra di stato	ステータスバーの通知	状态栏通知
+Show the bell icon chip in the status bar	Muestra el icono de campana en la barra de estado	Mostra o ícone de sino na barra de status	Показывать значок колокольчика в строке состояния	Afficher l'icône cloche dans la barre d'état	Glockensymbol in der Statusleiste anzeigen	Mostra l'icona campana nella barra di stato	ステータスバーに通知ベルを表示	在状态栏显示铃铛通知图标
+Clock, notifications, free space, temperature and LinkSol players	Reloj, notificaciones, espacio libre, temperatura y jugadores LinkSol	Relógio, notificações, espaço livre, temperatura e jogadores LinkSol	Часы, уведомления, место, температура и игроки LinkSol	Horloge, notifications, espace libre, température et joueurs LinkSol	Uhr, Benachrichtigungen, Speicher, Temperatur und LinkSol-Spieler	Orologio, notifiche, spazio libero, temperatura e giocatori LinkSol	時計・通知・空き容量・温度・LinkSol人数	时钟、通知、剩余空间、温度与 LinkSol 在线人数
+Clock screen, password, wallpapers and docked behaviour	Pantalla de reloj, contraseña, fondos y comportamiento en el dock	Tela de relógio, senha, papéis de parede e comportamento no dock	Экран часов, пароль, обои и поведение в док-станции	Écran d'horloge, mot de passe, fonds et mode station	Uhrbildschirm, Passwort, Hintergrundbilder und Dock-Verhalten	Schermata orologio, password, sfondi e comportamento in dock	時計画面・パスワード・壁紙・ドック時の動作	锁屏时钟、密码、壁纸及底座模式设置
+More visual options...	Más opciones visuales...	Mais opções visuais...	Другие настройки вида...	Plus d'options visuelles...	Weitere Darstellungsoptionen...	Altre opzioni visive...	その他の外観設定...	更多外观选项...
+Layout, glass, animations, artwork, SteamGridDB, TV and game card icons	Diseño, cristal, animaciones, portadas, SteamGridDB, TV e iconos del cartucho	Layout, vidro, animações, capas, SteamGridDB, TV e ícones de cartucho	Макет, стекло, анимации, обложки, SteamGridDB, ТВ и значки картриджа	Disposition, verre, animations, jaquettes, SteamGridDB, TV et icônes cartouche	Layout, Glas, Animationen, Cover, SteamGridDB, TV und Spielkarten-Symbole	Layout, vetro, animazioni, copertine, SteamGridDB, TV e icone cartuccia	レイアウト・ガラス・アニメ・画像・SteamGridDB・TV・カードアイコン	布局、毛玻璃、动画、封面、SteamGridDB、电视与卡带图标
+Page order, visible pages, custom collections and Grid card	Orden de páginas, páginas visibles, colecciones y tarjeta de cuadrícula	Ordem das páginas, páginas visíveis, coleções e card da grade	Порядок страниц, видимость, коллекции и карточка сетки	Ordre des pages, visibilité, collections et carte de grille	Seitenreihenfolge, Sichtbarkeit, Sammlungen und Rasterkarte	Ordine pagine, pagine visibili, raccolte e scheda griglia	ページ順・表示切替・コレクション・グリッドカード	页面顺序、可见页面、自定义合集与网格卡片
+More home options...	Más opciones de inicio...	Mais opções de início...	Другие параметры главной...	Plus d'options d'accueil...	Weitere Start-Optionen...	Altre opzioni Home...	その他のホーム設定...	更多主页选项...
+User prompt, homebrew resume, hidden cards, notifications and reset order	Selector de usuario, reanudar homebrew, tarjetas ocultas, notificaciones y restablecer orden	Seletor de usuário, retomar homebrew, cards ocultos, notificações e resetar ordem	Выбор пользователя, возврат в homebrew, скрытые карточки, уведомления и сброс порядка	Choix d'utilisateur, reprise homebrew, cartes masquées, notifications et réinitialisation	Nutzerabfrage, Homebrew fortsetzen, ausgeblendete Karten, Hinweise und Reihenfolge	Scelta utente, ripresa homebrew, schede nascoste, notifiche e ripristino ordine	ユーザー選択・自作ソフト再開・非表示カード・通知・並び順リセット	用户提示、自制软件恢复、隐藏卡片、通知与重置顺序
+More connection options...	Más opciones de conexión...	Mais opções de conexão...	Другие параметры сети...	Plus d'options de connexion...	Weitere Verbindungsoptionen...	Altre opzioni di connessione...	その他の接続設定...	更多连接选项...
+IP & test details, friends, Discord, companion app and controller settings	IP y pruebas, amigos, Discord y ajustes de mandos	IP e testes, amigos, Discord e configurações de controle	IP и тест сети, друзья, Discord и настройки контроллеров	IP et tests, amis, Discord et réglages des manettes	IP & Test, Freunde, Discord und Controller-Einstellungen	IP e test, amici, Discord e impostazioni controller	IP・接続テスト・フレンド・Discord・コントローラー設定	IP 与测速、好友、Discord 与手柄设置
+More console options...	Más opciones de la consola...	Mais opções do console...	Другие параметры консоли...	Plus d'options console...	Weitere Konsolenoptionen...	Altre opzioni console...	その他の本体設定...	更多主机选项...
+Date & time, Nintendo theme, TV output, sleep timers, brightness and SD test	Fecha y hora, tema de Nintendo, salida de TV, suspensión, brillo y prueba de SD	Data e hora, tema Nintendo, saída de TV, suspensão, brilho e teste do SD	Дата и время, тема Nintendo, ТВ-выход, таймеры сна, яркость и тест SD	Date et heure, thème Nintendo, sortie TV, veille, luminosité et test SD	Datum & Zeit, Nintendo-Design, TV-Ausgabe, Ruhemodus, Helligkeit und SD-Test	Data e ora, tema Nintendo, uscita TV, sospensione, luminosità e test SD	日時・任天堂テーマ・TV出力・スリープ・明るさ・SDテスト	日期与时间、任天堂主题、电视输出、休眠定时、亮度与 SD 卡测速
+System info & Advanced...	Información del sistema y avanzado...	Informações do sistema e avançado...	О системе и дополнительно...	Infos système et avancé...	Systeminfo & Erweitert...	Info di sistema e avanzate...	システム情報と詳細...	系统信息与高级...
+Firmware, Atmosphere, counts, bug report, tab order and performance log	Firmware, Atmosphere, conteos, informe de errores, orden de pestañas y registro	Firmware, Atmosphere, contagens, relatório de erros, ordem das abas e log	Прошивка, Atmosphere, счётчики, отчёт об ошибке, порядок вкладок и журнал	Firmware, Atmosphere, compteurs, rapport de bug, ordre des onglets et journal	Firmware, Atmosphere, Zähler, Fehlerbericht, Tab-Reihenfolge und Leistungslog	Firmware, Atmosphere, conteggi, segnalazione bug, ordine schede e log	FW・Atmosphere・件数・バグ報告・タブ順・性能ログ	固件、Atmosphere、数量统计、错误报告、标签顺序与性能日志
+Enable or disable TheLauncherNX	Activar o desactivar TheLauncherNX	Ativar ou desativar o TheLauncherNX	Включить или отключить TheLauncherNX	Activer ou désactiver TheLauncherNX	TheLauncherNX aktivieren oder deaktivieren	Attiva o disattiva TheLauncherNX	TheLauncherNXの有効化・無効化	启用或禁用 TheLauncherNX
+Pressing A on the cover opens its page; pressing Play/Open launches directly	Al pulsar A en la carátula se abre su página; al pulsar Jugar/Abrir entra directo	Pressionar A na capa abre a página; pressionar Jogar/Abrir inicia direto	A на обложке открывает страницу игры; Играть/Открыть запускает сразу	A sur la jaquette ouvre sa page ; Jouer/Ouvrir lance directement	A auf dem Cover öffnet die Detailseite; Spielen/Öffnen startet direkt	A sulla copertina apre la pagina; Gioca/Apri avvia direttamente	表紙でAを押すと詳細ページを開き、プレイ/開くで直接起動します	在封面上按 A 打开详情页；按开始/打开直接启动
+Disables TheLauncherNX temporarily; re-enable from Album > TheLauncherNX	Desactiva TheLauncherNX temporalmente; reactívalo en Álbum > TheLauncherNX	Desativa o TheLauncherNX temporariamente; reative em Álbum > TheLauncherNX	Временно отключает TheLauncherNX; включить снова: Альбом > TheLauncherNX	Désactive temporairement TheLauncherNX ; réactivez via Album > TheLauncherNX	Deaktiviert TheLauncherNX vorübergehend; erneut aktivieren über Album > TheLauncherNX	Disattiva temporaneamente TheLauncherNX; riattiva da Album > TheLauncherNX	TheLauncherNXを一時無効化します（アルバム > TheLauncherNXで再有効化）	临时禁用 TheLauncherNX；可在 相册 > TheLauncherNX 中重新启用
+TheLauncherNX isn't there yet: restart the console once.	TheLauncherNX aún no está disponible: reinicia la consola una vez.	O TheLauncherNX ainda não está disponível: reinicie o console uma vez.	TheLauncherNX ещё не готов: перезагрузите консоль один раз.	TheLauncherNX n'est pas encore prêt : redémarrez la console une fois.	TheLauncherNX ist noch nicht bereit: Konsole einmal neu starten.	TheLauncherNX non è ancora pronto: riavvia la console una volta.	TheLauncherNXはまだ準備できていません。本体を再起動してください。	TheLauncherNX 尚未就绪：请重启一次主机。
+TheLauncherNX isn't on the SD card yet.	TheLauncherNX aún no está en la tarjeta SD.	O TheLauncherNX ainda não está no cartão SD.	TheLauncherNX пока отсутствует на SD-карте.	TheLauncherNX n'est pas encore sur la carte SD.	TheLauncherNX ist noch nicht auf der SD-Karte.	TheLauncherNX non è ancora sulla scheda SD.	SDカードにTheLauncherNXがまだありません。	SD 卡上还没有 TheLauncherNX。
+Sidebar  (< > moves a section)	Barra lateral  (< > mueve una sección)	Barra lateral  (< > move uma seção)	Боковая панель  (< > перемещает раздел)	Barre latérale  (< > déplace une section)	Seitenleiste  (< > verschiebt einen Bereich)	Barra laterale  (< > sposta una sezione)	サイドバー  (< > で移動)	侧边栏  (< > 移动栏目)
+Top item is large; last 3 sit at the bottom	El primero se ve en grande; los últimos 3 van abajo	O primeiro item é grande; os 3 últimos ficam embaixo	Первый элемент крупный; последние 3 внизу	Le premier élément est grand ; les 3 derniers sont en bas	Erster Eintrag ist groß; die letzten 3 stehen unten	Il primo elemento è grande; gli ultimi 3 stanno in basso	先頭は大きく表示され、末尾3つは下部に配置されます	首项放大显示；最后 3 项位于底部
+Reset sidebar	Restablecer barra lateral	Restaurar barra lateral	Сбросить панель	Réinitialiser la barre	Seitenleiste zurücksetzen	Ripristina barra	サイドバーを初期化	重置侧边栏
+TheLauncherNX opens on the first; ZL / ZR go in this order	TheLauncherNX abre en la primera; ZL / ZR avanzan en este orden	O TheLauncherNX abre na primeira; ZL / ZR seguem esta ordem	TheLauncherNX открывает первую; ZL / ZR листают в этом порядке	TheLauncherNX s'ouvre sur la première ; ZL / ZR suivent cet ordre	TheLauncherNX öffnet die erste; ZL / ZR blättern in dieser Reihenfolge	TheLauncherNX si apre sulla prima; ZL / ZR scorrono in quest'ordine	最初のページで開き、ZL/ZRでこの順に切り替わります	默认打开第一页；ZL / ZR 按此顺序切换
+TheLauncherNX's words. Same as the console: the one in System Settings	Idioma de TheLauncherNX. Igual que la consola: el de Configuración del sistema	Idioma do TheLauncherNX. Igual ao console: o das Configurações do sistema	Язык TheLauncherNX. Как в системе: из системных настроек	Langue de TheLauncherNX. Identique à la console : celle des paramètres système	Sprache von TheLauncherNX. Wie Konsole: die aus den Systemeinstellungen	Lingua di TheLauncherNX. Come la console: quella nelle Impostazioni di sistema	TheLauncherNXの表示言語。「本体と同じ」はシステム設定に従います	TheLauncherNX 界面语言。“与主机相同”跟随系统设置
+Close TheLauncherNX	Cerrar TheLauncherNX	Fechar TheLauncherNX	Закрыть TheLauncherNX	Fermer TheLauncherNX	TheLauncherNX schließen	Chiudi TheLauncherNX	TheLauncherNXを終了	退出 TheLauncherNX
+Your account, your risk	Tu cuenta, tu riesgo	Sua conta, seu risco	Ваш аккаунт — ваш риск	Votre compte, vos risques	Dein Konto, dein Risiko	Il tuo account, a tuo rischio	アカウント利用は自己責任です	使用个人账号风险自负
+Your Switch on your phone	Tu Switch en tu teléfono	Seu Switch no celular	Ваш Switch на телефоне	Votre Switch sur téléphone	Deine Switch auf dem Handy	La tua Switch sul telefono	スマホでSwitchを操作	在手机上控制 Switch
+TheLauncherNX	TheLauncherNX	TheLauncherNX	TheLauncherNX	TheLauncherNX	TheLauncherNX	TheLauncherNX	TheLauncherNX	TheLauncherNX
+Logo	Logotipo	Logotipo	Логотип	Logo	Logo	Logo	ロゴ	徽标
+Text title	Título en texto	Título em texto	Текстовый заголовок	Titre texte	Texttitel	Titolo testo	テキストタイトル	文字标题
+Summary	Resumen	Resumo	Описание	Résumé	Zusammenfassung	Riepilogo	概要	简介
+Developer	Desarrollador	Desenvolvedor	Разработчик	Développeur	Entwickler	Sviluppatore	開発元	开发者
+Genre	Género	Gênero	Жанр	Genre	Genre	Genere	ジャンル	类型
+Loading game details...	Cargando información del juego...	Carregando detalhes do jogo...	Загрузка сведений об игре...	Chargement des détails du jeu...	Spieldetails werden geladen...	Caricamento dettagli gioco...	ゲーム情報を読み込み中...	正在加载游戏详情...
+You are not connected to the internet. Game details will load once the connection is restored.	No estás conectado a internet. Los datos del juego se cargarán al recuperar la conexión.	Você não está conectado à internet. Os detalhes serão carregados quando a conexão voltar.	Нет подключения к интернету. Сведения загрузятся после восстановления сети.	Vous n'êtes pas connecté à Internet. Les détails se chargeront dès le retour de la connexion.	Keine Internetverbindung. Spieldetails werden geladen, sobald die Verbindung wiedersteht.	Non sei connesso a Internet. I dettagli si caricheranno al ripristino della connessione.	インターネットに未接続です。接続回復後に詳細を読み込みます。	未连接互联网，恢复连接后将自动加载游戏详情。
+No description available.	No hay descripción disponible.	Sem descrição disponível.	Описание недоступно.	Aucune description disponible.	Keine Beschreibung verfügbar.	Nessuna descrizione disponibile.	説明はありません。	暂无简介。
+No screenshots of this game yet	Aún no hay capturas de este juego	Ainda não há capturas deste jogo	Пока нет скриншотов этой игры	Aucune capture de ce jeu	Noch keine Screenshots dieses Spiels	Ancora nessuno screenshot di questo gioco	このゲームのスクリーンショットはまだありません	暂无此游戏的截图
+View	Ver	Ver	Вид	Affichage	Ansicht	Vista	表示	查看
+Top	Arriba	Topo	Верх	Haut	Oben	Alto	上	顶部
+Middle	Centro	Meio	Середина	Milieu	Mitte	Centro	中央	中部
+Bottom	Abajo	Base	Низ	Bas	Unten	Basso	下	底部
+Move (↑↓)	Mover (↑↓)	Mover (↑↓)	Сдвиг (↑↓)	Déplacer (↑↓)	Verschieben (↑↓)	Sposta (↑↓)	移動 (↑↓)	移动 (↑↓)
+Place	Soltar	Soltar	Поставить	Placer	Ablegen	Posiziona	配置	放置
+Toggle	Cambiar	Alternar	Перекл.	Basculer	Umschalten	Attiva/Dis.	切替	切换
+Show / Hide	Mostrar / ocultar	Mostrar / ocultar	Показать / скрыть	Afficher / masquer	Ein-/Ausblenden	Mostra / nascondi	表示 / 非表示	显示 / 隐藏
+Settings is always visible.	Ajustes siempre está visible.	Configurações está sempre visível.	Настройки всегда отображаются.	Paramètres est toujours visible.	Einstellungen ist immer sichtbar.	Impostazioni è sempre visibile.	設定は常に表示されます。	设置项始终可见。
+A to grab and move with ↑↓ · inline switch shows or hides	A para tomar y mover con ↑↓ · el interruptor muestra u oculta	A para mover com ↑↓ · o botão alterna visibilidade	A — взять и двигать ↑↓ · переключатель скрывает/показывает	A pour saisir et déplacer (↑↓) · le bouton affiche ou masque	A zum Greifen und Bewegen (↑↓) · Schalter blendet ein/aus	A per afferrare e spostare (↑↓) · l'interruttore mostra o nasconde	Aでつかんで↑↓で移動 · スイッチで表示切替	按 A 抓取并用 ↑↓ 移动 · 右侧开关控制显示/隐藏
+A to grab and move with ↑↓	A para tomar y mover con ↑↓	A para mover com ↑↓	A — взять и двигать ↑↓	A pour saisir et déplacer (↑↓)	A zum Greifen und Bewegen (↑↓)	A per afferrare e spostare (↑↓)	Aでつかんで↑↓で移動	按 A 抓取并用 ↑↓ 移动
+Basic	Básico	Básico	Базовый	Basique	Basis	Base	ベーシック	基础
+Edit Artwork	Editar ilustraciones	Editar imagens	Изменить оформление	Modifier les visuels	Grafiken bearbeiten	Modifica immagini	画像を編集	编辑封面与图片
+Cover picture	Imagen de la portada	Imagem da capa	Обложка	Image de jaquette	Coverbild	Immagine copertina	カバー画像	封面图片
+Logo picture	Imagen del logotipo	Imagem do logotipo	Логотип	Image du logo	Logobild	Immagine logo	ロゴ画像	徽标图片
+Icon picture	Imagen del icono	Imagem do ícone	Значок	Image d'icône	Symbolbild	Immagine icona	アイコン画像	图标图片
+Crop cover	Recortar portada	Recortar capa	Обрезать обложку	Recadrer la jaquette	Cover zuschneiden	Ritaglia copertina	カバーを切り抜き	裁剪封面
+Crop background	Recortar fondo	Recortar fundo	Обрезать фон	Recadrer le fond	Hintergrund zuschneiden	Ritaglia sfondo	背景を切り抜き	裁剪背景
+Search pictures again	Volver a buscar imágenes	Buscar imagens novamente	Найти картинки заново	Rechercher d'autres images	Bilder erneut suchen	Cerca di nuovo immagini	画像を再検索	重新搜索图片
+Sign out of Spotify	Cerrar sesión en Spotify	Sair do Spotify	Выйти из Spotify	Se déconnecter de Spotify	Von Spotify abmelden	Esci da Spotify	Spotifyからサインアウト	退出 Spotify
+Spotify Premium required for background streaming	Se requiere Spotify Premium para reproducir en segundo plano	Spotify Premium é necessário para reprodução em segundo plano	Для фонового воспроизведения нужен Spotify Premium	Spotify Premium est requis pour la lecture en arrière-plan	Für Hintergrund-Streaming wird Spotify Premium benötigt	Spotify Premium è richiesto per l'ascolto in background	バックグラウンド再生にはSpotify Premiumが必要です	后台播放需要 Spotify Premium 账号
+Requires a Spotify Premium account.	Se requiere una cuenta de Spotify Premium para funcionar.	Requer uma conta Spotify Premium.	Требуется подписка Spotify Premium.	Nécessite un compte Spotify Premium.	Erfordert ein Spotify-Premium-Konto.	Richiede un account Spotify Premium.	Spotify Premiumアカウントが必要です。	需要 Spotify Premium 账号。
+Signed in to Spotify.	Sesión iniciada en Spotify.	Conectado ao Spotify.	Вход в Spotify выполнен.	Connecté à Spotify.	Bei Spotify angemeldet.	Accesso a Spotify effettuato.	Spotifyにサインイン済みです。	已登录 Spotify。
+User & Clock	Usuario y hora	Usuário e relógio	Пользователь и часы	Utilisateur et horloge	Nutzer & Uhr	Utente e ora	ユーザーと時計	用户与时钟
+Battery	Batería	Bateria	Батарея	Batterie	Akku	Batteria	バッテリー	电量
+Free space	Espacio libre	Espaço livre	Свободно	Espace libre	Freier Speicher	Spazio libero	空き容量	剩余空间
+Temperature	Temperatura	Temperatura	Температура	Température	Temperatur	Temperatura	温度	温度
+Always visible in the status bar.	Siempre visible en la barra de estado.	Sempre visível na barra de status.	Всегда видно в строке состояния.	Toujours visible dans la barre d'état.	Immer in der Statusleiste sichtbar.	Sempre visibile nella barra di stato.	ステータスバーに常に表示されます。	始终显示在状态栏中。
+Move (←→)	Mover (←→)	Mover (←→)	Сдвиг (←→)	Déplacer (←→)	Verschieben (←→)	Sposta (←→)	移動 (←→)	移动 (←→)
+A to grab and move with ←→ · inline switch shows or hides	A para tomar y mover con ←→ · el interruptor muestra u oculta	A para mover com ←→ · o botão alterna visibilidade	A — взять и двигать ←→ · переключатель скрывает/показывает	A pour saisir et déplacer (←→) · le bouton affiche ou masque	A zum Greifen und Bewegen (←→) · Schalter blendet ein/aus	A per afferrare e spostare (←→) · l'interruttore mostra o nasconde	Aでつかんで←→で移動 · スイッチで表示切替	按 A 抓取并用 ←→ 移动 · 右侧开关控制显示/隐藏
+Show, hide and reorder status bar tiles left to right	Muestra, oculta y reordena la barra de estado de izquierda a derecha	Mostre, oculte e reordene a barra de status da esquerda para a direita	Показать, скрыть и упорядочить элементы строки состояния	Afficher, masquer et réorganiser la barre d'état de gauche à droite	Statusleisten-Elemente von links nach rechts anpassen	Mostra, nascondi e riordina la barra di stato da sinistra a destra	ステータスバーの項目を左右に並び替え・表示切替	从左到右显示、隐藏和排序状态栏组件
+The stick or D-pad moves it. The dim part is cut off.	El joystick o la cruceta la mueven. La parte oscura se recorta.	O analógico ou direcional move. A parte escura é cortada.	Стик или крестовина двигают область. Тёмная часть обрезается.	Le stick ou la croix la déplacent. La zone sombre est coupée.	Stick oder Steuerkreuz bewegen sie. Der dunkle Bereich wird abgeschnitten.	Lo stick o la croce la spostano. La parte scura viene tagliata.	スティックか十字ボタンで移動します。暗い部分は切り抜かれます。	摇杆或方向键移动，暗色区域将被裁剪。
+The stick, D-pad or touch moves it. The dim part is cut off.	El joystick, la cruceta o el táctil la mueven. La parte oscura se recorta.	Analógico, direcional ou toque movem. A parte escura é cortada.	Стик, крестовина или касание двигают область. Тёмная часть обрезается.	Stick, croix ou tactile la déplacent. La zone sombre est coupée.	Stick, Steuerkreuz oder Touch bewegen sie. Der dunkle Bereich wird abgeschnitten.	Stick, croce o tocco la spostano. La parte scura viene tagliata.	スティック・十字ボタン・タッチで移動します。暗い部分は切り抜かれます。	摇杆、方向键或触屏移动，暗色区域将被裁剪。
+Controller glyphs	Glifos del control	Ícones do controle	Значки кнопок	Icônes des boutons	Controller-Symbole	Glifi controller	ボタン表示	手柄按键图标
+Wii Remote extension	Extensión del Wii Remote	Extensão do Wii Remote	Аксессуар Wii Remote	Extension Wii Remote	Wii-FB-Erweiterung	Estensione telecomando Wii	Wiiリモコン拡張	Wii 遥控器扩展
+Detected controller	Control detectado	Controle detectado	Обнаруженный геймпад	Manette détectée	Erkannter Controller	Controller rilevato	検出されたコントローラー	已检测到的手柄
+None (Wiimote)	Ninguna (Wiimote)	Nenhuma (Wiimote)	Нет (Wiimote)	Aucune (Wiimote)	Keine (Wiimote)	Nessuna (Wiimote)	なし (Wiiリモコン)	无（Wiimote）
+Nunchuk	Nunchuk	Nunchuk	Nunchuk	Nunchuk	Nunchuk	Nunchuk	ヌンチャク	双节棍
+Classic Controller	Classic Controller	Classic Controller	Classic Controller	Classic Controller	Classic Controller	Classic Controller	クラシックコントローラ	经典手柄
+Classic Controller Pro	Classic Controller Pro	Classic Controller Pro	Classic Controller Pro	Classic Controller Pro	Classic Controller Pro	Classic Controller Pro	クラシックコントローラPRO	经典手柄 Pro
+Wii Remote	Wii Remote	Wii Remote	Wii Remote	Wii Remote	Wii-Fernbedienung	Telecomando Wii	Wiiリモコン	Wii 遥控器
+Wii + Nunchuk	Wii + Nunchuk	Wii + Nunchuk	Wii + Nunchuk	Wii + Nunchuk	Wii + Nunchuk	Wii + Nunchuk	Wii + ヌンチャク	Wii + 双节棍
+Wii Classic	Wii Classic	Wii Classic	Wii Classic	Wii Classic	Wii Classic	Wii Classic	Wii クラシック	Wii 经典
+Wii Classic Pro	Wii Classic Pro	Wii Classic Pro	Wii Classic Pro	Wii Classic Pro	Wii Classic Pro	Wii Classic Pro	Wii クラシックPRO	Wii 经典 Pro
+Wii U Pro	Wii U Pro	Wii U Pro	Wii U Pro	Wii U Pro	Wii U Pro	Wii U Pro	Wii U PRO	Wii U Pro
+Handheld	Portátil	Portátil	Портативный	Portable	Handheld	Portatile	携帯モード	掌机
+Automatically matches the active Bluetooth controller	Se adapta automáticamente al control Bluetooth activo	Adapta automaticamente ao controle Bluetooth ativo	Автоматически подстраивается под активный Bluetooth-геймпад	S'adapte automatiquement à la manette Bluetooth active	Passt sich automatisch dem aktiven Bluetooth-Controller an	Si adatta automaticamente al controller Bluetooth attivo	接続中のBluetoothコントローラーに自動で合わせます	自动匹配当前连接的蓝牙手柄
+Used when a Wii Remote is detected automatically	Usado cuando se detecta un Wii Remote automáticamente	Usado quando um Wii Remote é detectado automaticamente	Используется при автоматическом обнаружении Wii Remote	Utilisé lorsqu'une Wii Remote est détectée automatiquement	Wird genutzt, wenn eine Wii-Fernbedienung erkannt wird	Usato quando un telecomando Wii viene rilevato automaticamente	Wiiリモコン自動検出時に使用	自动检测到 Wii 遥控器时使用
+All cards	Todas las tarjetas	Todos os cards	Все карточки	Toutes les cartes	Alle Karten	Tutte le schede	すべてのカード	全部卡片
+At the front	Al principio	No início	В начале	Au début	Am Anfang	All'inizio	先頭	最前面
+At the back	Al final	No final	В конце	À la fin	Am Ende	Alla fine	末尾	最后面
+Browse Spotify	Explorar Spotify	Explorar Spotify	Обзор Spotify	Parcourir Spotify	Spotify durchsuchen	Esplora Spotify	Spotifyを探す	浏览 Spotify
+Browse YouTube Music	Explorar YouTube Music	Explorar YouTube Music	Обзор YouTube Music	Parcourir YouTube Music	YouTube Music durchsuchen	Esplora YouTube Music	YouTube Musicを探す	浏览 YouTube Music
+Search YouTube Music	Buscar en YouTube Music	Buscar no YouTube Music	Поиск в YouTube Music	Rechercher sur YouTube Music	Auf YouTube Music suchen	Cerca su YouTube Music	YouTube Musicで検索	搜索 YouTube Music
+Music player	Reproductor de música	Reprodutor de música	Музыкальный плеер	Lecteur audio	Musikplayer	Lettore musicale	音楽プレーヤー	音乐播放器
+New items in Last Played	Elementos nuevos en Jugados recientemente	Novos itens em Jogados recentemente	Новые элементы в «Недавних»	Nouveaux éléments dans Récents	Neue Einträge in Zuletzt gespielt	Nuovi elementi in Giocati di recente	最近遊んだ順での新規項目位置	最近游玩中的新项目位置
+Disable when docked	Desactivar en el dock	Desativar no dock	Отключать в док-станции	Désactiver sur la station	Im Dock deaktivieren	Disattiva in dock	ドック接続時は無効	底座模式下禁用
+Grid card	Tarjeta de cuadrícula	Card da grade	Карточка сетки	Carte de grille	Rasterkarte	Scheda griglia	グリッドカード	网格卡片
+Lite mode	Modo ligero	Modo leve	Облегчённый режим	Mode léger	Lite-Modus	Modalità leggera	ライトモード	精简模式
+Show on HOME	Mostrar en INICIO	Mostrar no INÍCIO	Показывать на главной	Afficher sur l'accueil	Auf HOME anzeigen	Mostra in HOME	ホームに表示	在主页显示
+TheLauncherNX updates	Actualizaciones de TheLauncherNX	Atualizações do TheLauncherNX	Обновления TheLauncherNX	Mises à jour TheLauncherNX	TheLauncherNX-Updates	Aggiornamenti TheLauncherNX	TheLauncherNXの更新	TheLauncherNX 更新
+Downloads the newest TheLauncherNX from GitHub	Descarga la versión más reciente de TheLauncherNX desde GitHub	Baixa a versão mais recente do TheLauncherNX no GitHub	Скачивает последнюю версию TheLauncherNX с GitHub	Télécharge la dernière version de TheLauncherNX depuis GitHub	Lädt die neueste TheLauncherNX-Version von GitHub herunter	Scarica l'ultima versione di TheLauncherNX da GitHub	GitHubから最新のTheLauncherNXをダウンロードします	从 GitHub 下载最新版 TheLauncherNX
+Newer versions of your .nro apps	Versiones nuevas de tus apps .nro	Novas versões dos seus apps .nro	Новые версии ваших .nro	Nouvelles versions de vos apps .nro	Neuere Versionen deiner .nro-Apps	Nuove versioni delle tue app .nro	.nroアプリの新バージョン	你的 .nro 应用的新版本
+Downloads	Descargas	Downloads	Загрузки	Téléchargements	Downloads	Scaricamenti	ダウンロード	下载
+Playlists	Listas de reproducción	Playlists	Плейлисты	Playlists	Playlists	Liste	プレイリスト	播放列表
+Queue	Cola	Fila	Очередь	File d'attente	Warteschlange	Coda	キュー	队列
+Queue is empty	La cola está vacía	A fila está vazia	Очередь пуста	La file d'attente est vide	Warteschlange ist leer	La coda è vuota	キューは空です	队列为空
+Add to queue	Añadir a la cola	Adicionar à fila	Добавить в очередь	Ajouter à la file	Zur Warteschlange hinzufügen	Aggiungi alla coda	キューに追加	添加到队列
+Save playlist	Guardar lista	Salvar playlist	Сохранить плейлист	Enregistrer la playlist	Playlist speichern	Salva playlist	プレイリストを保存	保存播放列表
+Track	Pista	Faixa	Трек	Piste	Titel	Traccia	トラック	曲目
+Install service	Instalar servicio	Instalar serviço	Установить сервис	Installer le service	Dienst installieren	Installa servizio	サービスをインストール	安装服务
+Spotify service installed — restart to enable, then sign in	Servicio de Spotify instalado — reinicia para activarlo e inicia sesión	Serviço do Spotify instalado — reinicie para ativar e faça login	Сервис Spotify установлен — перезагрузите и войдите	Service Spotify installé — redémarrez pour activer puis connectez-vous	Spotify-Dienst installiert — neu starten und anmelden	Servizio Spotify installato — riavvia per attivarlo e accedi	Spotifyサービスをインストールしました。再起動してサインインしてください	Spotify 服务已安装 — 请重启以启用并登录
+Folders	Carpetas	Pastas	Папки	Dossiers	Ordner	Cartelle	フォルダ	文件夹
+A new folder	Una carpeta nueva	Uma nova pasta	Новая папка	Nouveau dossier	Neuer Ordner	Nuova cartella	新しいフォルダ	新建文件夹
+A new folder with it	Una carpeta nueva con esto	Nova pasta com isto	Новая папка с этим	Nouveau dossier avec ceci	Neuer Ordner damit	Nuova cartella con questo	これで新しいフォルダを作成	放入新建文件夹
+Rename the folder	Renombrar la carpeta	Renomear pasta	Переименовать папку	Renommer le dossier	Ordner umbenennen	Rinomina cartella	フォルダ名を変更	重命名文件夹
+Delete the folder	Eliminar la carpeta	Excluir pasta	Удалить папку	Supprimer le dossier	Ordner löschen	Elimina cartella	フォルダを削除	删除文件夹
+Take it out of the folder	Sacarlo de la carpeta	Tirar da pasta	Убрать из папки	Retirer du dossier	Aus Ordner entfernen	Togli dalla cartella	フォルダから出す	移出文件夹
+The folder is gone. Its cards are still here.	La carpeta se eliminó. Sus tarjetas siguen aquí.	A pasta foi removida. Os cards continuam aqui.	Папка удалена. Карточки остались на месте.	Le dossier a été supprimé. Ses cartes sont toujours là.	Der Ordner wurde entfernt. Die Karten sind noch da.	Cartella eliminata. Le sue schede sono ancora qui.	フォルダを削除しました。中身は残っています。	文件夹已删除，其中卡片仍保留。
+The grid view	La vista en cuadrícula	A visualização em grade	Режим сетки	La vue grille	Die Rasteransicht	Vista a griglia	グリッド表示	网格视图
+The picture isn't here yet	La imagen aún no está lista	A imagem ainda não está pronta	Картинка ещё не готова	L'image n'est pas encore prête	Bild noch nicht verfügbar	Immagine non ancora disponibile	画像はまだありません	图片尚未就绪
+Nothing here yet	Aún no hay nada aquí	Nada aqui ainda	Здесь пока пусто	Rien ici pour l'instant	Hier ist noch nichts	Ancora nulla qui	まだ何もありません	这里还没有内容
+Loading...	Cargando...	Carregando...	Загрузка...	Chargement...	Lädt...	Caricamento...	読み込み中...	加载中...
+Back to results	Volver a resultados	Voltar aos resultados	Назад к результатам	Retour aux résultats	Zurück zu den Ergebnissen	Torna ai risultati	結果に戻る	返回结果
+Continue to HOME	Continuar a INICIO	Continuar para INÍCIO	Перейти в HOME	Continuer vers HOME	Weiter zu HOME	Continua alla HOME	ホームへ進む	继续前往主页
+Keep	Guardar	Manter	Оставить	Garder	Behalten	Mantieni	残す	保留
+Keep default	Mantener predeterminado	Manter padrão	По умолчанию	Par défaut	Standard behalten	Mantieni predefinito	デフォルトのまま	保持默认
+Keep game open and use applet mode	Dejar juego abierto y usar modo applet	Manter jogo aberto e usar modo applet	Оставить игру и открыть в режиме апплета	Garder le jeu ouvert (mode applet)	Spiel offen lassen und Applet-Modus nutzen	Tieni gioco aperto e usa modalità applet	ゲームを開いたままアプレットモードで起動	保持游戏运行并以小程序模式打开
+Reset	Restablecer	Redefinir	Сбросить	Réinitialiser	Zurücksetzen	Ripristina	リセット	重置
+Size	Tamaño	Tamanho	Размер	Taille	Größe	Dimensione	サイズ	大小
+Skip all	Omitir todo	Pular tudo	Пропустить всё	Tout passer	Alle überspringen	Salta tutto	すべてスキップ	全部跳过
+On	Sí	Sim	Вкл.	Oui	Ein	Sì	オン	开
+What to do	Qué hacer	O que fazer	Действие	Action	Aktion	Azione	操作	操作
+Discord button	Botón de Discord	Botão do Discord	Кнопка Discord	Bouton Discord	Discord-Taste	Pulsante Discord	Discordボタン	Discord 按钮
+Your Discord profile shows the game you're playing.	Tu perfil de Discord muestra el juego que estás jugando.	Seu perfil do Discord mostra o jogo que você está jogando.	В вашем профиле Discord отображается текущая игра.	Votre profil Discord affiche le jeu en cours.	Dein Discord-Profil zeigt dein aktuelles Spiel.	Il tuo profilo Discord mostra il gioco in corso.	プレイ中のゲームをDiscordに表示します。	你的 Discord 个人资料将显示当前游玩的游戏。
+Could not resume the suspended application.	No se pudo reanudar la aplicación suspendida.	Não foi possível retomar o aplicativo suspenso.	Не удалось возобновить приостановленное приложение.	Impossible de reprendre l'application suspendue.	Pausierte Anwendung konnte nicht fortgesetzt werden.	Impossibile riprendere l'applicazione sospesa.	中断中のソフトを再開できませんでした。	无法恢复已挂起的应用。
+The style's picture couldn't be downloaded. Is the Switch online?	No se pudo descargar la imagen del estilo. ¿Está conectada la Switch?	Não foi possível baixar a imagem do estilo. O Switch está online?	Не удалось скачать картинку стиля. Switch в сети?	Impossible de télécharger l'image du style. La Switch est-elle en ligne ?	Stilbild konnte nicht geladen werden. Ist die Switch online?	Impossibile scaricare l'immagine dello stile. La Switch è online?	スタイルの画像を取得できませんでした。ネット接続を確認してください。	无法下载风格图片，请检查 Switch 是否已联网。
+Low HOME memory	Poca memoria de INICIO	Pouca memória do HOME	Мало памяти HOME	Mémoire HOME faible	Wenig HOME-Speicher	Memoria HOME bassa	HOMEメモリ不足	HOME 内存不足
+Measured HOME memory	Memoria medida de INICIO	Memória medida do HOME	Измеренная память HOME	Mémoire HOME mesurée	Gemessener HOME-Speicher	Memoria HOME misurata	計測HOMEメモリ	已测 HOME 内存
+4 to 8 D-pad presses before HOME opens	De 4 a 8 pulsaciones de cruceta antes de abrir INICIO	4 a 8 toques no direcional antes de abrir o INÍCIO	От 4 до 8 нажатий крестовины до открытия HOME	4 à 8 appuis croix directionnelle avant d'ouvrir HOME	4 bis 8 Steuerkreuz-Eingaben vor dem Öffnen von HOME	Da 4 a 8 pressioni sulla croce prima di aprire la HOME	HOMEを開く前の4〜8回の十字ボタン入力	打开主页前需按 4 至 8 次方向键
+Forgot it? Delete config/TheLauncherNX/lock_password on a computer	¿La olvidaste? Borra config/TheLauncherNX/lock_password en una computadora	Esqueceu? Apague config/TheLauncherNX/lock_password no computador	Забыли? Удалите config/TheLauncherNX/lock_password на ПК	Oublié ? Supprimez config/TheLauncherNX/lock_password sur un ordinateur	Vergessen? config/TheLauncherNX/lock_password am PC löschen	Dimenticata? Elimina config/TheLauncherNX/lock_password dal computer	忘れた場合はPCで config/TheLauncherNX/lock_password を削除してください	忘记密码？请在电脑上删除 config/TheLauncherNX/lock_password
+One picture behind everything: yours (sdmc:/config/TheLauncherNX/backgrounds) or a screenshot	Una imagen detrás de todo: tuya (sdmc:/config/TheLauncherNX/backgrounds) o una captura	Uma imagem atrás de tudo: sua (sdmc:/config/TheLauncherNX/backgrounds) ou uma captura	Одна картинка на фоне: ваша (sdmc:/config/TheLauncherNX/backgrounds) или скриншот	Une image en fond : la vôtre (sdmc:/config/TheLauncherNX/backgrounds) ou une capture	Ein Bild als Hintergrund: eigenes (sdmc:/config/TheLauncherNX/backgrounds) oder Screenshot	Un'immagine di sfondo: tua (sdmc:/config/TheLauncherNX/backgrounds) o uno screenshot	背景画像：自分の画像（sdmc:/config/TheLauncherNX/backgrounds）またはキャプチャ	全局背景图：自定义（sdmc:/config/TheLauncherNX/backgrounds）或截图
+config/TheLauncherNX/backgrounds and your screenshots, page {n} of {pages}	config/TheLauncherNX/backgrounds y tus capturas, página {n} de {pages}	config/TheLauncherNX/backgrounds e suas capturas, página {n} de {pages}	config/TheLauncherNX/backgrounds и скриншоты, стр. {n} из {pages}	config/TheLauncherNX/backgrounds et vos captures, page {n} sur {pages}	config/TheLauncherNX/backgrounds und Screenshots, Seite {n} von {pages}	config/TheLauncherNX/backgrounds e screenshot, pagina {n} di {pages}	config/TheLauncherNX/backgrounds とキャプチャ（{n}/{pages}ページ）	config/TheLauncherNX/backgrounds 与截图，第 {n} / {pages} 页
+New: {name}	Nuevo: {name}	Novo: {name}	Новое: {name}	Nouveau : {name}	Neu: {name}	Nuovo: {name}	新規: {name}	新增：{name}
+Disable optional Atmosphere sysmodules at boot, then restart.	Desactiva sysmodules opcionales de Atmosphere al iniciar y reinicia.	Desative sysmodules opcionais do Atmosphere e reinicie.	Отключите лишние sysmodules Atmosphere и перезагрузите консоль.	Désactivez les sysmodules Atmosphere optionnels puis redémarrez.	Optionale Atmosphere-Sysmodules deaktivieren und neu starten.	Disattiva i sysmodule opzionali di Atmosphere e riavvia.	不要なAtmosphereのsysmoduleを無効化して再起動してください。	请禁用可选的 Atmosphere 系统模块后重启。
+CardsNX could not reserve its measured minimum at startup.	TheLauncherNX no pudo reservar su memoria mínima al iniciar.	O TheLauncherNX não pôde reservar a memória mínima ao iniciar.	TheLauncherNX не смог выделить минимальную память при запуске.	TheLauncherNX n'a pas pu réserver sa mémoire minimale au démarrage.	TheLauncherNX konnte beim Start nicht genügend Speicher reservieren.	TheLauncherNX non è riuscito a riservare la memoria minima all'avvio.	起動時に必要な最小メモリを確保できませんでした。	启动时无法预留最低所需内存。
+CardsNX measures the HOME resource pool; it cannot attribute memory to individual modules.	TheLauncherNX mide el bloque de memoria de INICIO; no puede atribuir memoria a módulos individuales.	O TheLauncherNX mede o pool de memória do HOME; não atribui uso a módulos individuais.	TheLauncherNX измеряет общий пул HOME и не определяет расход по модулям.	TheLauncherNX mesure la mémoire globale de HOME sans détail par module.	TheLauncherNX misst den gesamten HOME-Speicher ohne Modulzuordnung.	TheLauncherNX misura il pool HOME complessivo senza dettaglio per modulo.	HOME全体のメモリを計測するため、個別モジュールの使用量は判別できません。	仅测量 HOME 整体内存池，无法区分单个模块的占用。
+CardsNX Video is missing from this installation.	Falta el reproductor de video en esta instalación.	O reprodutor de vídeo está ausente nesta instalação.	Видеоплеер отсутствует в этой установке.	Le lecteur vidéo est absent de cette installation.	Videoplayer fehlt in dieser Installation.	Il lettore video manca in questa installazione.	動画プレーヤーが見つかりません。	当前安装缺少视频播放器组件。
+Blades	Blades	Blades	Blades	Blades	Blades	Blades	Blades	Blades
+Metro	Metro	Metro	Metro	Metro	Metro	Metro	Metro	Metro
+of	de	de	из	sur	von	di	/	/
+Running	En ejecución	Em execução	Запущено	En cours	Läuft	In esecuzione	起動中	运行中
+Player	Jugador	Jogador	Игрок	Joueur	Spieler	Giocatore	プレイヤー	玩家
+Social	Social	Social	Общение	Social	Soziales	Social	ソーシャル	社交
+System	Sistema	Sistema	Система	Système	System	Sistema	システム	系统
+Reputation	Reputación	Reputação	Репутация	Réputation	Reputation	Reputazione	評価	信誉
+Gamerscore	Puntuación	Pontuação	Счёт игрока	Score	Gamerscore	Punteggio	スコア	成就分
+Profile & Friends	Perfil y amigos	Perfil e amigos	Профиль и друзья	Profil et amis	Profil & Freunde	Profilo e amici	プロフィールとフレンド	个人资料与好友
+Chat and voice channels	Chat y canales de voz	Chat e canais de voz	Чат и голосовые каналы	Chat et salons vocaux	Chat & Sprachkanäle	Chat e canali vocali	チャットとボイスチャンネル	文字与语音频道
+Nintendo & launcher updates	Noticias de Nintendo y del launcher	Notícias da Nintendo e do launcher	Новости Nintendo и лаунчера	Actus Nintendo et launcher	Nintendo- & Launcher-Neuigkeiten	Novità Nintendo e launcher	任天堂とランチャーのニュース	任天堂与启动器动态
+All caught up	Todo al día	Tudo em dia	Всё прочитано	Tout est lu	Alles gelesen	Tutto letto	未読なし	已全部阅读
+Switch User	Cambiar usuario	Trocar usuário	Сменить пользователя	Changer d'utilisateur	Nutzer wechseln	Cambia utente	ユーザー切替	切换用户
+Change active console profile	Cambiar el perfil activo de la consola	Alterar o perfil ativo do console	Сменить активный профиль консоли	Changer le profil actif de la console	Aktives Konsolenprofil wechseln	Cambia il profilo attivo della console	使用中のユーザーを変更	切换当前主机用户
+Appearance, Home, Sound & Console	Apariencia, Inicio, Sonido y Consola	Aparência, Início, Som e Console	Вид, Главная, Звук и Консоль	Apparence, Accueil, Son et Console	Aussehen, Start, Ton & Konsole	Aspetto, Home, Audio e Console	外観・ホーム・サウンド・本体	外观、主页、声音与主机
+Volume, brightness, Wi-Fi & music	Volumen, brillo, Wi-Fi y música	Volume, brilho, Wi-Fi e música	Громкость, яркость, Wi-Fi и музыка	Volume, luminosité, Wi-Fi et musique	Lautstärke, Helligkeit, WLAN & Musik	Volume, luminosità, Wi-Fi e musica	音量・明るさ・Wi-Fi・音楽	音量、亮度、Wi-Fi 与音乐
+Button mapping & controller glyphs	Mapeo de botones e iconos de control	Mapeamento e ícones de controle	Назначение кнопок и значки	Boutons et icônes de manette	Tastenbelegung & Controller-Symbole	Mappatura tasti e glifi controller	ボタン配置とアイコン	按键映射与手柄图标
+Pair headphones & speakers	Vincular audífonos y altavoces	Parear fones e caixas de som	Подключить наушники и колонки	Appairer casques et enceintes	Kopfhörer & Lautsprecher koppeln	Associa cuffie e altoparlanti	ヘッドホンやスピーカーを接続	配对耳机与音箱
+Manage console & SD storage	Administrar almacenamiento de consola y SD	Gerenciar armazenamento do console e SD	Управление памятью консоли и SD	Gérer le stockage console et SD	Konsolen- & SD-Speicher verwalten	Gestisci memoria console e SD	本体とSDの容量を管理	管理主机与 SD 卡存储
+Check for .nro updates	Buscar actualizaciones de apps .nro	Verificar atualizações de apps .nro	Проверить обновления .nro	Vérifier les mises à jour .nro	Nach .nro-Updates suchen	Cerca aggiornamenti .nro	.nroアプリの更新を確認	检查 .nro 应用更新
+Check GitHub for TheLauncherNX updates	Buscar actualizaciones de TheLauncherNX en GitHub	Buscar atualizações do TheLauncherNX no GitHub	Проверить обновления TheLauncherNX на GitHub	Vérifier les mises à jour TheLauncherNX sur GitHub	Auf GitHub nach TheLauncherNX-Updates suchen	Cerca aggiornamenti TheLauncherNX su GitHub	GitHubでTheLauncherNXの更新を確認	在 GitHub 检查 TheLauncherNX 更新
+Sleep, Restart, Shut down or Hekate	Suspender, Reiniciar, Apagar o Hekate	Suspender, Reiniciar, Desligar ou Hekate	Сон, перезагрузка, выключение или Hekate	Veille, Redémarrer, Éteindre ou Hekate	Ruhemodus, Neustart, Ausschalten oder Hekate	Sospendi, Riavvia, Spegni o Hekate	スリープ・再起動・電源オフ・Hekate	休眠、重启、关机或 Hekate
+Nintendo Switch	Nintendo Switch	Nintendo Switch	Nintendo Switch	Nintendo Switch	Nintendo Switch	Nintendo Switch	Nintendo Switch	Nintendo Switch
+My Games	Mis juegos	Meus jogos	Мои игры	Mes jeux	Meine Spiele	I miei giochi	マイゲーム	我的游戏
+New Search	Nueva búsqueda	Nova busca	Новый поиск	Nouvelle recherche	Neue Suche	Nuova ricerca	新しい検索	新搜索
+All Homebrew	Todo el Homebrew	Todo o Homebrew	Весь Homebrew	Tout le Homebrew	Alles Homebrew	Tutto Homebrew	すべての自作ソフト	全部自制软件
+Web Browser	Navegador web	Navegador web	Браузер	Navigateur web	Webbrowser	Browser web	ウェブブラウザ	网页浏览器
+Bluetooth Audio	Audio Bluetooth	Áudio Bluetooth	Bluetooth-аудио	Audio Bluetooth	Bluetooth-Audio	Audio Bluetooth	Bluetoothオーディオ	蓝牙音频
+System Updates	Actualizaciones del sistema	Atualizações do sistema	Обновления системы	Mises à jour système	System-Updates	Aggiornamenti sistema	本体更新	系统更新
+Profile	Perfil	Perfil	Профиль	Profil	Profil	Profilo	プロフィール	个人资料
+Resume	Reanudar	Retomar	Продолжить	Reprendre	Fortsetzen	Riprendi	再開	继续
+Discord	Discord	Discord	Discord	Discord	Discord	Discord	Discord	Discord
+Requesting pairing code...	Solicitando código de vinculación...	Solicitando código de pareamento...	Запрос кода привязки...	Demande du code d'association...	Kopplungscode wird angefordert...	Richiesta codice di associazione...	ペアリングコードを取得中...	正在请求配对码...
+Go to spotify.com/pair and enter the code	Ve a spotify.com/pair e introduce el código	Acesse spotify.com/pair e digite o código	Откройте spotify.com/pair и введите код	Allez sur spotify.com/pair et entrez le code	Gehe zu spotify.com/pair und gib den Code ein	Vai su spotify.com/pair e inserisci il codice	spotify.com/pair を開いてコードを入力	访问 spotify.com/pair 并输入代码
+Open on your phone or PC:	Abre en tu teléfono o PC:	Abra no celular ou PC:	Откройте на телефоне или ПК:	Ouvrez sur téléphone ou PC :	Auf Handy oder PC öffnen:	Apri su telefono o PC:	スマホまたはPCで開く:	在手机或电脑上打开：
+Enter this code:	Introduce este código:	Digite este código:	Введите этот код:	Entrez ce code :	Gib diesen Code ein:	Inserisci questo codice:	このコードを入力:	输入此代码：
+Approve access to link Spotify.	Autoriza el acceso para vincular Spotify.	Autorize o acesso para vincular o Spotify.	Подтвердите доступ для привязки Spotify.	Autorisez l'accès pour lier Spotify.	Zugriff erlauben, um Spotify zu verknüpfen.	Autorizza l'accesso per collegare Spotify.	アクセスを許可してSpotifyを連携します。	授权访问以绑定 Spotify。
+Scan with your phone	Escanea con tu teléfono	Escaneie com o celular	Отсканируйте телефоном	Scannez avec votre téléphone	Mit dem Handy scannen	Scansiona col telefono	スマホでスキャン	用手机扫描
+Saving Spotify session...	Guardando sesión de Spotify...	Salvando sessão do Spotify...	Сохранение сессии Spotify...	Enregistrement de la session Spotify...	Spotify-Sitzung wird gespeichert...	Salvataggio sessione Spotify...	Spotifyセッションを保存中...	正在保存 Spotify 会话...
+Downloading the Spotify background service from GitHub.	Descargando el servicio de Spotify en segundo plano desde GitHub.	Baixando o serviço do Spotify do GitHub.	Скачивание фонового сервиса Spotify с GitHub.	Téléchargement du service Spotify depuis GitHub.	Spotify-Hintergrunddienst wird von GitHub geladen.	Download del servizio Spotify da GitHub.	GitHubからSpotifyサービスをダウンロード中。	正在从 GitHub 下载 Spotify 后台服务。
+Keep your Switch connected to Wi-Fi until it finishes.	Mantén tu Switch conectada al Wi-Fi hasta que termine.	Mantenha o Switch conectado ao Wi-Fi até terminar.	Не отключайте Wi-Fi до завершения.	Gardez votre Switch connectée au Wi-Fi jusqu'à la fin.	Switch bis zum Abschluss im WLAN lassen.	Tieni la Switch connessa al Wi-Fi fino al termine.	完了までWi-Fi接続を維持してください。	请保持 Switch 连接 Wi-Fi 直至完成。
+Search Spotify	Buscar en Spotify	Buscar no Spotify	Поиск в Spotify	Rechercher sur Spotify	Auf Spotify suchen	Cerca su Spotify	Spotifyで検索	搜索 Spotify
+Search Spotify...	Buscar en Spotify...	Buscar no Spotify...	Поиск в Spotify...	Rechercher sur Spotify...	Auf Spotify suchen...	Cerca su Spotify...	Spotifyで検索...	搜索 Spotify...
+Search YouTube Music...	Buscar en YouTube Music...	Buscar no YouTube Music...	Поиск в YouTube Music...	Rechercher sur YouTube Music...	Auf YouTube Music suchen...	Cerca su YouTube Music...	YouTube Musicで検索...	搜索 YouTube Music...
+Song, artist or album	Canción, artista o álbum	Música, artista ou álbum	Песня, исполнитель или альбом	Titre, artiste ou album	Titel, Künstler oder Album	Brano, artista o album	曲名・アーティスト・アルバム	歌曲、艺人或专辑
+Library	Biblioteca	Biblioteca	Библиотека	Bibliothèque	Bibliothek	Libreria	ライブラリ	资料库
+Browse	Explorar	Explorar	Обзор	Parcourir	Stöbern	Esplora	探す	浏览
+Quick Access	Acceso rápido	Acesso rápido	Быстрый доступ	Accès rapide	Schnellzugriff	Accesso rapido	クイックアクセス	快捷菜单
+Game Card	Cartucho	Cartucho	Картридж	Cartouche	Spielkarte	Cartuccia	ゲームカード	游戏卡
+Recent Games	Juegos recientes	Jogos recentes	Недавние игры	Jeux récents	Zuletzt gespielt	Giochi recenti	最近のゲーム	最近游玩
+Steam Menu	Menú Big Picture	Menu Big Picture	Меню Big Picture	Menu Big Picture	Big-Picture-Menü	Menu Big Picture	Big Pictureメニュー	Big Picture 菜单
+Big Picture	Big Picture	Big Picture	Big Picture	Big Picture	Big Picture	Big Picture	Big Picture	Big Picture
+Wii U	Wii U	Wii U	Wii U	Wii U	Wii U	Wii U	Wii U	Wii U
+WaraWara Plaza	Plaza WaraWara	WaraWara Plaza	WaraWara Plaza	Place WaraWara	WaraWara Plaza	Piazza WaraWara	わらわら広場	WaraWara 广场
+Wii U Menu	Menú Wii U	Menu Wii U	Меню Wii U	Menu Wii U	Wii U-Menü	Menu Wii U	Wii Uメニュー	Wii U 菜单
+Swap Screens	Cambiar vista	Trocar telas	Сменить экран	Changer d'écran	Ansicht wechseln	Cambia vista	画面切替	切换视图
+Change User	Cambiar usuario	Trocar usuário	Сменить профиль	Changer d'utilisateur	Nutzer wechseln	Cambia utente	ユーザー変更	切换用户
+Console Mii	Mii de la consola	Mii do console	Mii консоли	Mii de la console	Konsolen-Mii	Mii della console	本体のMii	主机 Mii
+Let's play!	¡Vamos a jugar!	Vamos jogar!	Поиграем!	On joue ?	Lass uns spielen!	Giochiamo!	遊ぼう！	一起玩吧！
+Great game!	¡Qué juegazo!	Ótimo jogo!	Отличная игра!	Super jeu !	Tolles Spiel!	Gran gioco!	いいゲーム！	超棒的游戏！
+Recently played!	¡Jugado hace poco!	Jogado recentemente!	Недавно играли!	Joué récemment !	Kürzlich gespielt!	Giocato di recente!	最近遊びました！	最近玩过！
+Game Card inserted!	¡Cartucho insertado!	Cartucho inserido!	Картридж вставлен!	Cartouche insérée !	Spielkarte eingesteckt!	Cartuccia inserita!	ゲームカード挿入中！	已插入游戏卡！
+Playing now!	¡En ejecución!	Jogando agora!	Сейчас в игре!	En cours de jeu !	Wird gespielt!	In esecuzione!	プレイ中！	正在游玩！
+Update available!	¡Actualización lista!	Atualização disponível!	Доступно обновление!	Mise à jour dispo !	Update verfügbar!	Aggiornamento pronto!	更新があります！	有可用更新！
+Time to play {game}!	¡A jugar a {game}!	Hora de jogar {game}!	Время поиграть в {game}!	C'est l'heure de {game} !	Zeit für {game}!	Ora di giocare a {game}!	{game}を遊ぼう！	该玩 {game} 啦！
+{t} played!	¡{t} jugadas!	{t} jogadas!	Сыграно: {t}!	{t} jouées !	{t} gespielt!	{t} giocate!	{t}プレイ！	已游玩 {t}！
+Page {n} of {total}	Página {n} de {total}	Página {n} de {total}	Стр. {n} из {total}	Page {n} sur {total}	Seite {n} von {total}	Pagina {n} di {total}	{n}/{total} ページ	第 {n} / {total} 页
+Song or artist	Canción o artista	Música ou artista	Песня или исполнитель	Chanson ou artiste	Titel oder Künstler	Brano o artista	曲名またはアーティスト	歌曲或艺人

@@ -10199,7 +10199,7 @@ void CardsActivity::buildSettings() {
             else if (tab == "Home") mapped = "Home & Controls";
             else if (tab == "Sound") mapped = "Sound & Music";
             else if (tab == "Internet") mapped = "Connections";
-            else if (tab == "Updates") mapped = "Updates & Info";
+            else if (tab == "Updates" || tab == "Updates & Info") mapped = "Info";
             else if (tab == "Lock screen" || tab == "Bluetooth" || tab == "Controllers" || tab == "Storage" || tab == "Notifications" || tab == "Pictures" || tab == "About") continue;
             if (std::find(migrated.begin(), migrated.end(), mapped) == migrated.end()) migrated.push_back(std::move(mapped));
         }
@@ -11062,8 +11062,8 @@ void CardsActivity::buildSettings() {
     console.rows.push_back(std::move(moreConsole));
     m_sheet.push_back(std::move(console));
 
-    // ------------------------------------------------------------------ 6. Updates & Info
-    Section updates{"Updates & Info", "sort", {}};
+    // ------------------------------------------------------------------ 6. Info
+    Section updates{"Info", "sort", {}};
 #ifdef SWITCHU_MENU
     m_updateInstalled = switchu::manager::ReleaseUpdater::installedVersion();
     updates.rows.push_back(info("Installed", [this]() { return m_updateInstalled; }));
@@ -20161,7 +20161,7 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
         actions.push_back({tr("Controls"), tr("Button mapping & controller glyphs"), "pad", "controls"});
         actions.push_back({tr("Bluetooth Audio"), tr("Pair headphones & speakers"), "bluetooth", "bluetooth"});
         actions.push_back({tr("Storage"), m_free.empty() ? tr("Manage console & SD storage") : m_free, "sdcard", "storage"});
-        actions.push_back({tr("Homebrew Updates"), m_updates.empty() ? tr("Check for .nro updates") : std::to_string(m_updates.size()), "download", "hbupdates"});
+        actions.push_back({tr("Homebrew updates"), m_updates.empty() ? tr("Check for .nro updates") : std::to_string(m_updates.size()), "download", "hbupdates"});
         actions.push_back({tr("System Updates"), tr("Check GitHub for TheLauncherNX updates"), "arrows", "updates"});
         actions.push_back({tr("Power"), tr("Sleep, Restart, Shut down or Hekate"), "power", "power"});
     }
