@@ -468,7 +468,7 @@ void WiiUMenuApp::createSettings() {
             i18n.tr("sidebar.eshop", "Nintendo eShop"), i18n.tr("sidebar.news", "News"),
             i18n.tr("sidebar.custom", "Custom button"), i18n.tr("sidebar.social", "Social"),
             "LinkSol", i18n.tr("sidebar.music", "Music"), i18n.tr("sidebar.storage", "Storage"),
-            i18n.tr("sidebar.mii_maker", "Mii Maker"), i18n.tr("sidebar.toggle", "HomeNX Toggle"), i18n.tr("sidebar.hekate", "Reboot to Hekate"),
+            i18n.tr("sidebar.mii_maker", "Mii Maker"), i18n.tr("sidebar.toggle", "TheLauncherNX Installer"), i18n.tr("sidebar.hekate", "Reboot to Hekate"),
             i18n.tr("sidebar.updater", "Homebrew Manager"), i18n.tr("sidebar.none", "None"), // (None: kButtonNone, last)
         });
     }
@@ -1867,7 +1867,7 @@ void WiiUMenuApp::openLockPicturePicker() {
     const std::string inUse = "  (in use)";
     std::vector<ListDetailScreen::Entry> entries;
     ListDetailScreen::Entry plain;
-    plain.title = i18n.tr("lock.picture_default", "HomeNX's own");
+    plain.title = i18n.tr("lock.picture_default", "TheLauncherNX's own");
     plain.listName = plain.title + (current.empty() ? inUse : std::string());
     plain.body = i18n.tr("lock.picture_hint",
                          "Put .png or .jpg pictures in sdmc:/switch/TheLauncherNX/lockscreen/, or take a screenshot, to choose one here.");
@@ -2073,7 +2073,7 @@ void WiiUMenuApp::checkHomeNXUpdate() {
     }
     if (!release.updateAvailable) {
         tell(i18n.tr("settings.homenx.up_to_date", "HomeNX is up to date"),
-             "HomeNX " + ReleaseUpdater::installedVersion() + ".");
+             "TheLauncherNX " + ReleaseUpdater::installedVersion() + ".");
         return;
     }
     if (!m_dialog) return;
@@ -2102,7 +2102,7 @@ void WiiUMenuApp::startHomeNXUpdate() {
 void WiiUMenuApp::confirmTurnOffHomeNX() {
     auto& i18n = nxui::I18n::instance();
     if (!m_dialog) return;
-    m_dialog->show(i18n.tr("settings.homenx_off", "Turn Off HomeNX"),
+    m_dialog->show(i18n.tr("settings.homenx_off", "Turn Off TheLauncherNX"),
                    i18n.tr("settings.homenx_off_confirm", "The console restarts with the normal HOME menu."),
                    {{i18n.tr("settings.homenx_off_button", "Turn off"), [this]() {
                          // Same rename as HomeNX Toggle: exefs.nsp -> exefs.nsp.disabled,

@@ -548,10 +548,10 @@ bool WiiUMenuApp::loaderReadyOrExplain() {
     if (m_dialog) {
         auto& i18n = nxui::I18n::instance();
         m_audio.playSfx(Sfx::ModalShow);
-        m_dialog->show(i18n.tr("loader.missing_title", "Couldn't set up the HomeNX Loader"),
+        m_dialog->show(i18n.tr("loader.missing_title", "Couldn't set up TheLauncherNX Loader"),
                        AppletLauncher::loaderError() + "\n" +
                            i18n.tr("loader.missing_body",
-                                   "The HomeNX Loader is what opens Sphaira and homebrew."),
+                                   "TheLauncherNX Loader is what opens Sphaira and homebrew."),
                        {{i18n.tr("button.ok", "OK"), [] {}, true}}, 0, {});
         focusManager().setFocus(m_dialog.get());
     }
@@ -1102,9 +1102,9 @@ bool WiiUMenuApp::onCreate() {
     } else if (m_cardsFallbackNotice && m_dialog) {
         // NXToggle says CardsNX, but it stopped just after starting 3 times: say why HOME looks different.
         auto& i18n = nxui::I18n::instance();
-        m_dialog->show(i18n.tr("cards.fallback_title", "CardsNX didn't start"),
+        m_dialog->show(i18n.tr("cards.fallback_title", "TheLauncherNX didn't start"),
                        i18n.tr("cards.fallback_body",
-                               "CardsNX stopped 3 times while starting, so HomeNX's HOME is shown until the next restart.\nSee /config/TheLauncherNX/menu.log."),
+                               "TheLauncherNX stopped 3 times while starting, so the fallback HOME is shown until the next restart.\nSee /config/TheLauncherNX/menu.log."),
                        {{i18n.tr("button.ok", "OK"), {}, true}});
         focusManager().setFocus(m_dialog.get());
     }
@@ -1400,10 +1400,10 @@ void WiiUMenuApp::runSystemApplet(bool needsApplication, std::function<Result()>
     if (needsApplication && appletGetAppletType() != AppletType_Application) {
         auto& i18n = nxui::I18n::instance();
         m_audio.playSfx(Sfx::ModalShow);
-        tell(i18n.tr("applet.mode_title", "Open HomeNX over a game"),
+        tell(i18n.tr("applet.mode_title", "Open TheLauncherNX over a game"),
              i18n.tr("applet.mode_body",
                      "This needs application mode. Hold R while starting any game, "
-                     "open HomeNX from there, then try again."));
+                     "open TheLauncherNX from there, then try again."));
         return;
     }
 #else
@@ -1492,7 +1492,7 @@ void WiiUMenuApp::activateCustomButton() {
         if (!m_dialog) return;
         m_audio.playSfx(Sfx::ModalShow);
         m_dialog->show(i18n.tr("custom.empty_title", "This button is empty"),
-                       i18n.tr("custom.empty_body", "Choose the app it opens (and its icon) in Settings > HomeNX."),
+                       i18n.tr("custom.empty_body", "Choose the app it opens (and its icon) in Settings > TheLauncherNX."),
                        {{i18n.tr("custom.setup", "Set up"), [this]() { openHomeNXSettings(); }, true},
                         {i18n.tr("button.cancel", "Cancel"), [] {}, true}},
                        0, {});
@@ -1535,7 +1535,7 @@ void WiiUMenuApp::activateNextendo() {
             m_audio.playSfx(Sfx::ModalShow);
             m_dialog->show(i18n.tr("nextendo.getting_title", "Getting LinkSol"),
                            i18n.tr("nextendo.getting_body",
-                                   "Its app (Prelude, 25 MB) isn't on the SD card, so HomeNX is downloading it. "
+                                   "Its app (Prelude, 25 MB) isn't on the SD card, so TheLauncherNX is downloading it. "
                                    "It opens when it's here."),
                            {{i18n.tr("button.ok", "OK"), [] {}, true}}, 0, {});
             focusManager().setFocus(m_dialog.get());
@@ -1554,8 +1554,8 @@ void WiiUMenuApp::activateNextendo() {
     };
     if (path.empty() || !std::filesystem::exists(path, ec)) {
         explain(i18n.tr("nextendo.missing_title", "LinkSol isn't there"),
-                i18n.tr("nextendo.missing_body", "HomeNX looked for") + " " + path + ". "
-                    + i18n.tr("nextendo.choose", "Choose its .nro in Settings > HomeNX > LinkSol app."));
+                i18n.tr("nextendo.missing_body", "TheLauncherNX looked for") + " " + path + ". "
+                    + i18n.tr("nextendo.choose", "Choose its .nro in Settings > TheLauncherNX > LinkSol app."));
         return;
     }
 #ifdef SWITCHU_MENU
@@ -1638,8 +1638,8 @@ void WiiUMenuApp::openBundledApp(const std::string& path, const std::string& nam
         auto& i18n = nxui::I18n::instance();
         m_audio.playSfx(Sfx::ModalShow);
         m_dialog->show(name + " " + i18n.tr("bundled.missing_title", "isn't there"),
-                       i18n.tr("toggle.missing_body", "HomeNX looked for") + " " + path + ". "
-                           + i18n.tr("toggle.missing_fix", "Restart the console and HomeNX puts it back."),
+                       i18n.tr("toggle.missing_body", "TheLauncherNX looked for") + " " + path + ". "
+                           + i18n.tr("toggle.missing_fix", "Restart the console and TheLauncherNX puts it back."),
                        {{i18n.tr("button.ok", "OK"), [] {}, true}}, 0, {});
         focusManager().setFocus(m_dialog.get());
         return;
@@ -1679,7 +1679,7 @@ void WiiUMenuApp::startRebootToHekate() {
         if (std::filesystem::exists(kCards, ec) && AppletLauncher::canRebootToPayload()
             && !AppletLauncher::hekatePayload().empty()) {
             std::ofstream("sdmc:/config/TheLauncherNX/cardsnx_reboot_hekate") << "1";
-            openBundledApp(kCards, "CardsNX");
+            openBundledApp(kCards, "TheLauncherNX");
             return;
         }
     }
@@ -1697,7 +1697,7 @@ void WiiUMenuApp::startRebootToHekate() {
     const bool missing = AppletLauncher::hekatePayload().empty();
     m_dialog->show(i18n.tr("power.hekate", "Reboot to Hekate"),
                    missing ? i18n.tr("power.hekate_missing",
-                                     "hekate isn't on the SD card: HomeNX looks for sdmc:/bootloader/update.bin "
+                                     "hekate isn't on the SD card: TheLauncherNX looks for sdmc:/bootloader/update.bin "
                                      "and sdmc:/atmosphere/reboot_payload.bin.")
                            : i18n.tr("power.hekate_failed", "Atmosphère didn't take the hekate payload."),
                    {{i18n.tr("button.ok", "OK"), [] {}, true}}, 0, {});
@@ -5069,8 +5069,8 @@ void WiiUMenuApp::buildGrid() {
         m_audio.playSfx(Sfx::ModalShow);
         m_dialog->show(i18n.tr("sphaira.title", "Sphaira"),
                        i18n.tr("sphaira.applet_mode",
-                               "HomeNX is in applet mode, so Sphaira would be too. For application mode, "
-                               "hold R while starting a game, then open HomeNX and press this again."),
+                               "TheLauncherNX is in applet mode, so Sphaira would be too. For application mode, "
+                               "hold R while starting a game, then open TheLauncherNX and press this again."),
                        {{i18n.tr("sphaira.open_anyway", "Open anyway"), open, true},
                         {i18n.tr("button.cancel", "Cancel"), [] {}, true}},
                        0, {});

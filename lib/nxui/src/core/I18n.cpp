@@ -3,6 +3,7 @@
 #include <fstream>
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <filesystem>
 #include <system_error>
 
@@ -187,9 +188,27 @@ bool I18n::setLanguage(const std::string& tag) {
 
     std::unordered_map<std::string, std::string> nextMap;
     if (!loadJsonMapFromFile(buildLanguagePath(normalized), nextMap)) {
-        normalized = m_fallbackTag;
-        if (!loadJsonMapFromFile(buildLanguagePath(normalized), nextMap)) {
-            nextMap.clear();
+        bool foundPrefix = false;
+        const auto dash = normalized.find('-');
+        const std::string lang = dash == std::string::npos ? normalized : normalized.substr(0, dash);
+        if (!lang.empty()) {
+            const std::string prefix = lang + "-";
+            for (const std::string& candidate : supportedLanguageTags()) {
+                if (candidate == "auto") continue;
+                if (candidate == lang || candidate.rfind(prefix, 0) == 0) {
+                    if (loadJsonMapFromFile(buildLanguagePath(candidate), nextMap)) {
+                        normalized = candidate;
+                        foundPrefix = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!foundPrefix) {
+            normalized = m_fallbackTag;
+            if (!loadJsonMapFromFile(buildLanguagePath(normalized), nextMap)) {
+                nextMap.clear();
+            }
         }
     }
 
@@ -316,12 +335,26 @@ std::vector<std::string> I18n::supportedLanguageTags() {
 
 std::string I18n::detectSystemLanguageTag() {
     u64 langCode = 0;
-    if (R_FAILED(setGetSystemLanguage(&langCode)))
+    Result rc = setGetSystemLanguage(&langCode);
+    if (R_FAILED(rc)) {
+        if (R_SUCCEEDED(setInitialize())) {
+            rc = setGetSystemLanguage(&langCode);
+            setExit();
+        }
+    }
+    if (R_FAILED(rc))
         return "en-US";
 
     SetLanguage lang = SetLanguage_ENUS;
-    if (R_FAILED(setMakeLanguage(langCode, &lang)))
+    if (R_FAILED(setMakeLanguage(langCode, &lang))) {
+        char raw[9]{};
+        std::memcpy(raw, &langCode, 8);
+        raw[8] = '\0';
+        std::string fallback(raw);
+        if (!fallback.empty())
+            return normalizeTag(fallback);
         return "en-US";
+    }
 
     switch (lang) {
         case SetLanguage_JA:    return "ja-JP";

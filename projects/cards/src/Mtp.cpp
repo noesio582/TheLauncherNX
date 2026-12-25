@@ -167,7 +167,7 @@ public:
         Result rc = usbDsAddUsbLanguageStringDescriptor(nullptr, langs, 1);
         if (R_SUCCEEDED(rc)) rc = usbDsAddUsbStringDescriptor(&iManufacturer, "Nintendo");
         if (R_SUCCEEDED(rc)) rc = usbDsAddUsbStringDescriptor(&iProduct, "Nintendo Switch");
-        if (R_SUCCEEDED(rc)) rc = usbDsAddUsbStringDescriptor(&iSerial, "HomeNX");
+        if (R_SUCCEEDED(rc)) rc = usbDsAddUsbStringDescriptor(&iSerial, "TheLauncherNX");
         // (Its own product id: 0x3000 is the one USB install tools bind a driver to.)
         usb_device_descriptor device = {USB_DT_DEVICE_SIZE, USB_DT_DEVICE, 0x0110, 0x00, 0x00, 0x00, 0x40,
                                         0x057E, 0x201D, 0x0100, iManufacturer, iProduct, iSerial, 0x01};
@@ -488,8 +488,8 @@ private:
                 o.codes({kFileFormat, kFolderFormat});     // playback formats
                 o.str("Nintendo");
                 o.str("Switch");
-                o.str("HomeNX");
-                o.str("HomeNX-SD");
+                o.str("TheLauncherNX");
+                o.str("TheLauncherNX-SD");
                 return send(o, code, tid);
             }
             case OpenSession:

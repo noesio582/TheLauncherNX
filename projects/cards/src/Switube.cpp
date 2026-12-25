@@ -282,7 +282,7 @@ void Switube::run() {
     };
     auto failed = [&](Result rc) {
         char text[100];
-        std::snprintf(text, sizeof(text), "HomeNX Media request failed (0x%X). Reopen the music player to retry.", rc);
+        std::snprintf(text, sizeof(text), "TheLauncherNX Media request failed (0x%X). Reopen the music player to retry.", rc);
         error(text); disconnect();
     };
     while (true) {
@@ -379,7 +379,7 @@ void Switube::run() {
                 if (R_SUCCEEDED(rc)) rc = serviceDispatchOut(&service, SwitubeIpcCommand_GetApiVersion, version);
                 if (R_FAILED(rc)) { failed(rc); continue; }
                 if ((version >> 16u) != kNxtifyApiMajor) {
-                    error("Spotify and CardsNX have incompatible IPC versions.");
+                    error("Spotify and TheLauncherNX have incompatible IPC versions.");
                     disconnect();
                     continue;
                 }
@@ -534,7 +534,7 @@ void Switube::run() {
                 svcSleepThread(100000000);
             if (!module) {
                 char detail[96];
-                std::snprintf(detail, sizeof(detail), "Could not start HomeNX Music (0x%X).", rc);
+                std::snprintf(detail, sizeof(detail), "Could not start TheLauncherNX Music (0x%X).", rc);
                 std::lock_guard lock(m_mu);
                 m_page = youtube.page();
                 m_page.message = R_FAILED(rc) ? detail : "Music service did not register.";
@@ -609,7 +609,7 @@ void Switube::run() {
                 if (startupResult || Clock::now() >= startupDeadline) {
                     startupPending = false;
                     if (startupResult) failed(startupResult);
-                    else error("HomeNX Media did not respond. Check config/TheLauncherNX/media/background.log.");
+                    else error("TheLauncherNX Media did not respond. Check config/TheLauncherNX/media/background.log.");
                     continue;
                 }
                 std::unique_lock<std::mutex> lock(m_mu);
@@ -625,7 +625,7 @@ void Switube::run() {
             if (R_SUCCEEDED(rc)) rc = serviceDispatchOut(&service, SwitubeIpcCommand_GetApiVersion, version);
             if (R_FAILED(rc)) { failed(rc); continue; }
             if (version != SWITUBE_IPC_API_VERSION) {
-                error("HomeNX Media and the menu have different versions. Restart after updating.");
+                error("TheLauncherNX Media and the menu have different versions. Restart after updating.");
                 disconnect();
                 continue;
             }
@@ -634,7 +634,7 @@ void Switube::run() {
         SwitubeIpcStatus status{};
         Result rc = serviceDispatchOut(&service, SwitubeIpcCommand_GetStatus, status);
         if (R_FAILED(rc)) { failed(rc); continue; }
-        if (!valid(status)) { error("HomeNX Media returned an incompatible status."); disconnect(); continue; }
+        if (!valid(status)) { error("TheLauncherNX Media returned an incompatible status."); disconnect(); continue; }
         if (haveRequest) {
             if (request.browsing) {
                 SwitubeIpcBrowseRequest wire{};

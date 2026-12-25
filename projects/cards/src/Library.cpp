@@ -871,15 +871,34 @@ void writerLoop() {
         std::error_code ec;
         std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
         const std::string tmp = path + ".part";
-        bool ok;
+        bool ok = false;
         {
             std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
             out.write(data.data(), static_cast<std::streamsize>(data.size()));
+            out.flush();
             ok = static_cast<bool>(out);
         }
         if (ok) {
-            std::filesystem::remove(path, ec);
+            ec.clear();
+            const auto sz = std::filesystem::file_size(tmp, ec);
+            ok = !ec && sz == data.size();
+        }
+        if (ok) {
+            const std::string bak = path + ".bak";
+            ec.clear();
+            const bool hadExisting = std::filesystem::exists(path, ec) && !ec;
+            if (hadExisting) {
+                ec.clear();
+                std::filesystem::remove(bak, ec);
+                ec.clear();
+                std::filesystem::rename(path, bak, ec);
+            }
+            ec.clear();
             std::filesystem::rename(tmp, path, ec);
+            if (ec && hadExisting) {
+                std::error_code recEc;
+                std::filesystem::rename(bak, path, recEc);
+            }
         }
         lk.lock();
         g_writing = false;
@@ -1222,7 +1241,7 @@ std::string makeBugReport(const std::string& info) {
     put16(zip, 0); put16(zip, 0);
     put16(zip, static_cast<unsigned>(files.size())); put16(zip, static_cast<unsigned>(files.size()));
     put32(zip, static_cast<std::uint32_t>(central.size())); put32(zip, centralAt); put16(zip, 0);
-    const std::string path = "sdmc:/HomeNX-bug-report.zip";
+    const std::string path = "sdmc:/TheLauncherNX-bug-report.zip";
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     out.write(zip.data(), static_cast<std::streamsize>(zip.size()));
     return out ? path : std::string();
@@ -1247,7 +1266,7 @@ long sendBugReport(const std::string& zipPath, const std::vector<std::pair<std::
     }
     curl_mimepart* file = curl_mime_addpart(form);
     curl_mime_name(file, "report");
-    curl_mime_filename(file, "HomeNX-bug-report.zip");
+    curl_mime_filename(file, "TheLauncherNX-bug-report.zip");
     curl_mime_type(file, "application/zip");
     curl_mime_data(file, zip.data(), zip.size());
     const std::string url = "https://homenx.pages.dev/api/report";
@@ -2589,7 +2608,7 @@ bool openSystem(const std::string& action, AccountUidLike user, std::string& err
     if (R_FAILED(rc)) {
         char buf[16];
         std::snprintf(buf, sizeof(buf), "0x%X", rc);
-        error = trf("Couldn't open that here ({code}). Start CardsNX over a game.", {buf});
+        error = trf("Couldn't open that here ({code}). Start TheLauncherNX over a game.", {buf});
         return false;
     }
     return true;
@@ -3245,8 +3264,9 @@ std::vector<std::string> tsvCells(const std::string& line) {
 } // namespace
 
 void setLanguage(const std::string& tag) {
-    std::string want = tag.empty() ? nxui::I18n::detectSystemLanguageTag() : tag;
+    std::string want = (tag.empty() || tag == "auto") ? nxui::I18n::detectSystemLanguageTag() : tag;
     want = want.substr(0, want.find('-')); // "es-419", "pt-BR", "zh-TW": one column a language
+    std::transform(want.begin(), want.end(), want.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     auto* map = new LangMap;
     std::ifstream in(std::string(kAssets) + "lang.tsv");
     std::string line;

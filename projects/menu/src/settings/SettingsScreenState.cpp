@@ -19,7 +19,7 @@ void SettingsScreen::buildTabs() {
         {.name = i18n.tr("settings.tabs.bluetooth", "Bluetooth")},
         {.name = i18n.tr("settings.tabs.sleep", "Sleep")},
         {.name = i18n.tr("settings.tabs.about", "About")},
-        {.name = "HomeNX"}, // 11: sidebar, custom button, look; frontend updates / off
+        {.name = "TheLauncherNX"}, // 11: sidebar, custom button, look; frontend updates / off
     };
     m_loadedTabs.assign(m_tabs.size(), false);
     m_loadingTabs.assign(m_tabs.size(), false);

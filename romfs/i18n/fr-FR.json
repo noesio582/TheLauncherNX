@@ -546,7 +546,7 @@
     "title": "Widget",
     "create": "Créer un nouveau widget",
     "clock": "Horloge",
-    "recently_played": "Joué récemment",
+    "recently_played": "Jeu récent",
     "recent_playtime": "Temps de jeu récent",
     "random_screenshot": "Capture aléatoire",
     "image_pin": "Image épinglée",
@@ -560,12 +560,11 @@
     "no_recent_game": "Aucun jeu récent",
     "last_played": "Dernier jeu lancé",
     "played_recently": "Joué récemment",
-    "recently_played": "Jeu récent",
     "no_playtime": "Aucun temps de jeu récent",
     "error_title": "Erreur de widget",
     "save_error": "La modification du widget n’a pas pu être enregistrée.",
     "no_assets_title": "Aucune image de widget",
-    "no_assets_desc": "Ajoutez des fichiers PNG, JPG, WebP ou GIF dans sdmc:/config/CardsNX/widgets/assets/ ou dans le dossier widgets du thème actif."
+    "no_assets_desc": "Ajoutez des fichiers PNG, JPG, WebP ou GIF dans sdmc:/config/TheLauncherNX/widgets/assets/ ou dans le dossier widgets du thème actif."
   },
   "controller_test": {
     "title": "Test des manettes",

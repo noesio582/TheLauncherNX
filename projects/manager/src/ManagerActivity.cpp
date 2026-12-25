@@ -176,13 +176,24 @@ bool writeLook(int style, int layout) {
     std::error_code ec;
     std::filesystem::create_directories("sdmc:/config/TheLauncherNX", ec);
     const std::string temp = std::string(kCardsSettings) + ".tmp";
+    const std::string bak = std::string(kCardsSettings) + ".bak";
     {
         std::ofstream out(temp, std::ios::trunc);
         out << j.dump(2);
+        out.flush();
         if (!out) return false;
     }
-    std::remove(kCardsSettings); // (renaming over a file fails on the SD card)
-    return std::rename(temp.c_str(), kCardsSettings) == 0;
+    ec.clear();
+    const bool hadExisting = std::filesystem::exists(kCardsSettings, ec) && !ec;
+    if (hadExisting) {
+        std::remove(bak.c_str());
+        std::rename(kCardsSettings, bak.c_str());
+    }
+    if (std::rename(temp.c_str(), kCardsSettings) != 0) {
+        if (hadExisting) std::rename(bak.c_str(), kCardsSettings);
+        return false;
+    }
+    return true;
 }
 } // namespace
 
@@ -432,7 +443,7 @@ void ManagerActivity::refreshPresentation() {
         m_noticeLabel->setText("");
     } else if (m_updateState == UpdateUiState::Installing) {
         m_detailLabel->setText(tr("manager.update_installing",
-            "Downloading and installing the HomeNX update..."));
+            "Downloading and installing the TheLauncherNX update..."));
         m_noticeLabel->setText(tr("manager.do_not_close", "Do not close the application."));
     } else if (m_loading) {
         m_detailLabel->setText(tr("manager.applying", "Applying the change safely..."));
@@ -722,14 +733,14 @@ void ManagerActivity::requestToggle() {
         return;
     const bool enable = m_snapshot.state == InstallationState::Disabled;
     const std::string title = enable
-        ? tr("manager.confirm_enable_title", "Enable HomeNX?")
-        : tr("manager.confirm_disable_title", "Disable HomeNX?");
+        ? tr("manager.confirm_enable_title", "Enable TheLauncherNX?")
+        : tr("manager.confirm_disable_title", "Disable TheLauncherNX?");
     const std::string message = tr("manager.confirm_toggle_message",
         "The change will take effect after a restart.");
     m_dialog->show(title, message,
         {
             {tr("manager.cancel", "Cancel"), {}, true},
-            {enable ? tr("manager.enable", "Enable HomeNX") : tr("manager.disable", "Disable HomeNX"),
+            {enable ? tr("manager.enable", "Enable TheLauncherNX") : tr("manager.disable", "Disable TheLauncherNX"),
              [this, enable]() {
                  m_pendingTargetEnabled = enable;
                  m_loading = true;
@@ -782,7 +793,7 @@ std::string ManagerActivity::errorText(ToggleError error, int detail) const {
             message = tr("manager.error_invalid", "The installation state changed. No action was taken.");
             break;
         case ToggleError::MissingMenuPayload:
-            message = tr("manager.error_payload", "The HomeNX menu payload is incomplete. Activation was cancelled.");
+            message = tr("manager.error_payload", "TheLauncherNX menu payload is incomplete. Activation was cancelled.");
             break;
         case ToggleError::RenameFailed:
             message = tr("manager.error_rename", "The Atmosphere override could not be renamed.");
@@ -794,7 +805,7 @@ std::string ManagerActivity::errorText(ToggleError error, int detail) const {
             message = tr("manager.error_commit", "The SD card could not be synchronized. The change was rolled back.");
             break;
         case ToggleError::RollbackFailed:
-            message = tr("manager.error_rollback", "Rollback failed. Check the HomeNX override files before restarting.");
+            message = tr("manager.error_rollback", "Rollback failed. Check the TheLauncherNX override files before restarting.");
             break;
         case ToggleError::RebootFailed:
             message = tr("manager.error_reboot", "The console could not be restarted. The configuration change is still saved.");
@@ -967,7 +978,7 @@ void ManagerActivity::drawDecor(nxui::Renderer& r) {
         const bool chosen = (m_lookStyle == kSmokeStyle) == (j == 1);
         if (chosen) softPressed(r, b, b.height * 0.5f);
         else softRaised(r, b, b.height * 0.5f);
-        const std::string name = j == 0 ? "CardsNX" : "SmokeNX";
+        const std::string name = j == 0 ? "TheLauncherNX" : "SmokeNX";
         const float nw = m_bodyFont.measure(name).x * 0.86f;
         r.drawText(name, {b.x + (b.width - nw) * 0.5f, b.y + 11.f}, &m_bodyFont, chosen ? kBlue : kMuted, 0.86f);
     }
@@ -1020,7 +1031,7 @@ void ManagerActivity::drawDecor(nxui::Renderer& r) {
     r.drawLine({u.x - 11.f, u.y + 15.f}, {u.x + 11.f, u.y + 15.f}, kText, 3.f);
     if (m_updateState == UpdateUiState::Available)
         r.drawCircle({u.x + 18.f, u.y - 18.f}, 6.f, kRed, 20);
-    r.drawText(missing ? tr("manager.install_title", "Install CardsNX") : tr("manager.updates", "Updates"), {705.f, 440.f},
+    r.drawText(missing ? tr("manager.install_title", "Install TheLauncherNX") : tr("manager.updates", "Updates"), {705.f, 440.f},
                &m_bodyFont, kText, 1.f);
 }
 

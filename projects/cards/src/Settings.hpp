@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <string>
 #include <vector>
@@ -114,7 +115,6 @@ struct Settings {
     int mapSearch = kMapY;      // Search shortcut button (L/R/ZL/ZR/Y)
     int mapPages = 0;           // Switch pages pair: 0 = ZL/ZR, 1 = L/R
     int glyphOverride = 0;      // Controller glyph profile: 0 = Auto, 1..8 = Switch..WiiUPro
-    bool newAtStart = false;    // In Last Played sort, show newly installed / never-played items first (left) instead of last (right)
     std::map<std::string, std::uint64_t> recentTimes; // Persisted local launch timestamps by idText(id)
     int deckPlay = 1;           // A on a game: -1 not asked yet, 0 straight in, 1 its page first (default)
     int musicPlayer() const { return spotify ? 2 : (switube ? 1 : 0); }
@@ -216,83 +216,123 @@ struct Settings {
     bool pinGameCard() const { return (gameCardDisplay & 1) != 0; }
     bool showGameCardTitle() const { return (gameCardDisplay & 2) != 0; }
 
-    void load() {
+    static bool parseJsonFile(const std::string& path, nlohmann::json& out) {
+        std::ifstream in(path, std::ios::binary);
+        if (!in) return false;
+        std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        if (content.empty()) return false;
+        auto parsed = nlohmann::json::parse(content, nullptr, false);
+        if (parsed.is_discarded() || !parsed.is_object()) return false;
+        out = std::move(parsed);
+        return true;
+    }
+
+    template <typename T>
+    static void readField(const nlohmann::json& j, const char* key, T& out) {
         try {
-            std::ifstream in(kPath);
-            if (!in) return;
-            const auto j = nlohmann::json::parse(in);
-            music = j.value("music", music);
-            musicVolume = j.value("musicVolume", musicVolume);
-            shuffle = j.value("shuffle", shuffle);
-            repeat = j.value("repeat", repeat);
-            musicInGames = j.value("musicInGames", musicInGames);
-            sounds = j.value("sounds", sounds);
-            soundVolume = j.value("soundVolume", soundVolume);
-            players = j.value("players", players);
-            motion = j.value("motion", motion);
-            bgMotion = j.value("bgMotion", bgMotion);
-            startPage = j.value("startPage", startPage);
-            pageOrder = j.value("pageOrder", pageOrder);
-            customPages.clear();
-            if (j.contains("customPages") && j["customPages"].is_array())
-                for (const auto& page : j["customPages"]) {
-                    if (!page.is_object() || !page.contains("name") || !page["name"].is_string()) continue;
-                    CustomPage custom;
-                    custom.name = page["name"].get<std::string>();
-                    if (custom.name.empty()) continue;
-                    if (page.contains("titles") && page["titles"].is_array())
-                        for (const auto& id : page["titles"])
-                            if (id.is_string() && std::find(custom.titles.begin(), custom.titles.end(), id.get<std::string>()) == custom.titles.end())
-                                custom.titles.push_back(id.get<std::string>());
-                    customPages.push_back(std::move(custom));
-                    if (customPages.size() == kMaxCustomPages) break;
+            if (j.contains(key)) out = j.at(key).get<T>();
+        } catch (...) {
+        }
+    }
+
+    void load() {
+        nlohmann::json j;
+        bool loaded = parseJsonFile(kPath, j);
+        bool recovered = false;
+        if (!loaded) {
+            loaded = parseJsonFile(std::string(kPath) + ".part", j);
+            if (loaded) recovered = true;
+        }
+        if (!loaded) {
+            loaded = parseJsonFile(std::string(kPath) + ".bak", j);
+            if (loaded) recovered = true;
+        }
+        if (loaded) {
+            readField(j, "music", music);
+            readField(j, "musicVolume", musicVolume);
+            readField(j, "shuffle", shuffle);
+            readField(j, "repeat", repeat);
+            readField(j, "musicInGames", musicInGames);
+            readField(j, "sounds", sounds);
+            readField(j, "soundVolume", soundVolume);
+            readField(j, "players", players);
+            readField(j, "motion", motion);
+            readField(j, "bgMotion", bgMotion);
+            readField(j, "startPage", startPage);
+            readField(j, "pageOrder", pageOrder);
+            try {
+                if (j.contains("customPages") && j["customPages"].is_array()) {
+                    customPages.clear();
+                    for (const auto& page : j["customPages"]) {
+                        if (!page.is_object() || !page.contains("name") || !page["name"].is_string()) continue;
+                        CustomPage custom;
+                        custom.name = page["name"].get<std::string>();
+                        if (custom.name.empty()) continue;
+                        if (page.contains("titles") && page["titles"].is_array())
+                            for (const auto& id : page["titles"])
+                                if (id.is_string() && std::find(custom.titles.begin(), custom.titles.end(), id.get<std::string>()) == custom.titles.end())
+                                    custom.titles.push_back(id.get<std::string>());
+                        customPages.push_back(std::move(custom));
+                        if (customPages.size() == kMaxCustomPages) break;
+                    }
                 }
-            gridCard = j.value("gridCard", gridCard);
-            lite = j.value("lite", lite);
-            gameStyle = std::clamp(j.value("gameStyle", gameStyle), 0, 4);
-            liteSaved = j.value("liteSaved", liteSaved);
-            hide = j.value("hide", hide);
-            fits.clear();
-            if (j.contains("fits") && j["fits"].is_object())
-                for (const auto& [key, v] : j["fits"].items())
-                    if (v.is_array() && v.size() == 3 && v[0].is_number() && v[1].is_number() && v[2].is_number())
-                        fits[key] = {std::clamp(v[0].get<float>(), 0.25f, 4.f), std::clamp(v[1].get<float>(), -.5f, .5f),
-                                     std::clamp(v[2].get<float>(), -.5f, .5f)};
-            folders.clear();
-            if (j.contains("folders") && j["folders"].is_array())
-                for (const auto& f : j["folders"]) {
-                    if (!f.is_object() || !f.contains("name") || !f["name"].is_string()) continue;
-                    GridFolder folder;
-                    folder.name = f["name"].get<std::string>();
-                    folder.page = f.value("page", 0);
-                    if (f.contains("titles") && f["titles"].is_array())
-                        for (const auto& id : f["titles"])
-                            if (id.is_string()) folder.titles.push_back(id.get<std::string>());
-                    if (!folder.name.empty() && folders.size() < 64) folders.push_back(std::move(folder));
+            } catch (...) {}
+            readField(j, "gridCard", gridCard);
+            readField(j, "lite", lite);
+            readField(j, "gameStyle", gameStyle);
+            gameStyle = std::clamp(gameStyle, 0, 4);
+            readField(j, "liteSaved", liteSaved);
+            readField(j, "hide", hide);
+            try {
+                if (j.contains("fits") && j["fits"].is_object()) {
+                    fits.clear();
+                    for (const auto& [key, v] : j["fits"].items())
+                        if (v.is_array() && v.size() == 3 && v[0].is_number() && v[1].is_number() && v[2].is_number())
+                            fits[key] = {std::clamp(v[0].get<float>(), 0.25f, 4.f), std::clamp(v[1].get<float>(), -.5f, .5f),
+                                         std::clamp(v[2].get<float>(), -.5f, .5f)};
                 }
-            notificationCards = j.value("notificationCards", notificationCards);
-            lastPage = j.value("lastPage", lastPage);
-            lockGameBanner = j.value("lockGameBanner", lockGameBanner);
-            lockGameTitle = j.value("lockGameTitle", lockGameTitle);
-            sort = j.value("sortOrder", sort);
-            haze = j.value("haze", haze);
-            boxArt = j.value("boxArt", boxArt);
-            accent = j.value("accent", accent);
-            glass = j.value("glass", glass);
-            style = j.value("style", style);
+            } catch (...) {}
+            try {
+                if (j.contains("folders") && j["folders"].is_array()) {
+                    folders.clear();
+                    for (const auto& f : j["folders"]) {
+                        if (!f.is_object() || !f.contains("name") || !f["name"].is_string()) continue;
+                        GridFolder folder;
+                        folder.name = f["name"].get<std::string>();
+                        folder.page = f.value("page", 0);
+                        if (f.contains("titles") && f["titles"].is_array())
+                            for (const auto& id : f["titles"])
+                                if (id.is_string()) folder.titles.push_back(id.get<std::string>());
+                        if (!folder.name.empty() && folders.size() < 64) folders.push_back(std::move(folder));
+                    }
+                }
+            } catch (...) {}
+            readField(j, "notificationCards", notificationCards);
+            readField(j, "lastPage", lastPage);
+            readField(j, "lockGameBanner", lockGameBanner);
+            readField(j, "lockGameTitle", lockGameTitle);
+            readField(j, "sortOrder", sort);
+            readField(j, "haze", haze);
+            readField(j, "boxArt", boxArt);
+            readField(j, "accent", accent);
+            readField(j, "glass", glass);
+            readField(j, "style", style);
             if (style < 0 || style > 6) style = 1; // Wii U disabled for now; fall back to Material 3
-            layout = std::clamp(j.value("layout", layout), 0, 1);
-            gameCardDisplay = std::clamp(j.value("gameCardDisplay", gameCardDisplay), 0, 3);
-            gameCardIcons = std::clamp(j.value("gameCardIcons", gameCardIcons), 0, 2);
-            launchStyle = j.value("launchStyle", launchStyle);
-            clock24 = j.value("clock24", clock24);
-            statusBarV2 = j.value("statusBarV2", false);
+            readField(j, "layout", layout);
+            layout = std::clamp(layout, 0, 1);
+            readField(j, "gameCardDisplay", gameCardDisplay);
+            gameCardDisplay = std::clamp(gameCardDisplay, 0, 3);
+            readField(j, "gameCardIcons", gameCardIcons);
+            gameCardIcons = std::clamp(gameCardIcons, 0, 2);
+            readField(j, "launchStyle", launchStyle);
+            readField(j, "clock24", clock24);
+            readField(j, "statusBarV2", statusBarV2);
             if (statusBarV2) {
-                showFree = j.value("showFree", showFree);
-                showTemp = j.value("showTemp", showTemp);
-                showBell = j.value("showBell", showBell);
-                showNowPlaying = j.value("showNowPlaying", showNowPlaying);
-                players = j.value("players", players);
+                readField(j, "showFree", showFree);
+                readField(j, "showTemp", showTemp);
+                readField(j, "showBell", showBell);
+                readField(j, "showNowPlaying", showNowPlaying);
+                readField(j, "players", players);
             } else {
                 showFree = false;
                 showTemp = false;
@@ -301,71 +341,73 @@ struct Settings {
                 players = false;
                 statusBarV2 = true;
             }
-            if (j.contains("statusBarOrder") && j["statusBarOrder"].is_array())
-                statusBarOrder = j["statusBarOrder"].get<std::vector<std::string>>();
-            if (j.contains("sidebarOrder") && j["sidebarOrder"].is_array())
-                sidebarOrder = j["sidebarOrder"].get<std::vector<std::string>>();
-            if (j.contains("sidebarHidden") && j["sidebarHidden"].is_array())
-                sidebarHidden = j["sidebarHidden"].get<std::vector<std::string>>();
-            titlePics = j.value("titlePics", titlePics);
-            mediaIn = j.value("mediaIn", mediaIn);
-            mediaOut = j.value("mediaOut", mediaOut);
-            gamesIn = j.value("gamesIn", gamesIn);
-            gamesOut = j.value("gamesOut", gamesOut);
-            fullCards = j.value("fullCards", fullCards);
-            nroHash = j.value("nroHash", nroHash);
-            titles = j.value("titles", titles);
-            askUser = j.value("askUser", askUser);
-            panelApp = j.value("panelApp", panelApp);
-            lockScreen = j.value("lockScreen", lockScreen);
-            lockOffWhenDocked = j.value("lockOffWhenDocked", lockOffWhenDocked);
-            lockMusic = j.value("lockMusic", lockMusic);
-            keepHomebrew = j.value("keepHomebrew", keepHomebrew);
-            hbPath = j.value("hbPath", hbPath);
-            hbHost = j.value("hbHost", hbHost);
-            hiddenCards = j.value("hiddenCards", hiddenCards);
-            sheetBack = j.value("sheetBack", sheetBack);
-            sheetBackRow = j.value("sheetBackRow", sheetBackRow);
-            hiddenPages = j.value("hiddenPages", hiddenPages);
-            switube = j.value("switube", switube);
-            spotify = j.value("spotify", spotify) || j.value("nxtify", false);
+            readField(j, "statusBarOrder", statusBarOrder);
+            readField(j, "sidebarOrder", sidebarOrder);
+            readField(j, "sidebarHidden", sidebarHidden);
+            readField(j, "titlePics", titlePics);
+            readField(j, "mediaIn", mediaIn);
+            readField(j, "mediaOut", mediaOut);
+            readField(j, "gamesIn", gamesIn);
+            readField(j, "gamesOut", gamesOut);
+            readField(j, "fullCards", fullCards);
+            readField(j, "nroHash", nroHash);
+            readField(j, "titles", titles);
+            readField(j, "askUser", askUser);
+            readField(j, "panelApp", panelApp);
+            readField(j, "lockScreen", lockScreen);
+            readField(j, "lockOffWhenDocked", lockOffWhenDocked);
+            readField(j, "lockMusic", lockMusic);
+            readField(j, "keepHomebrew", keepHomebrew);
+            readField(j, "hbPath", hbPath);
+            readField(j, "hbHost", hbHost);
+            readField(j, "hiddenCards", hiddenCards);
+            readField(j, "sheetBack", sheetBack);
+            readField(j, "sheetBackRow", sheetBackRow);
+            readField(j, "hiddenPages", hiddenPages);
+            readField(j, "switube", switube);
+            bool legacyNxtify = false;
+            readField(j, "spotify", spotify);
+            readField(j, "nxtify", legacyNxtify);
+            spotify = spotify || legacyNxtify;
             if (spotify) switube = false;
-            autoPlayMusic = j.value("autoPlayMusic", autoPlayMusic);
-            autoPlayPlaylist = j.value("autoPlayPlaylist", autoPlayPlaylist);
-            nativeKeyboard = j.value("nativeKeyboard", nativeKeyboard);
-            mapDiscord = j.value("mapDiscord", mapDiscord);
-            mapQuick = j.value("mapQuick", mapQuick);
-            mapSearch = j.value("mapSearch", mapSearch);
-            mapPages = j.value("mapPages", mapPages);
-            glyphOverride = std::clamp(j.value("glyphOverride", glyphOverride), 0, 8);
-            newAtStart = j.value("newAtStart", newAtStart);
-            if (j.contains("recentTimes") && j["recentTimes"].is_object()) {
-                for (auto it = j["recentTimes"].begin(); it != j["recentTimes"].end(); ++it) {
-                    if (it.value().is_number_unsigned()) recentTimes[it.key()] = it.value().get<std::uint64_t>();
-                    else if (it.value().is_number_integer() && it.value().get<long long>() > 0)
-                        recentTimes[it.key()] = static_cast<std::uint64_t>(it.value().get<long long>());
+            readField(j, "autoPlayMusic", autoPlayMusic);
+            readField(j, "autoPlayPlaylist", autoPlayPlaylist);
+            readField(j, "nativeKeyboard", nativeKeyboard);
+            readField(j, "mapDiscord", mapDiscord);
+            readField(j, "mapQuick", mapQuick);
+            readField(j, "mapSearch", mapSearch);
+            readField(j, "mapPages", mapPages);
+            readField(j, "glyphOverride", glyphOverride);
+            glyphOverride = std::clamp(glyphOverride, 0, 8);
+            try {
+                if (j.contains("recentTimes") && j["recentTimes"].is_object()) {
+                    for (auto it = j["recentTimes"].begin(); it != j["recentTimes"].end(); ++it) {
+                        if (it.value().is_number_unsigned()) recentTimes[it.key()] = it.value().get<std::uint64_t>();
+                        else if (it.value().is_number_integer() && it.value().get<long long>() > 0)
+                            recentTimes[it.key()] = static_cast<std::uint64_t>(it.value().get<long long>());
+                    }
                 }
-            }
-            deckPlay = j.value("deckPlay", deckPlay);
-            picturesAt = j.value("picturesAt", picturesAt);
-            achSeenAt = j.value("achSeenAt", achSeenAt);
-            introDone = j.value("intro2", introDone); // (the new intro: everyone sees it once)
-            wallpaper = j.value("wallpaper", wallpaper);
-            names = j.value("names", names);
-            sheetOrder = j.value("sheetOrder", sheetOrder);
-            user = j.value("user", user);
-            lastGame = j.value("lastGame", lastGame);
-            listsAt = j.value("listsAt", listsAt);
-            perfLog = j.value("perfLog", perfLog);
-            language = j.value("language", language);
+            } catch (...) {}
+            readField(j, "deckPlay", deckPlay);
+            readField(j, "picturesAt", picturesAt);
+            readField(j, "achSeenAt", achSeenAt);
+            readField(j, "intro2", introDone); // (the new intro: everyone sees it once)
+            readField(j, "wallpaper", wallpaper);
+            readField(j, "names", names);
+            readField(j, "sheetOrder", sheetOrder);
+            readField(j, "user", user);
+            readField(j, "lastGame", lastGame);
+            readField(j, "listsAt", listsAt);
+            readField(j, "perfLog", perfLog);
+            readField(j, "language", language);
             const char* const keys[4] = {"orderGames", "orderHomebrew", "orderNintendo", "orderMedia"};
-            for (int p = 0; p < 4; ++p) order[p] = j.value(keys[p], order[p]);
-        } catch (...) {
+            for (int p = 0; p < 4; ++p) readField(j, keys[p], order[p]);
         }
         normalizePages();
         normalizeControls();
         normalizeSidebar();
         normalizeStatusBar();
+        if (recovered) save();
     }
 
     void save() const {
@@ -374,7 +416,7 @@ struct Settings {
                             {"motion", motion}, {"bgMotion", bgMotion}, {"startPage", startPage}, {"pageOrder", pageOrder},
                             {"sortOrder", sort}, {"haze", haze}, {"boxArt", boxArt}, {"accent", accent},
                             {"glass", glass}, {"style", style}, {"layout", layout}, {"launchStyle", launchStyle}, {"clock24", clock24}, {"showFree", showFree}, {"showTemp", showTemp}, {"showBell", showBell}, {"showNowPlaying", showNowPlaying}, {"statusBarV2", statusBarV2}, {"statusBarOrder", statusBarOrder}, {"sidebarOrder", sidebarOrder}, {"sidebarHidden", sidebarHidden}, {"titlePics", titlePics}, {"mediaIn", mediaIn}, {"mediaOut", mediaOut}, {"gamesIn", gamesIn}, {"gamesOut", gamesOut}, {"fullCards", fullCards}, {"nroHash", nroHash}, {"titles", titles}, {"askUser", askUser}, {"panelApp", panelApp},
-                            {"lockScreen", lockScreen}, {"lockOffWhenDocked", lockOffWhenDocked}, {"lockMusic", lockMusic}, {"keepHomebrew", keepHomebrew}, {"hbPath", hbPath}, {"hbHost", hbHost}, {"hiddenCards", hiddenCards}, {"sheetBack", sheetBack}, {"sheetBackRow", sheetBackRow}, {"hiddenPages", hiddenPages}, {"switube", switube}, {"spotify", spotify}, {"autoPlayMusic", autoPlayMusic}, {"autoPlayPlaylist", autoPlayPlaylist}, {"nativeKeyboard", nativeKeyboard}, {"mapDiscord", mapDiscord}, {"mapQuick", mapQuick}, {"mapSearch", mapSearch}, {"mapPages", mapPages}, {"newAtStart", newAtStart}, {"recentTimes", recentTimes}, {"deckPlay", deckPlay}, {"picturesAt", picturesAt}, {"achSeenAt", achSeenAt},{"intro2", introDone}, {"wallpaper", wallpaper}, {"names", names},
+                            {"lockScreen", lockScreen}, {"lockOffWhenDocked", lockOffWhenDocked}, {"lockMusic", lockMusic}, {"keepHomebrew", keepHomebrew}, {"hbPath", hbPath}, {"hbHost", hbHost}, {"hiddenCards", hiddenCards}, {"sheetBack", sheetBack}, {"sheetBackRow", sheetBackRow}, {"hiddenPages", hiddenPages}, {"switube", switube}, {"spotify", spotify}, {"autoPlayMusic", autoPlayMusic}, {"autoPlayPlaylist", autoPlayPlaylist}, {"nativeKeyboard", nativeKeyboard}, {"mapDiscord", mapDiscord}, {"mapQuick", mapQuick}, {"mapSearch", mapSearch}, {"mapPages", mapPages}, {"recentTimes", recentTimes}, {"deckPlay", deckPlay}, {"picturesAt", picturesAt}, {"achSeenAt", achSeenAt},{"intro2", introDone}, {"wallpaper", wallpaper}, {"names", names},
                             {"sheetOrder", sheetOrder}, {"user", user}, {"lastGame", lastGame}, {"listsAt", listsAt}, {"perfLog", perfLog}, {"language", language},
                             {"orderGames", order[0]}, {"orderHomebrew", order[1]}, {"orderNintendo", order[2]},
                             {"orderMedia", order[3]}};

@@ -13,6 +13,7 @@
 
 extern "C" void userAppInit(void) {
     romfsInit();
+    setInitialize();
     nsInitialize();
     pdmqryInitialize();
     psmInitialize();
@@ -27,6 +28,7 @@ extern "C" void userAppExit(void) {
     pdmqryExit();
     nsExit();
     plExit();
+    setExit();
     romfsExit();
 }
 

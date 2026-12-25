@@ -262,7 +262,7 @@ bool AppletLauncher::installLoader() {
     g_loaderError.clear();
     const std::vector<std::uint8_t> loader = loaderBytes();
     if (loader.empty()) {
-        g_loaderError = "The Loader isn't in this HomeNX build or in switch/TheLauncherNX/bin/.";
+        g_loaderError = "The Loader isn't in this TheLauncherNX build or in switch/TheLauncherNX/bin/.";
         return false;
     }
     std::error_code ec;

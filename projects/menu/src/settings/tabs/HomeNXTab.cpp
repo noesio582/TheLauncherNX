@@ -15,14 +15,14 @@ SettingsScreen::Tab settings::tabs::HomeNXTab::build(SettingsScreen& screen) {
     using ItemType = SettingsScreen::ItemType;
     auto& i18n = nxui::I18n::instance();
     SettingsScreen::Tab t;
-    t.name = "HomeNX";
+    t.name = "TheLauncherNX";
 
     {
         SettingItem it;
         it.label = i18n.tr("settings.homenx.diagnostics", "Diagnostics");
         it.buttonLabel = i18n.tr("button.show", "Show");
         it.description = i18n.tr("settings.homenx.diagnostics_desc",
-            "What HomeNX is doing right now: memory, Mii faces, Discord. "
+            "What TheLauncherNX is doing right now: memory, Mii faces, Discord. "
             "A screenshot of it helps fix problems.");
         it.type = ItemType::Action;
         it.onChange = [&screen](SettingItem&) { if (screen.m_diagnosticsCb) screen.m_diagnosticsCb(); };
@@ -32,7 +32,7 @@ SettingsScreen::Tab settings::tabs::HomeNXTab::build(SettingsScreen& screen) {
         SettingItem it;
         it.label = i18n.tr("settings.homenx.glass", "Glass effects");
         it.description = i18n.tr("settings.homenx.glass_desc",
-            "Off keeps HomeNX at a steady 60 FPS. On draws the full liquid-glass and blur look, "
+            "Off keeps TheLauncherNX at a steady 60 FPS. On draws the full liquid-glass and blur look, "
             "which can drop frames.");
         it.type = ItemType::Toggle;
         it.boolVal = screen.m_glassEffects;
@@ -195,7 +195,7 @@ SettingsScreen::Tab settings::tabs::HomeNXTab::build(SettingsScreen& screen) {
 #ifdef SWITCHU_MENU
     {
         SettingItem it;
-        it.label = "HomeNX";
+        it.label = "TheLauncherNX";
         it.type = ItemType::Section;
         t.items.push_back(std::move(it));
     }
@@ -274,7 +274,7 @@ SettingsScreen::Tab settings::tabs::HomeNXTab::build(SettingsScreen& screen) {
         it.label = i18n.tr("settings.homenx.lock_password", "Lock screen password");
         it.buttonLabel = i18n.tr("button.make", "Make");
         it.description = i18n.tr("settings.homenx.lock_password_desc",
-            "4 to 8 D-pad presses the lock screen asks for before HOME opens (CardsNX's too). You make it on "
+            "4 to 8 D-pad presses the lock screen asks for before HOME opens. You make it on "
             "the lock screen: press it, A, then once more.");
         it.type = ItemType::Action;
         it.onChange = [&screen](SettingItem&) { if (screen.m_lockPasswordCb) screen.m_lockPasswordCb(); };
@@ -296,7 +296,7 @@ SettingsScreen::Tab settings::tabs::HomeNXTab::build(SettingsScreen& screen) {
         it.buttonLabel = i18n.tr("button.choose", "Choose");
         it.description = i18n.tr("settings.homenx.lock_picture_desc",
             "Your own picture behind the clock, sharp (not frosted): from sdmc:/switch/TheLauncherNX/lockscreen/ "
-            "or your newest screenshots. CardsNX's lock screen shows it too.");
+            "or your newest screenshots.");
         it.type = ItemType::Action;
         it.onChange = [&screen](SettingItem&) { if (screen.m_lockPictureCb) screen.m_lockPictureCb(); };
         t.items.push_back(std::move(it));
@@ -329,7 +329,7 @@ SettingsScreen::Tab settings::tabs::HomeNXTab::build(SettingsScreen& screen) {
         SettingItem it;
         it.label = i18n.tr("settings.homenx.installed", "Installed version");
         it.type = ItemType::Info;
-        it.infoText = "HomeNX " + installed;
+        it.infoText = "TheLauncherNX " + installed;
         t.items.push_back(std::move(it));
     }
     {
@@ -347,7 +347,7 @@ SettingsScreen::Tab settings::tabs::HomeNXTab::build(SettingsScreen& screen) {
         it.label = i18n.tr("settings.homenx.update", "Check for updates");
         it.buttonLabel = i18n.tr("settings.homenx.update_button", "Check");
         it.description = i18n.tr("settings.homenx.update_desc",
-            "Download and install the newest HomeNX from GitHub. Needs the internet.");
+            "Download and install the newest TheLauncherNX from GitHub. Needs the internet.");
         it.type = ItemType::Action;
         it.onChange = [&screen](SettingItem&) {
             if (screen.m_homenxUpdateCb) screen.m_homenxUpdateCb();
@@ -356,7 +356,7 @@ SettingsScreen::Tab settings::tabs::HomeNXTab::build(SettingsScreen& screen) {
     }
     {
         SettingItem it;
-        it.label = i18n.tr("settings.homenx_off", "Turn Off HomeNX");
+        it.label = i18n.tr("settings.homenx_off", "Turn Off TheLauncherNX");
         it.buttonLabel = i18n.tr("settings.homenx_off_button", "Turn off");
         it.description = i18n.tr("settings.homenx_off_desc",
             "Go back to the normal HOME menu. Open NXToggle from homebrew to turn it on again.");

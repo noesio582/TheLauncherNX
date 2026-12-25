@@ -794,6 +794,7 @@ bool CardsActivity::onCreate() {
         [this]() { app().requestExit(); },
         [this]() { // before sleep / restart / power off: everything on the SD card
             m_settings.save();
+            flushWrites();
             return R_SUCCEEDED(fsdevCommitDevice("sdmc"));
         },
     });
@@ -1116,11 +1117,11 @@ bool CardsActivity::onCreate() {
                 return std::to_string(freeBytes >> 20) + " MiB free / " +
                        std::to_string(requiredBytes >> 20) + " MiB required";
             });
-            headroom.detail = "CardsNX could not reserve its measured minimum at startup.";
+            headroom.detail = "TheLauncherNX could not reserve its measured minimum at startup.";
             MenuItem advice = info("What to do", []() {
                 return std::string("Disable optional Atmosphere sysmodules at boot, then restart.");
             });
-            advice.detail = "CardsNX measures the HOME resource pool; it cannot attribute memory to individual modules.";
+            advice.detail = "TheLauncherNX measures the HOME resource pool; it cannot attribute memory to individual modules.";
             MenuItem proceed = action("Continue to HOME", [this, warningPath]() {
                 m_bootMemoryWarning = false;
                 std::remove(warningPath);
@@ -2247,12 +2248,11 @@ void CardsActivity::sortGames(int sort, bool keepChoice) {
             switch (m_settings.sort) {
                 case 1: return lower(a.name) < lower(b.name);
                 case 2: return a.playSeconds != b.playSeconds ? a.playSeconds > b.playSeconds : a.order < b.order;
-                default:
-                    if (m_settings.newAtStart) {
-                        const bool aNew = a.lastPlayed == 0, bNew = b.lastPlayed == 0;
-                        if (aNew != bNew) return aNew;
-                    }
+                default: {
+                    const bool aNew = a.lastPlayed == 0, bNew = b.lastPlayed == 0;
+                    if (aNew != bNew) return aNew;
                     return a.lastPlayed != b.lastPlayed ? a.lastPlayed > b.lastPlayed : a.order < b.order;
+                }
             }
         });
     }
@@ -2273,7 +2273,7 @@ void CardsActivity::applyOrder(int page) {
     for (size_t i = 0; i < saved.size(); ++i) at.emplace(saved[i], static_cast<int>(i));
     auto rank = [&](const Game& g) {
         auto it = at.find(idText(g.id));
-        if (it == at.end()) return (m_settings.newAtStart && m_settings.sort == 0) ? -1 : (1 << 30);
+        if (it == at.end()) return -1;
         return it->second;
     };
     std::stable_sort(list.begin(), list.end(), [&](const Game& a, const Game& b) {
@@ -2351,7 +2351,7 @@ void CardsActivity::promptNextNewItem() {
                 auto& titles = m_settings.customPages[i].titles;
                 const std::string key = idText(item.id);
                 if (std::find(titles.begin(), titles.end(), key) == titles.end())
-                    titles.push_back(key);
+                    titles.insert(titles.begin(), key);
                 m_settings.save();
                 rebuildCustomPages();
                 say(trf("{game} is on the {page} page now.", {item.name, cname}));
@@ -2956,12 +2956,18 @@ void CardsActivity::leave(int index, float seconds, std::function<void()> then) 
     if (index >= 0 && index < static_cast<int>(games().size()) && cardRect(index, m_leaveFrom, t)) {
         m_leaveIndex = index;
         m_leaveId = games()[(size_t)index].id;
+    }
+    if (m_launchTexId != m_leaveId) {
+        m_launchTex.reset();
+        m_launchTexId = 0;
+    }
+    if (m_leaveIndex >= 0) {
         const int style = launchStyle();
-        if (!glassCard(games()[(size_t)index]) && (style == kSplash || style == kZoom || style == kFlip)) {
+        if (!glassCard(games()[(size_t)m_leaveIndex]) && (style == kSplash || style == kZoom || style == kFlip)) {
             // its art at full size for the end, first in line
             {
                 std::lock_guard<std::mutex> lk(m_mu);
-                m_jobs.push_front({games()[(size_t)index], kLaunch, m_artGen});
+                m_jobs.push_front({games()[(size_t)m_leaveIndex], kLaunch, m_artGen});
             }
             m_cv.notify_one();
         }
@@ -3524,6 +3530,9 @@ void CardsActivity::launchGame(const Game& g) {
     m_settings.hbPath.clear(); // (a game, not homebrew, is what's open next)
     m_settings.hbHost.clear();
     recordLaunched(id);
+    index = -1;
+    for (size_t i = 0; i < games().size(); ++i)
+        if (games()[i].id == id) { index = static_cast<int>(i); break; }
     welcomeBack(g);
     m_discord.beginShutdown(); // shut down in parallel during splash animation instead of after exit
     leave(index, 1.3f, [this, id]() {
@@ -3541,7 +3550,7 @@ void CardsActivity::launchGame(const Game& g) {
             return;
         }
         comeBack();
-        say("Couldn't start it: update CardsNX, then try again.");
+        say("Couldn't start it: update TheLauncherNX, then try again.");
     });
 #endif
 }
@@ -3549,8 +3558,14 @@ void CardsActivity::launchGame(const Game& g) {
 #ifdef SWITCHU_MENU
 // Back to the game or app HOME left open.
 void CardsActivity::resumeOpen(int index) {
-    if (index >= 0 && index < static_cast<int>(games().size()))
-        recordLaunched(games()[(size_t)index].id);
+    const std::uint64_t id = (index >= 0 && index < static_cast<int>(games().size()))
+        ? games()[(size_t)index].id : 0;
+    if (id) {
+        recordLaunched(id);
+        index = -1;
+        for (size_t i = 0; i < games().size(); ++i)
+            if (games()[i].id == id) { index = static_cast<int>(i); break; }
+    }
     leave(index, 0.85f, [this]() {
         m_discord.beginShutdown();
         if (!m_launcher.resumeApplication()) {
@@ -3599,11 +3614,15 @@ void CardsActivity::syncHomebrewFlag() {
 
 void CardsActivity::openNro(const std::string& path, bool applet) {
     int index = -1;
+    std::uint64_t id = 0;
     for (size_t i = 0; i < games().size(); ++i)
-        if (games()[i].path == path) index = static_cast<int>(i);
-    if (index >= 0) {
-        m_settings.lastGame = idText(games()[(size_t)index].id);
-        recordLaunched(games()[(size_t)index].id);
+        if (games()[i].path == path) { index = static_cast<int>(i); id = games()[i].id; break; }
+    if (id) {
+        m_settings.lastGame = idText(id);
+        recordLaunched(id);
+        index = -1;
+        for (size_t i = 0; i < games().size(); ++i)
+            if (games()[i].path == path || games()[i].id == id) { index = static_cast<int>(i); break; }
     }
     m_settings.lastPage = m_page >= kPageCount ? m_page : -1;
 #ifdef SWITCHU_MENU
@@ -3637,7 +3656,7 @@ void CardsActivity::openNro(const std::string& path, bool applet) {
     });
 #else
     if (!envHasNextLoad()) {
-        say("Open CardsNX from HOME to start apps.");
+        say("Open TheLauncherNX from HOME to start apps.");
         return;
     }
     leave(index, 0.85f, [this, path]() { // it replaces this app, as hbmenu starts it
@@ -3830,7 +3849,7 @@ void CardsActivity::openDiscord() {
         openNro(path);
         return;
     }
-    say("Get SwitchCord for Discord here, or make CardsNX your HOME in NXToggle.");
+    say("Get SwitchCord for Discord here, or make TheLauncherNX your HOME in NXToggle.");
 #endif
 }
 
@@ -9932,7 +9951,7 @@ void CardsActivity::drawMusic(nxui::Renderer& r) {
     const long now = m_audio.playing();
     const auto& titles = m_audio.titles();
     std::string song = m_settings.music && !m_audio.trackName().empty() ? m_audio.trackName() : std::string("Not playing");
-    if (spot) song = !m_sp.track.empty() ? m_sp.track : m_sp.connected ? "Nothing playing" : (m_settings.spotify ? "Connecting to Spotify..." : "Connecting to CardsNX Media...");
+    if (spot) song = !m_sp.track.empty() ? m_sp.track : m_sp.connected ? "Nothing playing" : (m_settings.spotify ? "Connecting to Spotify..." : "Connecting to TheLauncherNX Media...");
     const float ts = fitScale(m_fTitle, song, kMusicInfoW, 0.7f);
     r.drawText(fit(m_fTitle, song, kMusicInfoW, ts), {kMusicInfoX, 150.f + dy}, &m_fTitle, ink.withAlpha(a), ts);
     std::string sub = tr("HOME music");
@@ -10103,7 +10122,7 @@ void CardsActivity::openUsers() {
         m_audio.pause();
         const Result rc = pselShowUserCreator();
         m_audio.resume();
-        if (R_FAILED(rc)) say("Adding users works when CardsNX runs over a game.");
+        if (R_FAILED(rc)) say("Adding users works when TheLauncherNX runs over a game.");
         else openUsers();
 #endif
     }));
@@ -10473,16 +10492,6 @@ void CardsActivity::buildSettings() {
             sortGames(kSortCycle[(at + d + 4) % 4]);
             save();
         }, "My Order is how you arranged them (Plus > Move)"));
-
-    home.rows.push_back(choice("New items in Last Played",
-        [this]() { return std::string(m_settings.newAtStart ? "First (left)" : "Last (right)"); },
-        [this, save](int) {
-            m_settings.newAtStart = !m_settings.newAtStart;
-            sortGames(m_settings.sort);
-            applyOrder(kHomebrew);
-            applyOrder(kMedia);
-            save();
-        }, "Where newly installed or never-played games, homebrew and apps appear in Last Played"));
 
     MenuItem pagesMenu = action("Pages", [this, save]() {
         std::vector<MenuItem> items;
@@ -10913,6 +10922,7 @@ void CardsActivity::buildSettings() {
         m_settings.language = at == 0 ? std::string() : all[at - 1].first;
         setLanguage(m_settings.language);
         m_settings.save();
+        m_rebuildSheet = true;
     }, "TheLauncherNX's words. Same as the console: the one in System Settings"));
 
     // Keyboard type ALWAYS above Launcher Keyboard; Launcher Keyboard only shown when TheLauncherNX keyboard is selected.
@@ -11842,7 +11852,7 @@ CardsActivity::TaskView CardsActivity::taskView() {
             break;
 #ifdef SWITCHU_MENU
         case Task::Update: {
-            v.title = "CardsNX updates";
+            v.title = "TheLauncherNX updates";
             v.icon = "download";
             std::string version, error;
             std::uint64_t size = 0;
@@ -13130,7 +13140,7 @@ void CardsActivity::onUpdate(float dt) {
         startLogEnd();
         if (g_safeStart && !std::filesystem::exists(kCardsSafe, ec)) { // (said once a boot)
             std::ofstream(kCardsSafe) << '1';
-            notifyCard("CardsNX started in safe mode", "It crashed while starting. Music and online pictures are off until the console restarts.", "news");
+            notifyCard("TheLauncherNX started in safe mode", "It crashed while starting. Music and online pictures are off until the console restarts.", "news");
         }
     }
     if (m_reopenSec >= 0) { // back from Nintendo's screen: Settings as it was, at once
@@ -13151,9 +13161,9 @@ void CardsActivity::onUpdate(float dt) {
     }
     if (m_reportJob.valid() && m_reportJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         const long status = m_reportJob.get();
-        say(status == 200   ? "Sent. Thank you! The CardsNX team sees it in #log-reports."
+        say(status == 200   ? "Sent. Thank you! TheLauncherNX team sees it in #log-reports."
             : status == 429 ? "One report a minute: try again in a moment."
-                            : "It couldn't be sent. It's on the SD card: HomeNX-bug-report.zip");
+                            : "It couldn't be sent. It's on the SD card: TheLauncherNX-bug-report.zip");
     }
     if (m_keyCheckJob.valid() && m_keyCheckJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         const long status = m_keyCheckJob.get();
@@ -13970,8 +13980,8 @@ void CardsActivity::onUpdate(float dt) {
         const int now = m_update.load();
         if (now != lastUpdate) {
             if (lastUpdate >= 0) {
-                if (now == static_cast<int>(Update::Installed)) say("CardsNX is updated. Restart to finish.");
-                else if (now == static_cast<int>(Update::UpToDate)) say("CardsNX is up to date.");
+                if (now == static_cast<int>(Update::Installed)) say("TheLauncherNX is updated. Restart to finish.");
+                else if (now == static_cast<int>(Update::UpToDate)) say("TheLauncherNX is up to date.");
                 else if (now == static_cast<int>(Update::Available)) say("An update is ready: choose Install.");
                 else if (now == static_cast<int>(Update::Failed)) {
                     std::lock_guard<std::mutex> lk(m_mu);
@@ -16286,8 +16296,20 @@ void CardsActivity::drawLaunch(nxui::Renderer& r) {
     const nxui::Rect screen{0.f, 0.f, 1280.f, 720.f};
     const float t = clamp01(m_leaveT);
     const int style = launchStyle();
-    const Game* g = m_leaveIndex >= 0 && m_leaveIndex < static_cast<int>(games().size()) ? &games()[(size_t)m_leaveIndex]
-                                                                                        : nullptr;
+    const Game* g = nullptr;
+    if (m_leaveId != 0) {
+        for (const Game& cand : games())
+            if (cand.id == m_leaveId) { g = &cand; break; }
+        if (!g) {
+            for (const auto& page : m_pages) {
+                for (const Game& cand : page)
+                    if (cand.id == m_leaveId) { g = &cand; break; }
+                if (g) break;
+            }
+        }
+    } else if (m_leaveIndex >= 0 && m_leaveIndex < static_cast<int>(games().size())) {
+        g = &games()[(size_t)m_leaveIndex];
+    }
     auto it = g ? m_art.find(g->id) : m_art.end();
     const Art* art = it != m_art.end() ? &it->second : nullptr;
     const bool glass = g && glassCard(*g);
@@ -18359,7 +18381,7 @@ void CardsActivity::drawQuick(nxui::Renderer& r) {
     box(player, false);
     const bool spot = switubeOn();
     std::string song = m_settings.music && !m_audio.trackName().empty() ? m_audio.trackName() : std::string("Not playing");
-    if (spot) song = !m_sp.track.empty() ? m_sp.track : m_sp.connected ? "Nothing playing" : (m_settings.spotify ? "Connecting to Spotify..." : "Connecting to CardsNX Media...");
+    if (spot) song = !m_sp.track.empty() ? m_sp.track : m_sp.connected ? "Nothing playing" : (m_settings.spotify ? "Connecting to Spotify..." : "Connecting to TheLauncherNX Media...");
     const float ss = fitScale(m_fPill, song, w - 36.f, 0.8f);
     textMid(r, m_fPill, fit(m_fPill, song, w - 36.f, ss), player.x + 18.f, player.y + 26.f, kWhite.withAlpha(a), ss);
     const std::string from = !spot ? tr("HOME music") : m_sp.artist.empty() ? std::string(m_settings.spotify ? "Spotify" : m_sp.online ? "YouTube Music" : "Downloads") : m_sp.artist;
@@ -19113,7 +19135,7 @@ void CardsActivity::openFirstSetup() {
             for (const MenuItem& row : s.rows)
                 if (row.kind != MenuItem::Header && row.label == label && items.size() < 8) items.push_back(row);
     items.push_back(action("Done", []() {}));
-    openMenu("Set up CardsNX", std::move(items));
+    openMenu("Set up TheLauncherNX", std::move(items));
 }
 
 // The bug report: the logs, the console's versions, the Switch user's name and the Discord one,
@@ -19146,7 +19168,7 @@ void CardsActivity::makeAndSendReport(const std::string& note, bool send) {
 #else
     const std::string home = "homebrew app";
 #endif
-    const std::string info = "CardsNX build " + std::string(HOMENX_BUILD) + "\nRunning as " + home + "\nSystem " + m_console.firmware
+    const std::string info = "TheLauncherNX build " + std::string(HOMENX_BUILD) + "\nRunning as " + home + "\nSystem " + m_console.firmware
                              + "\nAtmosphere " + m_console.atmosphere + "\nSwitch user " + switchUser + "\nDiscord " + discordUser
                              + "\nLanguage " + (m_settings.language.empty() ? std::string("console's") : m_settings.language)
                              + "\nGames " + std::to_string(m_pages[kGames].size()) + ", homebrew "
@@ -19158,7 +19180,7 @@ void CardsActivity::makeAndSendReport(const std::string& note, bool send) {
         return;
     }
     if (!send) {
-        say("Bug report saved: HomeNX-bug-report.zip on the SD card. Attach it to your GitHub issue.");
+        say("Bug report saved: TheLauncherNX-bug-report.zip on the SD card. Attach it to your GitHub issue.");
         return;
     }
     const std::vector<std::pair<std::string, std::string>> fields = {
@@ -20641,6 +20663,8 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
         idx.reserve(gl.size());
         for (int i = 0; i < static_cast<int>(gl.size()); ++i) idx.push_back(i);
         std::stable_sort(idx.begin(), idx.end(), [&](int ia, int ib) {
+            const bool aNew = gl[(size_t)ia].lastPlayed == 0, bNew = gl[(size_t)ib].lastPlayed == 0;
+            if (aNew != bNew) return aNew;
             if (gl[(size_t)ia].lastPlayed != gl[(size_t)ib].lastPlayed)
                 return gl[(size_t)ia].lastPlayed > gl[(size_t)ib].lastPlayed;
             return gl[(size_t)ia].order < gl[(size_t)ib].order;

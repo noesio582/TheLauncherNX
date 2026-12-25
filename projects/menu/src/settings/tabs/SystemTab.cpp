@@ -64,7 +64,7 @@ const char* bootStatus(const modules::Module& module) {
     }
     switch (module.state) {
     case modules::State::Enabled: return "Boot2 enabled";
-    case modules::State::Parked: return "Boot2 disabled by HomeNX";
+    case modules::State::Parked: return "Boot2 disabled by TheLauncherNX";
     default: return "Unknown boot configuration";
     }
 }
@@ -129,7 +129,7 @@ void appendSysmodules(SettingsScreen& screen, SettingsScreen::Tab& tab) {
     }
     if (!minimal.empty()) {
         action("Minimal boot profile", "Park supported optional boot flags.", std::move(minimal));
-        action("Normal boot profile", "Restore original boot flags parked by HomeNX.", std::move(normal));
+        action("Normal boot profile", "Restore original boot flags parked by TheLauncherNX.", std::move(normal));
     }
 }
 
