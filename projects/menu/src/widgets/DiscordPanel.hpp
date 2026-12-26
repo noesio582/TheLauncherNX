@@ -28,6 +28,7 @@ public:
         std::function<void()> onNavigate;  // sounds
         std::function<void()> onActivate;
         std::function<void()> onUserTokenLogin;
+        std::function<std::string(const std::string&)> tr;
     };
 
     DiscordPanel();
@@ -69,7 +70,7 @@ protected:
     void onRender(nxui::Renderer& ren) override;
 
 private:
-    enum class View { Home, Chat, Accounts };
+    enum class View { Home, Chat };
     struct Row {
         enum Kind { Dm, Account, Button, Info, Error, Me, Channel, Category } kind = Info;
         std::string text, detail, avatarUrl, status, accountId;
@@ -106,10 +107,10 @@ private:
     void move(int dir);
     void activateRow();
     void back();
-    void openAccounts();
+    std::string trText(const char* key, const char* fallback) const;
+    std::string statusLabel(const std::string& s) const;
     bool selectable(const Row& r) const {
-        return r.kind == Row::Dm || r.kind == Row::Account || r.kind == Row::Button || r.kind == Row::Me
-            || r.kind == Row::Channel;
+        return r.kind == Row::Dm || r.kind == Row::Account || r.kind == Row::Button || r.kind == Row::Channel;
     }
     // The server bar shows on the home view once signed in (or always in fullscreen split view).
     bool railShown() const;

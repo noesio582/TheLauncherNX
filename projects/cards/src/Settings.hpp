@@ -320,7 +320,7 @@ struct Settings {
             readField(j, "accent", accent);
             readField(j, "glass", glass);
             readField(j, "style", style);
-            if (style < 0 || style > 7) style = 1;
+            if (style < 0 || style > 6) style = 1;
             readField(j, "layout", layout);
             layout = std::clamp(layout, 0, 1);
             readField(j, "gameCardDisplay", gameCardDisplay);

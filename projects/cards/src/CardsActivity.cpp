@@ -3953,6 +3953,7 @@ void CardsActivity::openDiscord(bool fromPhysicalButton) {
         cb.onUserTokenLogin = [this]() { m_discordTokenEntryPending = true; }; // (after the panel's input returns)
         cb.onNavigate = [this]() { m_audio.play("navigation"); };
         cb.onActivate = [this]() { m_audio.play("activation"); };
+        cb.tr = [this](const std::string& s) { return tr(s); };
         m_discordPanel->setCallbacks(std::move(cb));
         rootBox().addChild(m_discordPanel);
     }
@@ -5121,11 +5122,11 @@ const IntroKey kIntroKeys[] = {
     {"-", "Notifications"},
     {"HOME", "Back here from a game"},
 };
-const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro", "Wii U"};
+const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro"};
 const char* const kGameStyleNames[] = {"Off", "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro", "Wii U",
+const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro",
                                       "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-constexpr int kAllStyles = 12;
+constexpr int kAllStyles = 11;
 
 // One file out of a zip (a Themezer theme: its background, image.jpg).
 bool unzipOne(const std::string& zip, const char* name, const std::string& out) {
@@ -5148,7 +5149,7 @@ bool unzipOne(const std::string& zip, const char* name, const std::string& out) 
     if (!ok) std::remove(out.c_str());
     return ok;
 }
-constexpr int kStyles = 8;
+constexpr int kStyles = 7;
 } // namespace
 
 std::vector<CardsActivity::IntroStep> CardsActivity::introSteps() const {
@@ -5411,41 +5412,8 @@ void CardsActivity::drawStylePreview(nxui::Renderer& r, const nxui::Rect& tile, 
         r.drawRect(R(878.f, 449.f, 173.f, 130.f), mtG);
         // Peeking right Social hub (pale silver Gamer Card, 42% alpha)
         r.drawRect(R(1206.f, 181.f, 160.f, 398.f), nxui::Color(0.91f, 0.91f, 0.92f, 0.42f * a));
-    } else if (style == 7) { // Wii U Menu (1:1 5x3 glossy porcelain grid + cyan glow + curved dock)
-        r.drawGradientRect(tile, nxui::Color(1.f, 1.f, 1.f, a), nxui::Color(0.894f, 0.914f, 0.933f, a));
-        const nxui::Color wuC(0.f, 0.722f, 1.f, a);
-        // Top-left avatar circle + clock, top-right compact status
-        r.drawCircle({tile.x + 52.f * k, tile.y + 38.f * k}, 22.f * k, kWhite.withAlpha(a), 18);
-        r.drawCircle({tile.x + 52.f * k, tile.y + 38.f * k}, 17.f * k, wuC, 18);
-        r.drawRoundedRect(R(86.f, 26.f, 84.f, 22.f), nxui::Color(0.23f, 0.25f, 0.28f, 0.25f * a), 8.f * k);
-        r.drawRoundedRect(R(1110.f, 24.f, 136.f, 26.f), kWhite.withAlpha(0.88f * a), 13.f * k);
-        // Side glossy page paddles (< and >)
-        r.drawRoundedRect(R(34.f, 262.f, 70.f, 156.f), kWhite.withAlpha(0.82f * a), 35.f * k);
-        r.drawRoundedRect(R(1176.f, 262.f, 70.f, 156.f), kWhite.withAlpha(0.82f * a), 35.f * k);
-        // 5x3 Wii U icon grid (populated glossy beveled tiles + engraved empty slots)
-        for (int sIdx = 0; sIdx < 15; ++sIdx) {
-            const int rr = sIdx / 5, cc = sIdx % 5;
-            const nxui::Rect bx = R(214.f + cc * 174.f, 104.f + rr * 162.f, 156.f, 148.f);
-            if (sIdx < 9) {
-                r.drawRoundedRect(bx, kWhite.withAlpha(a), 21.f * k);
-                cover(R(220.f + cc * 174.f, 110.f + rr * 162.f, 144.f, 136.f), 16.f * k, sIdx % 4);
-            } else {
-                r.drawRoundedRect(bx, nxui::Color(0.85f, 0.88f, 0.91f, 0.72f * a), 20.f * k);
-                r.drawRoundedRectOutline(bx, nxui::Color(0.74f, 0.79f, 0.84f, 0.85f * a), 20.f * k, 1.f);
-            }
-        }
-        // Cyan focus border + white tooltip pill above slot 0
-        r.drawRoundedRectOutline(R(208.f, 98.f, 168.f, 160.f), wuC, 23.f * k, 2.2f);
-        r.drawRoundedRect(R(212.f, 58.f, 160.f, 30.f), kWhite.withAlpha(0.96f * a), 15.f * k);
-        // Page dots + centered floating curved Wii U utility dock
-        for (int d = 0; d < 3; ++d)
-            r.drawCircle({tile.x + (622.f + d * 18.f) * k, tile.y + 602.f * k}, (d == 0 ? 5.f : 3.8f) * k,
-                         d == 0 ? wuC : nxui::Color(0.78f, 0.81f, 0.84f, a), 12);
-        r.drawRoundedRect(R(360.f, 626.f, 560.f, 64.f), kWhite.withAlpha(0.94f * a), 32.f * k);
-        for (int b = 0; b < 8; ++b)
-            r.drawCircle({tile.x + (404.f + b * 67.f) * k, tile.y + 658.f * k}, 19.f * k, nxui::Color(0.88f, 0.92f, 0.96f, a), 14);
-    } else if (style >= 8 && style <= 11) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
-        const int gs = style - 7;
+    } else if (style >= 7 && style <= 10) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
+        const int gs = style - 6;
         if (gs == 1) { // Mario Kart
             r.drawGradientRect(tile, nxui::Color(0.10f, 0.25f, 0.58f, a), nxui::Color(0.85f, 0.14f, 0.18f, a));
             for (int i = 0; i < 4; ++i) cover(R(144.f + 260.f * static_cast<float>(i), 110.f, 220.f, 310.f), 24.f * k, i);
@@ -9043,15 +9011,15 @@ bool CardsActivity::musicActuallyPlaying() const {
 }
 
 int CardsActivity::unifiedStyleIndex() const {
-    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 7 + m_settings.gameStyle;
-    return std::clamp(m_settings.style, 0, 7);
+    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 6 + m_settings.gameStyle;
+    return std::clamp(m_settings.style, 0, 6);
 }
 
 void CardsActivity::applyUnifiedStyle(int idx) {
     idx = std::clamp(idx, 0, kAllStyles - 1);
-    if (idx >= 8) {
+    if (idx >= 7) {
         m_settings.style = 0;
-        m_settings.gameStyle = idx - 7;
+        m_settings.gameStyle = idx - 6;
     } else {
         m_settings.style = idx;
         m_settings.gameStyle = 0;
@@ -11045,6 +11013,13 @@ void CardsActivity::buildSettings() {
                 m_settings.discordAlerts = !m_settings.discordAlerts;
                 m_settings.save();
             }, "Show new Discord messages while on HOME"));
+        if (m_discord.hasSavedAccount()) {
+            items.push_back(action("Sign out of Discord", [this]() {
+                m_discord.signOut();
+                say("Signed out of Discord.");
+                m_rebuildSheet = true;
+            }));
+        }
         // Companion app disabled for now.
         MenuItem padTest = action("Test buttons and sticks", [this]() { openPadTest(); });
         padTest.detail = "Sticks, buttons and the touch screen";
@@ -21961,41 +21936,29 @@ void CardsActivity::ensureWiiuTextures() {
 }
 
 void CardsActivity::drawWiiuCanvasBg(nxui::Renderer& r, float a) const {
-    // 1) Soft radial-vertical porcelain gradient: #FFFFFF at upper-center (640, 145) -> #E4E9EE at bottom/outer edges.
-    static constexpr float xs[5] = {0.f, 320.f, 640.f, 960.f, 1280.f};
-    static constexpr float ys[4] = {0.f, 220.f, 480.f, 720.f};
-    auto sampleBg = [a](float x, float y) -> nxui::Color {
-        const float dx = (x - 640.f) / 680.f;
-        const float dy = (y - 140.f) / 600.f;
-        const float rad = wiiuClamp01(std::sqrt(dx * dx * 0.72f + dy * dy * 1.08f));
-        const float t = wiiuSmooth(0.05f, 1.0f, rad);
-        // Pure #FFFFFF (1, 1, 1) -> Pearl #E4E9EE (0.894, 0.914, 0.933)
-        return nxui::Color(1.f + (0.894f - 1.f) * t,
-                           1.f + (0.914f - 1.f) * t,
-                           1.f + (0.933f - 1.f) * t,
-                           a);
-    };
-    for (int iy = 0; iy < 3; ++iy) {
-        for (int ix = 0; ix < 4; ++ix) {
-            const float x0 = xs[ix], x1 = xs[ix + 1];
-            const float y0 = ys[iy], y1 = ys[iy + 1];
-            r.drawQuadColored({x0, y0}, {x1, y0}, {x1, y1}, {x0, y1},
-                              sampleBg(x0, y0), sampleBg(x1, y0), sampleBg(x1, y1), sampleBg(x0, y1));
-        }
-    }
+    // HomeNX original Default Light WaraWara aesthetic: soft blue-white gradient + gently drifting translucent glass shapes.
+    const nxui::Color topCol(0.933f, 0.953f, 0.976f, a);    // #EEF3F9
+    const nxui::Color botCol(0.867f, 0.906f, 0.953f, a);    // #DDE7F3
+    r.drawGradientRect({0.f, 0.f, 1280.f, 720.f}, topCol, botCol);
 
-    // 2) Subtle Wii U micro-grid / dot-matrix pattern (~12.5% opacity) with gentle parallax drift (1 single texture batch!)
-    if (m_wiiuTexBgTile && m_wiiuTexBgTile->valid()) {
-        const float ox = m_settings.bgMotion ? std::fmod(m_decoTime * 5.2f, 32.f) : 0.f;
-        const float oy = m_settings.bgMotion ? std::fmod(m_decoTime * 3.4f, 32.f) : 0.f;
-        const nxui::Color patTint = kWhite.withAlpha(0.13f * a);
-        r.pushClipRect({0.f, 0.f, 1280.f, 720.f});
-        for (float ty = -32.f + oy; ty < 720.f; ty += 128.f) {
-            for (float tx = -32.f + ox; tx < 1280.f; tx += 128.f) {
-                r.drawTexture(m_wiiuTexBgTile.get(), {tx, ty, 128.f, 128.f}, patTint);
-            }
-        }
-        r.popClipRect();
+    struct WaraShape { float bx, by, size, rad, speedX, speedY, phase, alpha; };
+    static constexpr WaraShape kShapes[] = {
+        {120.f, 140.f, 132.f, 38.f,  6.f, 3.f, 0.2f, 0.14f},
+        {340.f, 560.f, 168.f, 48.f, -5.f, 2.5f, 1.1f, 0.12f},
+        {540.f, 200.f, 108.f, 32.f,  4.f, -3.f, 2.3f, 0.10f},
+        {780.f, 490.f, 152.f, 42.f, -6.f, -2.f, 3.0f, 0.13f},
+        {980.f, 160.f, 144.f, 44.f,  5.f, 2.f, 4.1f, 0.12f},
+        {1160.f, 520.f, 126.f, 36.f, -4.5f, -2.5f, 5.2f, 0.14f},
+        {240.f, 350.f, 88.f,  26.f,  3.5f, -2.f, 1.8f, 0.11f},
+        {1040.f, 360.f, 96.f, 28.f, -3.5f, 2.f, 3.7f, 0.11f},
+    };
+    const float t = m_settings.bgMotion ? m_decoTime : 0.f;
+    for (const auto& s : kShapes) {
+        const float cx = s.bx + std::sin(t * 0.22f + s.phase) * s.speedX * 4.f;
+        const float cy = s.by + std::cos(t * 0.19f + s.phase * 1.3f) * s.speedY * 4.f;
+        const nxui::Rect rc{cx - s.size * 0.5f, cy - s.size * 0.5f, s.size, s.size};
+        r.drawRoundedRect(rc, nxui::Color(0.75f, 0.87f, 0.96f, s.alpha * a), s.rad);
+        r.drawRoundedRectOutline(rc, nxui::Color(1.f, 1.f, 1.f, s.alpha * 1.4f * a), s.rad, 1.5f);
     }
 }
 
@@ -22678,25 +22641,26 @@ void CardsActivity::drawWiiU(nxui::Renderer& r, float a) {
 #ifdef SWITCHU_MENU
         dms = m_discord.started() ? m_discord.unreadDms() : 0;
 #endif
+        const nxui::Color kHomeNxIconCol(0.24f, 0.30f, 0.38f, 1.f); // Single uniform color for all HomeNX side icons
         std::vector<SideItem> leftCol = {
-            {"grid", tr("All games"), nxui::Color(0.00f, 0.60f, 0.78f, 1.f), 0, false, [this]() { openGrid(); }},
-            {"discord", tr("Discord"), nxui::Color(0.34f, 0.40f, 0.92f, 1.f), dms, false, [this]() { openDiscord(); }},
-            {"search", tr("Search"), nxui::Color(0.00f, 0.60f, 0.78f, 1.f), 0, false, [this]() { openSearch(); }},
-            {"sys_news", tr("News"), nxui::Color(0.95f, 0.46f, 0.14f, 1.f), 0, false, [this]() {
+            {"grid", tr("All games"), kHomeNxIconCol, 0, false, [this]() { openGrid(); }},
+            {"discord", tr("Discord"), kHomeNxIconCol, dms, false, [this]() { openDiscord(); }},
+            {"search", tr("Search"), kHomeNxIconCol, 0, false, [this]() { openSearch(); }},
+            {"sys_news", tr("News"), kHomeNxIconCol, 0, false, [this]() {
 #ifdef SWITCHU_MENU
                 openNews();
 #else
                 openNotifications();
 #endif
             }},
-            {"sys_settings", tr("Settings"), nxui::Color(0.42f, 0.48f, 0.55f, 1.f), 0, false, [this]() { openSettings(); }},
+            {"sys_settings", tr("Settings"), kHomeNxIconCol, 0, false, [this]() { openSettings(); }},
         };
         std::vector<SideItem> rightCol = {
-            {"sys_album", tr("Album"), nxui::Color(0.18f, 0.58f, 0.88f, 1.f), 0, false, [this]() { openGallery(3); }},
-            {"sys_controllers", tr("Controllers"), nxui::Color(0.00f, 0.56f, 0.76f, 1.f), 0, false, [this]() { openControlsMenu(); }},
-            {"sys_friends", tr("Profile"), nxui::Color(0.32f, 0.72f, 0.18f, 1.f), 0, false, [this]() { openProfile(); }},
-            {"music", tr("Music"), nxui::Color(0.90f, 0.28f, 0.48f, 1.f), 0, musicActuallyPlaying(), [this]() { openMusic(); }},
-            {"power", tr("Power"), nxui::Color(0.88f, 0.24f, 0.24f, 1.f), 0, false, [this]() { openPower(); }},
+            {"sys_album", tr("Album"), kHomeNxIconCol, 0, false, [this]() { openGallery(3); }},
+            {"sys_controllers", tr("Controllers"), kHomeNxIconCol, 0, false, [this]() { openControlsMenu(); }},
+            {"sys_friends", tr("Profile"), kHomeNxIconCol, 0, false, [this]() { openProfile(); }},
+            {"music", tr("Music"), kHomeNxIconCol, 0, musicActuallyPlaying(), [this]() { openMusic(); }},
+            {"power", tr("Power"), kHomeNxIconCol, 0, false, [this]() { openPower(); }},
         };
 
         for (const auto& item : leftCol) m_wiiuLeftActions.push_back(item.run);
