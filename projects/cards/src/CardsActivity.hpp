@@ -123,9 +123,9 @@ private:
     enum Top { kTopMenu, kTopDiscord, kTopSort, kTopUser, kTopPlayers, kTopBell, kTopMusic, kTopPower, kTopGear,
                kTopMore, kTopCount }; // (kTopMore: SmokeNX's more button)
     struct Art {
-        std::unique_ptr<nxui::Texture> card, bg, icon, logo;
+        std::unique_ptr<nxui::Texture> card, bg, icon, logo, sysIcon;
         ArtKind kind = ArtKind::Banner, bgKind = ArtKind::Banner, iconKind = ArtKind::Icon;
-        bool cardAsked = false, bgAsked = false, iconAsked = false, logoAsked = false;
+        bool cardAsked = false, bgAsked = false, iconAsked = false, logoAsked = false, sysIconAsked = false;
         std::uint64_t lastAccess = 0, selectedTick = 0;
         float cardIn = -10.f; // when it arrived (it fades in)
         float retryAt = 0.f;  // nothing came: asked again after this
@@ -133,7 +133,7 @@ private:
         bool logoAgain = false;
         nxui::Color seed{0.f, 0.f, 0.f, 0.f}; // its main colour (Material 3's colours); a = 0: none yet
     };
-    enum What { kCard, kBackground, kIcon, kLaunch, kLogo }; // kLaunch: the art at full size, for the launch
+    enum What { kCard, kBackground, kIcon, kLaunch, kLogo, kSysIcon }; // kLaunch: the art at full size, for the launch; kSysIcon: Wii U square system/SteamGridDB icon
     // The lists, read on a thread (HOME shows last time's at once).
     struct Lists {
         std::vector<Game> games, homebrew;
@@ -319,7 +319,7 @@ private:
     void launchGame(const Game& g);
     void openNro(const std::string& path, bool applet = false);
     void openNintendo(const Game& g);
-    void openDiscord();
+    void openDiscord(bool fromPhysicalButton = false);
     void openBrowser();
     std::string findNro(const char* nameHas);
     // The launch: the card grows to fill the screen, the rest falls away, then
@@ -782,7 +782,7 @@ private:
     bool steam() const { return m_settings.style == 4 && !m_settings.gameStyle; }
     bool blades() const { return m_settings.style == 5 && !m_settings.gameStyle; }
     bool metro() const { return m_settings.style == 6 && !m_settings.gameStyle; }
-    bool wiiu() const { return false; } // Disabled for now
+    bool wiiu() const { return m_settings.style == 7 && !m_settings.gameStyle; }
     // Blades (Xbox 360, 2005) & Metro (Xbox 360, 2012) authentic dashboards.
     void ensureXboxAssets();
     void drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
@@ -818,26 +818,39 @@ private:
     std::vector<MetroTileHit> m_metroNavTiles;
     std::vector<std::pair<nxui::Rect, int>> m_metroTabHits;
 
-    // Wii U Home Menu (style == 7): 2 authentic views (GamePad 5x3 glossy grid + WaraWara Plaza with real console & random Miis)
+    // Wii U Menu (style == 7): 1:1 pixel-perfect 1280x720 replica with precomputed Gaussian shadows & curved Aqua gloss
+    void ensureWiiuTextures();
+    void drawWiiuCanvasBg(nxui::Renderer& r, float a) const;
+    void drawWiiuGlyphHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
+                            std::initializer_list<std::pair<const char*, std::string>> hints, float a);
+    void requestWiiuSysIcon(const Game& g);
     void startWiiuMiis();
     void pollWiiuMiis();
-    void toggleWiiuView();
     void drawWiiU(nxui::Renderer& r, float a);
     void navigateWiiU(int move, bool hDown, bool upDown, bool downDown, bool aDown, bool bDown);
     bool handleTouchWiiU(float x, float y, bool up);
-    int m_wiiuView = 0;        // 0 = Wii U Menu (5x3 GamePad grid), 1 = WaraWara Plaza (TV view)
-    float m_wiiuViewT = 0.f;   // 0..1 smooth crossfade/zoom between views
-    int m_wiiuGridPage = 0;    // subpage of 15 icons in GamePad 5x3 grid
+    bool m_wiiuTexReady = false;
+    std::unique_ptr<nxui::Texture> m_wiiuTexBgTile;
+    std::unique_ptr<nxui::Texture> m_wiiuTexTileShadow;
+    std::unique_ptr<nxui::Texture> m_wiiuTexTileBezelGloss;
+    std::unique_ptr<nxui::Texture> m_wiiuTexEmptySlot;
+    std::unique_ptr<nxui::Texture> m_wiiuTexFocusHalo;
+    std::unique_ptr<nxui::Texture> m_wiiuTexFocusFrame;
+    std::unique_ptr<nxui::Texture> m_wiiuTexOrbShadow;
+    std::unique_ptr<nxui::Texture> m_wiiuTexOrbGloss;
+    int m_wiiuGridPage = 0;    // subpage of 15 slots in 5x3 grid
+    int m_wiiuSlot = 0;        // 0..14 slot within current 5x3 page (including empty slots)
+    int m_wiiuArrowSel = -1;   // -1 = grid tile, 0 = left < arrow, 1 = right > arrow
     float m_wiiuGridSlide = 0.f;
-    int m_wiiuZone = 0;        // 0 = grid/plaza, 1 = bottom dock, 2 = top bar
-    int m_wiiuDockSel = 0;
+    float m_wiiuFocusZoom = 1.06f;
+    float m_wiiuCurX = -1.f, m_wiiuCurY = -1.f, m_wiiuCurW = 150.f, m_wiiuCurH = 150.f, m_wiiuCurRad = 24.f;
+    int m_wiiuLastFocusKey = -1;
+    float m_wiiuArrowPulseL = 0.f, m_wiiuArrowPulseR = 0.f;
+    int m_wiiuZone = 0;        // 0 = 5x3 grid / side arrows, 1 = bottom utility dock, 2 = top HUD
+    int m_wiiuLeftSel = 0;
+    int m_wiiuRightSel = 0;
     int m_wiiuTopSel = 0;
-    int m_wiiuPlazaOffset = 0;
-    int m_wiiuPlazaSel = 0;
-    int m_wiiuBubbleMii = 0;
-    float m_wiiuBubbleTimer = 0.f;
-    int m_wiiuJumpMii = -1;
-    float m_wiiuJumpT = 0.f;
+    std::vector<std::function<void()>> m_wiiuLeftActions, m_wiiuRightActions, m_wiiuTopActions;
     struct WiiuMiiPixels {
         int idx = 0, w = 0, h = 0;
         std::vector<std::uint8_t> rgba;
@@ -1348,6 +1361,7 @@ private:
     void enterText(const std::string& title, const std::string& guide, const std::string& initial, int maxLength,
                    std::function<void(const std::string&)> done, nxui::Widget* back, bool sensitive = false);
     bool m_discordTokenEntryPending = false; // Discord's panel asked for the token keyboard
+    Snowflake m_discordAttachChannel = 0;
     void openSocial();
     void syncPopupsFlag();
     MenuItem friendCodeRow();

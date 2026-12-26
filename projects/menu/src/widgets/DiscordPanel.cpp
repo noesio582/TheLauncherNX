@@ -31,6 +31,8 @@ constexpr float kInputH = 60.f;   // the message bar in a chat
 constexpr float kWelcomeH = 176.f;
 constexpr float kRailW = 72.f;    // the server bar
 constexpr float kRailIcon = 48.f;
+constexpr float kFsListW = 310.f; // DM / channel list width in fullscreen
+constexpr float kFsSplitX = kRailW + kFsListW;
 constexpr float kChatTextX = 62.f;
 constexpr float kChatTextW = kPanelW - kChatTextX - 20.f;
 
@@ -221,10 +223,10 @@ bool decodePicture(const std::string& body, bool animated, int maxW, int maxH, D
     return true;
 }
 
-// How big a picture is drawn in the chat: Discord's own size, fitted to 300x220.
-nxui::Vec2 mediaSize(const DiscordService::Line::Media& m) {
+// How big a picture is drawn in the chat: Discord's own size, fitted to maxW x maxH.
+nxui::Vec2 mediaSize(const DiscordService::Line::Media& m, float maxW = 300.f, float maxH = 220.f) {
     const float w = m.w > 0 ? (float)m.w : 220.f, h = m.h > 0 ? (float)m.h : 160.f;
-    const float sc = std::min(1.f, std::min(300.f / w, 220.f / h));
+    const float sc = std::min(1.f, std::min(maxW / w, maxH / h));
     return {std::max(24.f, w * sc), std::max(24.f, h * sc)};
 }
 
@@ -235,19 +237,56 @@ DiscordPanel::DiscordPanel() {
     setVisible(false);
 }
 
-void DiscordPanel::show() {
+void DiscordPanel::show(bool showFsHint) {
     m_active = true;
+    m_fullscreen = false;
+    m_fsAnim = 0.f;
+    m_fsHint = showFsHint;
+    m_fsHintAnim = 0.f;
     m_view = View::Home;
     m_chat = 0;
+    m_column = 1;
     m_sel = -1;
     m_scroll = 0.f;
     m_followSel = true;
     m_builtVersion = ~0ull;
     m_builtState = -1;
+    m_chatWrapW = 0.f;
     setVisible(true);
     setFocusable(true);
     if (m_service) m_service->activate();
     bindInput();
+}
+
+void DiscordPanel::toggleFullscreen() {
+    if (!m_active) return;
+    if (m_fsHint) dismissFsHint();
+    m_fullscreen = !m_fullscreen;
+    if (m_fullscreen) {
+        if (m_view == View::Chat && m_chat) {
+            m_view = View::Home;
+            m_column = 2;
+        } else if (m_column == 2 && !m_chat) {
+            m_column = 1;
+        }
+    } else {
+        if (m_column == 2 && m_chat && m_view == View::Home) {
+            m_view = View::Chat;
+        } else if (m_column == 2) {
+            m_column = 1;
+        }
+    }
+    m_builtVersion = ~0ull;
+    m_chatBuiltFor = 0;
+    m_chatWrapW = 0.f;
+    if (m_cb.onActivate) m_cb.onActivate();
+}
+
+void DiscordPanel::dismissFsHint() {
+    if (!m_fsHint) return;
+    m_fsHint = false;
+    if (m_cb.onNavigate) m_cb.onNavigate();
+    if (m_cb.onFsHintDismissed) m_cb.onFsHintDismissed();
 }
 
 void DiscordPanel::openChat(Snowflake channelId, Snowflake guildId, const std::string& name,
@@ -278,34 +317,70 @@ void DiscordPanel::hide() {
 
 void DiscordPanel::bindInput() {
     clearActions();
-    addDirectionAction(nxui::FocusDirection::UP, [this]() { listFocused() ? move(-1) : moveRail(-1); });
-    addDirectionAction(nxui::FocusDirection::DOWN, [this]() { listFocused() ? move(+1) : moveRail(+1); });
-    // Left/Right: between the server bar and the list.
+    addDirectionAction(nxui::FocusDirection::UP, [this]() {
+        if (m_fsHint) return;
+        if (m_column == 0 && railShown()) moveRail(-1);
+        else if (splitViewShown() && m_column == 2) m_chatScroll = std::max(0.f, m_chatScroll + 80.f);
+        else move(-1);
+    });
+    addDirectionAction(nxui::FocusDirection::DOWN, [this]() {
+        if (m_fsHint) return;
+        if (m_column == 0 && railShown()) moveRail(+1);
+        else if (splitViewShown() && m_column == 2) m_chatScroll = std::max(0.f, m_chatScroll - 80.f);
+        else move(+1);
+    });
+    // Left/Right: between the server bar, the list, and (in fullscreen) the chat pane.
     addDirectionAction(nxui::FocusDirection::LEFT, [this] {
-        if (railShown() && m_column == 1) {
+        if (m_fsHint) return;
+        if (splitViewShown() && m_column == 2) {
+            m_column = 1;
+            if (m_cb.onNavigate) m_cb.onNavigate();
+        } else if (railShown() && m_column == 1) {
             m_column = 0;
             if (m_cb.onNavigate) m_cb.onNavigate();
         }
     });
     addDirectionAction(nxui::FocusDirection::RIGHT, [this] {
+        if (m_fsHint) return;
         if (railShown() && m_column == 0) {
             m_column = 1;
+            if (m_cb.onNavigate) m_cb.onNavigate();
+        } else if (splitViewShown() && m_column == 1 && m_chat) {
+            m_column = 2;
             if (m_cb.onNavigate) m_cb.onNavigate();
         }
     });
     addAction(static_cast<uint64_t>(nxui::Button::A), [this]() {
-        if (!listFocused()) { // A on a server goes into its channels
+        if (m_fsHint) { dismissFsHint(); return; }
+        if (railShown() && m_column == 0) { // A on a server goes into its channels
             m_column = 1;
             if (m_cb.onNavigate) m_cb.onNavigate();
             return;
         }
+        if (splitViewShown() && m_column == 2) {
+            if (m_chat && m_cb.onReply) m_cb.onReply(m_chat, m_chatName);
+            return;
+        }
         activateRow();
     });
-    addAction(static_cast<uint64_t>(nxui::Button::B), [this]() { back(); });
-    addAction(static_cast<uint64_t>(nxui::Button::X), [this]() {
-        if (m_view == View::Chat && m_chat && m_cb.onReply) m_cb.onReply(m_chat, m_chatName);
+    addAction(static_cast<uint64_t>(nxui::Button::B), [this]() {
+        if (m_fsHint) { dismissFsHint(); return; }
+        back();
     });
-    addAction(static_cast<uint64_t>(nxui::Button::Y), [this]() { openAccounts(); });
+    addAction(static_cast<uint64_t>(nxui::Button::X), [this]() {
+        if (m_fsHint) return;
+        if ((m_view == View::Chat || splitViewShown()) && m_chat && m_cb.onReply)
+            m_cb.onReply(m_chat, m_chatName);
+    });
+    addAction(static_cast<uint64_t>(nxui::Button::Plus), [this]() {
+        if (m_fsHint) return;
+        if ((m_view == View::Chat || splitViewShown()) && m_chat && m_cb.onAttach)
+            m_cb.onAttach(m_chat, m_chatName);
+    });
+    addAction(static_cast<uint64_t>(nxui::Button::Y), [this]() {
+        if (m_fsHint) return;
+        openAccounts();
+    });
 }
 
 void DiscordPanel::openAccounts() {
@@ -320,8 +395,14 @@ void DiscordPanel::openAccounts() {
     if (m_cb.onActivate) m_cb.onActivate();
 }
 
+bool DiscordPanel::splitViewShown() const {
+    if (!m_service || m_fsAnim <= 0.05f || m_view == View::Accounts) return false;
+    return m_service->state() == DiscordService::State::Ready;
+}
+
 bool DiscordPanel::railShown() const {
-    if (!m_service || m_view != View::Home) return false;
+    if (!m_service) return false;
+    if (m_view != View::Home && !splitViewShown()) return false;
     const auto st = m_service->state();
     return st == DiscordService::State::Ready || st == DiscordService::State::Connecting;
 }
@@ -345,6 +426,21 @@ void DiscordPanel::back() {
         m_service->cancelQrLogin();
         m_builtVersion = ~0ull;
         if (m_cb.onNavigate) m_cb.onNavigate();
+        return;
+    }
+    if (m_view == View::Accounts) {
+        m_view = View::Home;
+        m_builtVersion = ~0ull;
+        if (m_cb.onNavigate) m_cb.onNavigate();
+        return;
+    }
+    if (splitViewShown() && m_column == 2) {
+        m_column = 1;
+        if (m_cb.onNavigate) m_cb.onNavigate();
+        return;
+    }
+    if (m_fullscreen) {
+        toggleFullscreen();
         return;
     }
     if (m_view != View::Home) {
@@ -395,7 +491,12 @@ void DiscordPanel::activateRow() {
     switch (r.kind) {
         case Row::Dm:
         case Row::Channel:
-            m_view = View::Chat;
+            if (m_fullscreen) {
+                m_view = View::Home;
+                m_column = 2;
+            } else {
+                m_view = View::Chat;
+            }
             m_chat = r.channelId;
             m_chatName = r.text;
             m_chatIsChannel = r.kind == Row::Channel;
@@ -403,6 +504,7 @@ void DiscordPanel::activateRow() {
             m_chatStatus = m_chatIsChannel ? std::string() : r.status;
             m_chatScroll = 0.f;
             m_chatBuiltFor = 0;
+            m_chatWrapW = 0.f;
             m_service->openChannel(r.channelId);
             break;
         case Row::Me:
@@ -606,13 +708,19 @@ void DiscordPanel::rebuildRows() {
 }
 
 void DiscordPanel::rebuildChat() {
-    if (!m_service) return;
+    if (!m_service || !m_chat) return;
+    const bool split = splitViewShown();
+    const float paneW = split ? (1280.f - kFsSplitX) : kPanelW;
+    const float wrapW = std::max(200.f, paneW - kChatTextX - 24.f);
+    const float maxMediaW = split ? 440.f : 300.f;
+    const float maxMediaH = split ? 280.f : 220.f;
     const uint64_t version = m_service->version();
-    if (m_chatBuiltFor == m_chat && m_chatVersion == version) return;
-    if (m_chatBuiltFor == m_chat && m_rebuildIn > 0.f) return; // the same chat: now and then (see m_rebuildIn)
+    if (m_chatBuiltFor == m_chat && m_chatVersion == version && std::abs(m_chatWrapW - wrapW) < 4.f) return;
+    if (m_chatBuiltFor == m_chat && std::abs(m_chatWrapW - wrapW) < 4.f && m_rebuildIn > 0.f) return; // the same chat: now and then (see m_rebuildIn)
     m_rebuildIn = 0.25f;
     m_chatBuiltFor = m_chat;
     m_chatVersion = version;
+    m_chatWrapW = wrapW;
     m_chatItems.clear();
     Snowflake prevAuthor = 0;
     int64_t prevMs = 0;
@@ -635,11 +743,11 @@ void DiscordPanel::rebuildChat() {
             if (cp != ' ' && (cp < kMarkFirst || cp > kMarkLast)) onlyEmoji = false;
         }
         it.bigEmoji = onlyEmoji;
-        it.lines = wrapRich(m_font, body, kChatTextW, 0.66f, 12, onlyEmoji ? 40.f : 20.f);
+        it.lines = wrapRich(m_font, body, wrapW, 0.66f, 12, onlyEmoji ? 40.f : 20.f);
         if (it.lines.empty() && it.media.empty()) it.lines.push_back(std::string());
         it.tone = l.failed ? 2 : l.pending ? 1 : 0;
         float mediaH = 0.f;
-        for (const auto& md : it.media) mediaH += mediaSize(md).y + 8.f;
+        for (const auto& md : it.media) mediaH += mediaSize(md, maxMediaW, maxMediaH).y + 8.f;
         it.height = (it.header ? 40.f : 2.f) + it.lines.size() * (onlyEmoji ? 46.f : 21.f) + mediaH + 2.f;
         prevAuthor = l.authorId;
         prevMs = l.ms;
@@ -654,6 +762,10 @@ void DiscordPanel::onUpdate(float dt) {
         m_anim = m_anim < target ? std::min(target, m_anim + step) : std::max(target, m_anim - step);
         if (m_anim <= 0.f && !m_active) {
             setVisible(false);
+            m_fullscreen = false;
+            m_fsAnim = 0.f;
+            m_fsHint = false;
+            m_fsHintAnim = 0.f;
             // Chat pictures and GIFs (up to kPictureBudget) are only shown while the
             // panel is open: give them back and download again on the next visit.
             // Avatars stay (small, and the HOME bar and the friends list use them).
@@ -665,6 +777,16 @@ void DiscordPanel::onUpdate(float dt) {
             m_pictureBytes = 0;
         }
     }
+    const float fsTarget = m_fullscreen ? 1.f : 0.f;
+    if (m_fsAnim != fsTarget) {
+        const float step = dt / 0.25f;
+        m_fsAnim = m_fsAnim < fsTarget ? std::min(fsTarget, m_fsAnim + step) : std::max(fsTarget, m_fsAnim - step);
+    }
+    const float hintTarget = m_fsHint ? 1.f : 0.f;
+    if (m_fsHintAnim != hintTarget) {
+        const float step = dt / 0.20f;
+        m_fsHintAnim = m_fsHintAnim < hintTarget ? std::min(hintTarget, m_fsHintAnim + step) : std::max(hintTarget, m_fsHintAnim - step);
+    }
     if (!m_active || !m_service) return;
     m_rebuildIn -= dt;
     const auto st = m_service->state();
@@ -672,14 +794,25 @@ void DiscordPanel::onUpdate(float dt) {
     if (m_view == View::Chat && st != DiscordService::State::Ready) m_view = View::Home;
     if (m_view == View::Accounts && st != DiscordService::State::Ready && st != DiscordService::State::Connecting)
         m_view = View::Home;
-    if (m_view == View::Chat) rebuildChat();
-    else rebuildRows();
+    if (splitViewShown()) {
+        rebuildRows();
+        if (m_chat) rebuildChat();
+    } else if (m_view == View::Chat) {
+        rebuildChat();
+    } else {
+        rebuildRows();
+    }
 }
 
 nxui::Rect DiscordPanel::panelRect() const {
     const float closedX = -kPanelW - 10.f;
-    const float x = closedX + (kPanelX - closedX) * nxui::Easing::outCubic(m_anim);
-    return {x, kPanelY, kPanelW, kPanelH};
+    const float drawerX = closedX + (kPanelX - closedX) * nxui::Easing::outCubic(m_anim);
+    const float t = nxui::Easing::outCubic(m_fsAnim);
+    const float x = drawerX + (0.f - drawerX) * t;
+    const float y = kPanelY + (0.f - kPanelY) * t;
+    const float w = kPanelW + (1280.f - kPanelW) * t;
+    const float h = kPanelH + (720.f - kPanelH) * t;
+    return {x, y, w, h};
 }
 
 // Profile pictures load in the background; until one arrives (or if it can't),
@@ -951,15 +1084,15 @@ float DiscordPanel::rowHeight(const Row& r) const {
     }
 }
 
-void DiscordPanel::drawTopBar(nxui::Renderer& ren, const nxui::Rect& p, float a) {
+void DiscordPanel::drawTopBar(nxui::Renderer& ren, const nxui::Rect& p, float a, float barW) {
     auto& i18n = nxui::I18n::instance();
     using S = DiscordService::State;
     const S st = m_service ? m_service->state() : S::Failed;
     const bool qr = st == S::QrLogin;
-    const bool withBack = qr || m_view != View::Home;
+    const bool withBack = qr || (!splitViewShown() && m_view != View::Home);
     // With the server bar the title sits over the list column.
     const float bx = railShown() ? p.x + kRailW : p.x;
-    const float bw = railShown() ? kPanelW - kRailW : kPanelW;
+    const float bw = railShown() ? barW - kRailW : barW;
     m_backRect = withBack ? nxui::Rect{bx, p.y, 64.f, kTopH} : nxui::Rect{};
 
     float tx = bx + 18.f;
@@ -974,7 +1107,7 @@ void DiscordPanel::drawTopBar(nxui::Renderer& ren, const nxui::Rect& p, float a)
     if (qr) {
         title = i18n.tr("discord.qr_title", "Log in with QR Code");
         hint = i18n.tr("discord.hint_cancel", "B  Cancel");
-    } else if (m_view == View::Chat) {
+    } else if (!splitViewShown() && m_view == View::Chat) {
         if (m_chatIsChannel) { // a server channel: "# name"
             ren.drawText("#", {tx + 4.f, p.y + 14.f}, m_font, textMuted(a), 0.9f);
             tx += 26.f;
@@ -1010,6 +1143,28 @@ void DiscordPanel::drawTopBar(nxui::Renderer& ren, const nxui::Rect& p, float a)
     // Discord's header edge: a dark line and a soft shadow.
     ren.drawRect({bx, p.y + kTopH - 1.f, bw, 1.f}, rgb(31, 32, 35, a));
     ren.drawGradientRect({bx, p.y + kTopH, bw, 5.f}, nxui::Color(0.f, 0.f, 0.f, 0.22f * a),
+                         nxui::Color(0.f, 0.f, 0.f, 0.f));
+}
+
+void DiscordPanel::drawChatHeader(nxui::Renderer& ren, const nxui::Rect& area, float a) {
+    auto& i18n = nxui::I18n::instance();
+    float tx = area.x + 20.f;
+    if (m_chatIsChannel) {
+        ren.drawText("#", {tx + 4.f, area.y + 14.f}, m_font, textMuted(a), 0.9f);
+        tx += 26.f;
+    } else {
+        drawAvatar(ren, m_chatAvatar, m_chatName, tx, area.y + 14.f, 28.f, a);
+        if (!m_chatStatus.empty())
+            drawStatus(ren, m_chatStatus, tx + 23.f, area.y + 37.f, 4.5f, bgPrimary(a), a);
+        tx += 38.f;
+    }
+    const std::string hint = "+  " + i18n.tr("discord.media", "Photo / Video") + "    " + i18n.tr("discord.hint_reply", "X  Reply");
+    const float hintW = m_smallFont->measure(hint).x * 0.72f;
+    ren.drawText(hint, {area.x + area.width - 20.f - hintW, area.y + 19.f}, m_smallFont, textMuted(a), 0.72f);
+    ren.drawText(fit(m_font, m_chatName, area.x + area.width - 32.f - hintW - tx, 0.78f),
+                 {tx, area.y + 16.f}, m_font, textHeader(a), 0.78f);
+    ren.drawRect({area.x, area.y + kTopH - 1.f, area.width, 1.f}, rgb(31, 32, 35, a));
+    ren.drawGradientRect({area.x, area.y + kTopH, area.width, 5.f}, nxui::Color(0.f, 0.f, 0.f, 0.22f * a),
                          nxui::Color(0.f, 0.f, 0.f, 0.f));
 }
 
@@ -1257,12 +1412,23 @@ void DiscordPanel::drawMe(nxui::Renderer& ren, const nxui::Rect& area, float a) 
 
     const std::string chip = i18n.tr("discord.switch", "Switch");
     const float chipW = m_smallFont->measure(chip).x * 0.68f + 34.f;
-    const nxui::Rect c{inner.x + inner.width - chipW - 8.f, inner.y + (inner.height - 26.f) * 0.5f, chipW, 26.f};
+    float rightEdge = inner.x + inner.width - 8.f;
+    if (!m_fsBtnLabel.empty()) {
+        const std::string fsText = m_fullscreen ? m_winChipLabel : m_fsChipLabel;
+        const float btnW = m_smallFont->measure(m_fsBtnLabel).x * 0.68f;
+        const float fsW = btnW + m_smallFont->measure(fsText).x * 0.68f + 26.f;
+        const nxui::Rect fsChip{rightEdge - fsW, inner.y + (inner.height - 26.f) * 0.5f, fsW, 26.f};
+        ren.drawRoundedRect(fsChip, bgSecondary(a), 13.f);
+        ren.drawText(m_fsBtnLabel, {fsChip.x + 10.f, fsChip.y + 5.f}, m_smallFont, textHeader(a), 0.68f);
+        ren.drawText(fsText, {fsChip.x + 16.f + btnW, fsChip.y + 5.f}, m_smallFont, textMuted(a), 0.68f);
+        rightEdge = fsChip.x - 6.f;
+    }
+    const nxui::Rect c{rightEdge - chipW, inner.y + (inner.height - 26.f) * 0.5f, chipW, 26.f};
     ren.drawRoundedRect(c, bgSecondary(a), 13.f);
     ren.drawText("Y", {c.x + 10.f, c.y + 5.f}, m_smallFont, textHeader(a), 0.68f);
     ren.drawText(chip, {c.x + 24.f, c.y + 5.f}, m_smallFont, textMuted(a), 0.68f);
 
-    const float tx = ax + av + 10.f, tw = c.x - tx - 8.f;
+    const float tx = ax + av + 10.f, tw = std::max(40.f, c.x - tx - 8.f);
     ren.drawText(fit(m_font, ready ? name : i18n.tr("discord.connecting", "Connecting..."), tw, 0.68f),
                  {tx, inner.y + 6.f}, m_font, textHeader(a), 0.68f);
     ren.drawText(fit(m_smallFont, ready ? statusLabel(status) : std::string(), tw, 0.66f),
@@ -1274,6 +1440,11 @@ void DiscordPanel::drawChat(nxui::Renderer& ren, const nxui::Rect& area, float a
     float total = 16.f;
     for (const auto& it : m_chatItems) total += it.height;
     m_chatScroll = std::clamp(m_chatScroll, 0.f, std::max(0.f, total - area.height));
+
+    const bool split = splitViewShown();
+    const float textW = std::max(200.f, area.width - kChatTextX - 24.f);
+    const float maxMediaW = split ? 440.f : 300.f;
+    const float maxMediaH = split ? 280.f : 220.f;
 
     if (m_chatItems.empty()) {
         // The start of a conversation, as Discord shows it.
@@ -1289,12 +1460,12 @@ void DiscordPanel::drawChat(nxui::Renderer& ren, const nxui::Rect& area, float a
             start = i18n.tr("discord.dm_start", "This is the beginning of your direct message history with") + " "
                   + m_chatName + ".";
         }
-        ren.drawText(fit(m_font, heading, kPanelW - 40.f, 1.0f), {area.x + 18.f, area.y + 106.f}, m_font,
+        ren.drawText(fit(m_font, heading, area.width - 40.f, 1.0f), {area.x + 18.f, area.y + 106.f}, m_font,
                      textHeader(a), 1.0f);
         const bool loading = m_service && m_service->loading(m_chat);
         const std::string body = loading ? i18n.tr("discord.loading", "Loading...") : start;
         float ly = area.y + 144.f;
-        for (const auto& line : wrap(m_smallFont, body, kPanelW - 40.f, 0.78f, 3)) {
+        for (const auto& line : wrap(m_smallFont, body, area.width - 40.f, 0.78f, 3)) {
             ren.drawText(line, {area.x + 18.f, ly}, m_smallFont, textMuted(a), 0.78f);
             ly += 22.f;
         }
@@ -1309,7 +1480,7 @@ void DiscordPanel::drawChat(nxui::Renderer& ren, const nxui::Rect& area, float a
         float ly = y + 2.f;
         if (it->header) {
             drawAvatar(ren, it->avatarUrl, it->author, area.x + 14.f, y + 10.f, 36.f, a);
-            const std::string name = fit(m_font, it->author, kChatTextW - 110.f, 0.7f);
+            const std::string name = fit(m_font, it->author, textW - 110.f, 0.7f);
             // Role colour in servers, like Discord.
             const nxui::Color nameCol = it->color ? rgb((int)((it->color >> 16) & 0xFF), (int)((it->color >> 8) & 0xFF),
                                                         (int)(it->color & 0xFF), a)
@@ -1325,9 +1496,9 @@ void DiscordPanel::drawChat(nxui::Renderer& ren, const nxui::Rect& area, float a
             ly += it->bigEmoji ? 46.f : 21.f;
         }
         for (const auto& md : it->media) {
-            const nxui::Vec2 sz = mediaSize(md);
+            const nxui::Vec2 sz = mediaSize(md, maxMediaW, maxMediaH);
             const nxui::Rect box{area.x + kChatTextX, ly + 4.f, sz.x, sz.y};
-            if (const Picture* pic = picture(md.url, md.fallback, md.animated, 300, 220))
+            if (const Picture* pic = picture(md.url, md.fallback, md.animated, (int)maxMediaW, (int)maxMediaH))
                 drawPicture(ren, *pic, box, a, 8.f);
             else
                 ren.drawRoundedRect(box, bgInput(a), 8.f);
@@ -1336,11 +1507,17 @@ void DiscordPanel::drawChat(nxui::Renderer& ren, const nxui::Rect& area, float a
     }
     ren.popClipRect();
 
-    // The message bar: X (or a tap) opens the keyboard.
-    m_inputRect = {area.x + 12.f, area.y + area.height + 8.f, kPanelW - 24.f, kInputH - 20.f};
+    // The message bar: + attaches a photo/video from Album, X (or a tap) opens the keyboard.
+    m_inputRect = {area.x + 12.f, area.y + area.height + 8.f, area.width - 24.f, kInputH - 20.f};
     ren.drawRoundedRect(m_inputRect, bgInput(a), 8.f);
+    if (split && m_column == 2)
+        ren.drawRoundedRectOutline(m_inputRect, blurple(a * 0.9f), 8.f, 2.f);
+    m_attachRect = {m_inputRect.x + 6.f, m_inputRect.y + 5.f, 30.f, 30.f};
+    ren.drawCircle({m_attachRect.x + 15.f, m_attachRect.y + 15.f}, 14.f, bgSecondary(a), 24);
+    ren.drawRect({m_attachRect.x + 8.f, m_attachRect.y + 13.75f, 14.f, 2.5f}, textHeader(a));
+    ren.drawRect({m_attachRect.x + 13.75f, m_attachRect.y + 8.f, 2.5f, 14.f}, textHeader(a));
     const std::string hint = i18n.tr("discord.message", "Message") + (m_chatIsChannel ? " #" : " @") + m_chatName;
-    ren.drawText(fit(m_smallFont, hint, m_inputRect.width - 64.f, 0.76f), {m_inputRect.x + 16.f, m_inputRect.y + 10.f},
+    ren.drawText(fit(m_smallFont, hint, m_inputRect.width - 102.f, 0.76f), {m_inputRect.x + 44.f, m_inputRect.y + 10.f},
                  m_smallFont, textMuted(a), 0.76f);
     const nxui::Rect key{m_inputRect.x + m_inputRect.width - 36.f, m_inputRect.y + 8.f, 24.f, 24.f};
     ren.drawRoundedRect(key, bgSecondary(a), 12.f);
@@ -1373,6 +1550,40 @@ void DiscordPanel::drawQrView(nxui::Renderer& ren, const nxui::Rect& area, float
     }
 }
 
+void DiscordPanel::drawFsHint(nxui::Renderer& ren, const nxui::Rect& p) {
+    if (m_fsHintAnim <= 0.01f) return;
+    const float a = nxui::Easing::outCubic(m_fsHintAnim);
+    const nxui::Color scrim(0.f, 0.f, 0.f, 0.84f * a);
+    // Darken everything around the bright Discord drawer (matching DiscordUINew.jpeg).
+    if (p.x > 0.f) ren.drawRect({0.f, 0.f, p.x, 720.f}, scrim);
+    if (p.y > 0.f) ren.drawRect({p.x, 0.f, p.width, p.y}, scrim);
+    const float botY = p.y + p.height;
+    if (botY < 720.f) ren.drawRect({p.x, botY, p.width, 720.f - botY}, scrim);
+    const float rightX = p.x + p.width;
+    if (rightX < 1280.f) ren.drawRect({rightX, 0.f, 1280.f - rightX, 720.f}, scrim);
+
+    const float cx = rightX + 42.f;
+    const float cy = 360.f;
+    const nxui::Color white(1.f, 1.f, 1.f, a);
+    // Bold left chevron "<"
+    ren.drawLine({cx + 12.f, cy - 22.f}, {cx - 10.f, cy}, white, 5.5f);
+    ren.drawLine({cx - 10.f, cy}, {cx + 12.f, cy + 22.f}, white, 5.5f);
+
+    const float tx = cx + 38.f;
+    const float maxTw = std::max(200.f, 1240.f - tx);
+    ren.drawText(fit(m_font, m_fsHintLine1, maxTw, 1.08f), {tx, 306.f}, m_font, white, 1.08f);
+    ren.drawText(fit(m_font, m_fsHintLine2, maxTw, 1.08f), {tx, 354.f}, m_font, white, 1.08f);
+
+    // (A) Accept button prompt
+    const float ay = 434.f;
+    ren.drawCircle({tx + 20.f, ay}, 19.f, white, 32);
+    const nxui::Vec2 am = m_font->measure("A");
+    ren.drawText("A", {tx + 20.f - am.x * 0.42f, ay - am.y * 0.42f}, m_font,
+                 nxui::Color(0.05f, 0.05f, 0.07f, a), 0.84f);
+    ren.drawText(m_fsHintAccept, {tx + 52.f, ay - m_font->measure(m_fsHintAccept).y * 0.5f},
+                 m_font, white, 1.0f);
+}
+
 void DiscordPanel::onRender(nxui::Renderer& ren) {
     if (m_anim <= 0.001f || !m_font || !m_smallFont || !m_service) return;
     if (!m_logoTried && m_gpu && m_ren && !m_logoPath.empty()) {
@@ -1387,50 +1598,97 @@ void DiscordPanel::onRender(nxui::Renderer& ren) {
         m_mark.loadFromFile(*m_gpu, *m_ren, mark, 96);
     }
     const float a = m_anim;
+    const float fsT = nxui::Easing::outCubic(m_fsAnim);
+    const float rad = 14.f * (1.f - fsT);
     m_hits.clear();
     m_inputRect = {};
+    m_attachRect = {};
 
-    ren.drawRect({0.f, 0.f, 1280.f, 720.f}, nxui::Color(0.f, 0.f, 0.f, 0.35f * a));
+    ren.drawRect({0.f, 0.f, 1280.f, 720.f}, nxui::Color(0.f, 0.f, 0.f, (0.35f + 0.50f * fsT) * a));
     const nxui::Rect p = panelRect();
-    ren.drawRoundedRect(p, m_view == View::Chat ? bgPrimary(a) : bgSecondary(a), 14.f);
-    ren.drawRoundedRectOutline(p, bgTertiary(a), 14.f, 1.f);
+    const bool split = splitViewShown();
+    ren.drawRoundedRect(p, (!split && m_view == View::Chat) ? bgPrimary(a) : bgSecondary(a), rad);
+    if (rad > 0.5f) ren.drawRoundedRectOutline(p, bgTertiary(a), rad, 1.f);
 
     using S = DiscordService::State;
     const S st = m_service->state();
-    const nxui::Rect body{p.x, p.y + kTopH, kPanelW, kPanelH - kTopH};
+    const nxui::Rect body{p.x, p.y + kTopH, p.width, p.height - kTopH};
     if (st == S::QrLogin) {
-        drawQrView(ren, body, a);
+        drawQrView(ren, {body.x + (body.width - kPanelW) * 0.5f, body.y, kPanelW, body.height}, a);
+        drawTopBar(ren, p, a, p.width);
+    } else if (split) {
+        const float leftW = kFsSplitX;
+        // Server rail + DM/channel list + user footer on the left
+        ren.drawRect({p.x, p.y, kRailW, p.height - kMeH}, bgTertiary(a));
+        ren.drawRect({p.x + kRailW, p.y, kFsListW, p.height - kMeH}, bgSecondary(a));
+        drawRail(ren, {p.x, p.y, kRailW, p.height - kMeH}, a);
+        drawRows(ren, {p.x + kRailW, body.y, kFsListW, body.height - kMeH}, a);
+        drawMe(ren, {p.x, p.y + p.height - kMeH, leftW, kMeH}, a);
+        drawTopBar(ren, p, a, leftW);
+
+        // Right chat pane
+        const float chatX = p.x + leftW;
+        const float chatW = p.width - leftW;
+        if (chatW > 40.f) {
+            const float chatA = a * std::clamp((m_fsAnim - 0.12f) / 0.55f, 0.f, 1.f);
+            const nxui::Rect pane{chatX, p.y, chatW, p.height};
+            ren.pushClipRect(pane);
+            ren.drawRect(pane, bgPrimary(chatA));
+            ren.drawRect({chatX, p.y, 1.f, p.height}, rgb(31, 32, 35, chatA));
+            if (m_chat != 0) {
+                drawChat(ren, {chatX, p.y + kTopH, chatW, p.height - kTopH - kInputH}, chatA);
+                drawChatHeader(ren, pane, chatA);
+            } else {
+                const float cx = chatX + chatW * 0.5f;
+                const float cy = p.y + p.height * 0.5f;
+                if (m_mark.valid())
+                    ren.drawTexture(&m_mark, {cx - 32.f, cy - 58.f, 64.f, 64.f}, nxui::Color::white().withAlpha(0.28f * chatA));
+                const nxui::Vec2 m = m_font->measure(m_selectChatLabel);
+                ren.drawText(m_selectChatLabel, {cx - m.x * 0.42f, cy + 20.f}, m_font, textMuted(chatA), 0.84f);
+            }
+            ren.popClipRect();
+        }
     } else if (m_view == View::Chat) {
-        drawChat(ren, {body.x, body.y, body.width, body.height - kInputH}, a);
+        drawChat(ren, {body.x, body.y, kPanelW, body.height - kInputH}, a);
+        drawTopBar(ren, p, a, kPanelW);
     } else if (railShown()) {
         // The server bar down the left, the DMs or channels beside it.
-        ren.drawRoundedRect({p.x, p.y, kRailW + 16.f, kPanelH - kMeH}, bgTertiary(a), 14.f);
-        ren.drawRect({p.x + kRailW, p.y, 16.f, kPanelH - kMeH}, bgSecondary(a));
-        drawRail(ren, {p.x, p.y, kRailW, kPanelH - kMeH}, a);
+        ren.drawRoundedRect({p.x, p.y, kRailW + 16.f, p.height - kMeH}, bgTertiary(a), rad);
+        ren.drawRect({p.x + kRailW, p.y, 16.f, p.height - kMeH}, bgSecondary(a));
+        drawRail(ren, {p.x, p.y, kRailW, p.height - kMeH}, a);
         drawRows(ren, {p.x + kRailW, body.y, kPanelW - kRailW, body.height - kMeH}, a);
-        drawMe(ren, {p.x, p.y + kPanelH - kMeH, kPanelW, kMeH}, a);
+        drawMe(ren, {p.x, p.y + p.height - kMeH, kPanelW, kMeH}, a);
+        drawTopBar(ren, p, a, kPanelW);
     } else {
-        drawRows(ren, body, a);
+        drawRows(ren, {body.x, body.y, kPanelW, body.height}, a);
+        drawTopBar(ren, p, a, kPanelW);
     }
-    drawTopBar(ren, p, a); // last: its shadow falls over the list
+    drawFsHint(ren, p);
 }
 
 void DiscordPanel::handleTouch(const nxui::Input& in) {
     if (!m_active || !m_service) return;
     const float tx = in.touchX(), ty = in.touchY();
+    const nxui::Rect p = panelRect();
+    const float rightEdge = p.x + p.width;
+    if (m_fsHint) {
+        if (in.touchDown()) dismissFsHint();
+        return;
+    }
     if (in.touchDown()) {
-        if (tx > kPanelX + kPanelW) { // a tap beside the panel closes it
+        if (!m_fullscreen && tx > rightEdge) { // a tap beside the drawer closes it
             hide();
             return;
         }
         m_touchDragging = false;
-        m_touchScrollStart = m_view == View::Chat ? m_chatScroll : m_scroll;
+        m_touchScrollStart = (m_view == View::Chat || (splitViewShown() && tx >= p.x + kFsSplitX)) ? m_chatScroll : m_scroll;
     }
     if (!in.isTouching() && !in.touchUp()) return;
-    if (in.touchStartX() > kPanelX + kPanelW) return;
+    if (!m_fullscreen && in.touchStartX() > rightEdge) return;
     if (std::abs(in.touchDeltaY()) > 14.f) m_touchDragging = true;
     if (m_touchDragging) {
-        if (m_view == View::Chat) {
+        const bool inChat = m_view == View::Chat || (splitViewShown() && in.touchStartX() >= p.x + kFsSplitX);
+        if (inChat) {
             m_chatScroll = std::max(0.f, m_touchScrollStart + in.touchDeltaY());
         } else {
             m_scroll = std::max(0.f, m_touchScrollStart - in.touchDeltaY());
@@ -1443,7 +1701,11 @@ void DiscordPanel::handleTouch(const nxui::Input& in) {
         back();
         return;
     }
-    if (m_view == View::Chat && m_inputRect.width > 0.f && inside(m_inputRect, tx, ty)) {
+    if ((m_view == View::Chat || splitViewShown()) && m_attachRect.width > 0.f && inside(m_attachRect, tx, ty)) {
+        if (m_chat && m_cb.onAttach) m_cb.onAttach(m_chat, m_chatName);
+        return;
+    }
+    if ((m_view == View::Chat || splitViewShown()) && m_inputRect.width > 0.f && inside(m_inputRect, tx, ty)) {
         if (m_chat && m_cb.onReply) m_cb.onReply(m_chat, m_chatName);
         return;
     }

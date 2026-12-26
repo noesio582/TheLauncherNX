@@ -1006,6 +1006,28 @@ void DiscordService::send(Snowflake channelId, const std::string& raw) {
     });
 }
 
+void DiscordService::sendFile(Snowflake channelId, const std::string& path, const std::string& raw) {
+    if (!m_store || !channelId || path.empty()) return;
+    const std::string text = Str::Trim(raw);
+    Message m;
+    m.id = Str::SnowflakeFromMs(Platform::NowMs()) | 0x3FFFFF;
+    m.channelId = channelId;
+    m.author = m_store->me;
+    m.content = text;
+    m.nonce = Api::NewNonce();
+    Attachment a;
+    const size_t slash = path.find_last_of("/\\");
+    a.filename = slash == std::string::npos ? path : path.substr(slash + 1);
+    m.attachments.push_back(a);
+    const std::string nonce = m.nonce;
+    m_store->AddLocalEcho(std::move(m));
+    Store* store = m_store.get();
+    Api::UploadFile(channelId, path, text, nonce, [store, nonce, channelId](bool ok, Message sent, const std::string&) {
+        if (ok) store->ConfirmSent(nonce, std::move(sent));
+        else store->MarkFailed(channelId, nonce);
+    });
+}
+
 void DiscordService::noteAlert(const Store::Change& ch, yyjson_val* d) {
     const Channel* c = m_store->FindChannel(ch.channelId);
     if (myStatus() == "dnd" || !c || m_store->ChannelMuted(*c)) {

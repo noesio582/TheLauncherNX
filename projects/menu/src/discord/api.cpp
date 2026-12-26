@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <mutex>
 #include <thread>
 
@@ -42,11 +43,12 @@ std::string Token() {
 int Generation() { return g_gen.load(); }
 
 Http::Response Call(const std::string& method, const std::string& path, const std::string& body,
-                    const std::string& tokenOverride) {
+                    const std::string& tokenOverride, const std::string& contentType, long timeoutMs) {
     Http::Request req;
     req.method = method;
     req.url = Str::StartsWith(path, "http") ? path : std::string(kBase) + path;
     req.body = body;
+    req.timeoutMs = timeoutMs;
     std::string token = tokenOverride.empty() ? Token() : tokenOverride;
     if (!token.empty()) req.headers.push_back("Authorization: " + token);
     req.headers.push_back(std::string("User-Agent: ") + Client::kUserAgent);
@@ -55,7 +57,7 @@ Http::Response Call(const std::string& method, const std::string& path, const st
     req.headers.push_back("Origin: https://discord.com");
     req.headers.push_back("Referer: https://discord.com/channels/@me");
     if (!body.empty() || method == "POST" || method == "PATCH" || method == "PUT")
-        req.headers.push_back("Content-Type: application/json");
+        req.headers.push_back("Content-Type: " + contentType);
 
     Http::Response res;
     for (int attempt = 0; attempt < 3; attempt++) {
@@ -133,6 +135,58 @@ void SendMessage(Snowflake channel, const std::string& content, const std::strin
         } else {
             err = ErrorText(r);
         }
+        PostIfCurrent(gen, [cb, ok, m = std::move(m), err]() mutable { cb(ok, std::move(m), err); });
+    });
+}
+
+void UploadFile(Snowflake channel, const std::string& path, const std::string& content, const std::string& nonce,
+                std::function<void(bool, Message, const std::string&)> cb) {
+    int gen = g_gen.load();
+    Async::Run(Async::Pool::Api, [=] {
+        std::string data, err;
+        if (FILE* f = std::fopen(path.c_str(), "rb")) {
+            char buf[64 * 1024];
+            size_t n;
+            while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) data.append(buf, n);
+            std::fclose(f);
+        } else {
+            err = "Could not read the file.";
+        }
+        const size_t slash = path.find_last_of("/\\");
+        std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+        for (char& c : name)
+            if (c == '"' || c == '\\' || static_cast<unsigned char>(c) < 0x20) c = '_';
+        const size_t dot = name.find_last_of('.');
+        const std::string ext = dot == std::string::npos ? std::string() : Str::Lower(name.substr(dot + 1));
+        const char* type = ext == "jpg" || ext == "jpeg" ? "image/jpeg" : ext == "png" ? "image/png"
+                         : ext == "gif" ? "image/gif" : ext == "mp4" ? "video/mp4" : ext == "txt" ? "text/plain"
+                         : "application/octet-stream";
+        const std::string b = "----TheLauncherNX" + nonce;
+        std::string body = "--" + b + "\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
+                           "Content-Type: application/json\r\n\r\n{\"content\":" + Str::Json(content) +
+                           ",\"nonce\":" + Str::Json(nonce) + ",\"attachments\":[{\"id\":\"0\",\"filename\":" +
+                           Str::Json(name) + "}]}\r\n--" + b +
+                           "\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"" + name + "\"\r\n"
+                           "Content-Type: " + type + "\r\n\r\n";
+        body.reserve(body.size() + data.size() + b.size() + 8);
+        body += data;
+        std::string().swap(data);
+        body += "\r\n--" + b + "--\r\n";
+        Message m;
+        bool ok = false;
+        if (err.empty()) {
+            // 2 minutes: a 10 MB clip over the console's Wi-Fi.
+            Http::Response r = Call("POST", Str::Format("/channels/%llu/messages", (unsigned long long)channel), body,
+                                    "", "multipart/form-data; boundary=" + b, 120000);
+            ok = r.Ok();
+            if (ok) {
+                auto doc = J::Parse(r.body);
+                m = Parse::MessageObj(J::Root(doc));
+            } else {
+                err = ErrorText(r);
+            }
+        }
+        LOG("upload %s: %s", name.c_str(), ok ? "sent" : err.c_str());
         PostIfCurrent(gen, [cb, ok, m = std::move(m), err]() mutable { cb(ok, std::move(m), err); });
     });
 }

@@ -23,6 +23,8 @@ public:
     struct Callbacks {
         std::function<void()> onClosed;
         std::function<void(Snowflake channelId, const std::string& name)> onReply;
+        std::function<void(Snowflake channelId, const std::string& name)> onAttach;
+        std::function<void()> onFsHintDismissed;
         std::function<void()> onNavigate;  // sounds
         std::function<void()> onActivate;
         std::function<void()> onUserTokenLogin;
@@ -35,9 +37,25 @@ public:
     void setLogoPath(std::string path) { m_logoPath = std::move(path); }
     void setService(DiscordService* s) { m_service = s; }
     void setCallbacks(Callbacks cb) { m_cb = std::move(cb); }
+    void setFullscreenButtonLabel(std::string label) { m_fsBtnLabel = std::move(label); }
+    void setFullscreenHintText(std::string line1, std::string line2, std::string acceptLabel) {
+        m_fsHintLine1 = std::move(line1);
+        m_fsHintLine2 = std::move(line2);
+        m_fsHintAccept = std::move(acceptLabel);
+    }
+    void setUiLabels(std::string fsLabel, std::string winLabel, std::string selectChatLabel) {
+        m_fsChipLabel = std::move(fsLabel);
+        m_winChipLabel = std::move(winLabel);
+        m_selectChatLabel = std::move(selectChatLabel);
+    }
 
-    void show();
+    void show(bool showFsHint = false);
     void hide();
+    void toggleFullscreen();
+    void dismissFsHint();
+    bool isFullscreen() const { return m_fullscreen; }
+    bool isFsHintActive() const { return m_fsHint; }
+    Snowflake activeChat() const { return m_chat; }
     bool isActive() const { return m_active || m_anim > 0.001f; }
     bool isOpen() const { return m_active; } // false as soon as it starts sliding away
     void handleTouch(const nxui::Input& in);
@@ -93,9 +111,10 @@ private:
         return r.kind == Row::Dm || r.kind == Row::Account || r.kind == Row::Button || r.kind == Row::Me
             || r.kind == Row::Channel;
     }
-    // The server bar shows on the home view once signed in.
+    // The server bar shows on the home view once signed in (or always in fullscreen split view).
     bool railShown() const;
-    bool listFocused() const { return !railShown() || m_column == 1; }
+    bool splitViewShown() const;
+    bool listFocused() const { return (!railShown() || m_column == 1) && !(splitViewShown() && m_column == 2); }
     void moveRail(int dir);
     void drawRail(nxui::Renderer& ren, const nxui::Rect& area, float a);
     std::string rowKey(const Row& r) const;
@@ -106,11 +125,13 @@ private:
                     const nxui::Color& ring, float alpha);
     void drawQr(nxui::Renderer& ren, const std::string& text, const nxui::Rect& area, float alpha);
     float rowHeight(const Row& r) const;
-    void drawTopBar(nxui::Renderer& ren, const nxui::Rect& p, float a);
+    void drawTopBar(nxui::Renderer& ren, const nxui::Rect& p, float a, float barW);
+    void drawChatHeader(nxui::Renderer& ren, const nxui::Rect& area, float a);
     void drawRows(nxui::Renderer& ren, const nxui::Rect& area, float a);
     void drawChat(nxui::Renderer& ren, const nxui::Rect& area, float a);
     void drawMe(nxui::Renderer& ren, const nxui::Rect& area, float a);
     void drawQrView(nxui::Renderer& ren, const nxui::Rect& area, float a);
+    void drawFsHint(nxui::Renderer& ren, const nxui::Rect& p);
 
     DiscordService* m_service = nullptr;
     nxui::Font* m_font = nullptr;
@@ -122,6 +143,18 @@ private:
 
     bool m_active = false;
     float m_anim = 0.f;
+    bool m_fullscreen = false;
+    float m_fsAnim = 0.f;
+    bool m_fsHint = false;
+    float m_fsHintAnim = 0.f;
+    std::string m_fsBtnLabel = "L";
+    std::string m_fsHintLine1 = "Press L again";
+    std::string m_fsHintLine2 = "to use in fullscreen";
+    std::string m_fsHintAccept = "Accept";
+    std::string m_fsChipLabel = "Fullscreen";
+    std::string m_winChipLabel = "Windowed";
+    std::string m_selectChatLabel = "Select a conversation";
+    float m_chatWrapW = 0.f;
     View m_view = View::Home;
     std::vector<Row> m_rows;
     int m_sel = -1;
@@ -154,7 +187,7 @@ private:
 
     // Touch: where each row was drawn last frame, and a drag in progress.
     std::vector<std::pair<int, nxui::Rect>> m_hits;
-    nxui::Rect m_backRect{}, m_inputRect{};
+    nxui::Rect m_backRect{}, m_inputRect{}, m_attachRect{};
     float m_touchScrollStart = 0.f;
     bool m_touchDragging = false;
 

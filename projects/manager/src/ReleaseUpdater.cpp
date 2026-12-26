@@ -30,6 +30,8 @@ namespace {
 // "HomeNX build <N>" once the frontend zip is uploaded; N is the CI run number.
 constexpr const char* kLatestReleaseUrl =
     "https://api.github.com/repos/noesio582/TheLauncherNX/releases/tags/latest";
+constexpr const char* kBetaReleaseUrl =
+    "https://api.github.com/repos/noesio582/TheLauncherNX/releases/tags/beta";
 constexpr const char* kWorkRoot = "sdmc:/config/TheLauncherNX/update";
 constexpr const char* kArchivePath = "sdmc:/config/TheLauncherNX/update/SwitchU-update.zip";
 constexpr const char* kArchivePartPath = "sdmc:/config/TheLauncherNX/update/SwitchU-update.zip.part";
@@ -681,16 +683,15 @@ void installFiles(const std::vector<std::string>& files,
 
 } // namespace
 
-ReleaseInfo ReleaseUpdater::checkLatest() {
-    std::lock_guard<std::mutex> lock(g_networkMutex);
-    const std::string response = getTextLocked(kLatestReleaseUrl);
-    const auto json = nlohmann::json::parse(response);
-    if (!json.is_object() || json.value("draft", true) || json.value("prerelease", true))
+ReleaseInfo parseReleaseJson(const nlohmann::json& json, bool allowPrerelease, bool fromBetaTag) {
+    if (!json.is_object() || json.value("draft", true))
+        throw std::runtime_error("GitHub did not return a valid release");
+    if (!allowPrerelease && json.value("prerelease", true))
         throw std::runtime_error("GitHub did not return a stable release");
 
     ReleaseInfo release;
     release.name = json.value("name", std::string());
-    // "HomeNX build 57" -> "build 57"; versionParts() reads the digits.
+    // "TheLauncherNX build 57" -> "build 57"; versionParts() reads the digits.
     const std::size_t at = release.name.find("build ");
     release.version = at == std::string::npos ? std::string() : release.name.substr(at);
     // Its version to show ("v2.1"): the notes start with it (CI writes them from VERSION).
@@ -698,6 +699,13 @@ ReleaseInfo ReleaseUpdater::checkLatest() {
         const std::string body = json["body"].get<std::string>();
         if (body.size() > 1 && (body[0] == 'v' || body[0] == 'V') && std::isdigit(static_cast<unsigned char>(body[1])))
             release.label = body.substr(0, std::min(body.find_first_of(" \r\n"), std::size_t{16}));
+    }
+    if (fromBetaTag || json.value("prerelease", false)) {
+        const std::string low = lower(release.label);
+        if (!release.label.empty() && low.find("beta") == std::string::npos)
+            release.label += " (beta)";
+        else if (release.label.empty() && !release.version.empty())
+            release.label = release.version + " (beta)";
     }
     int bestScore = -1;
     if (json.contains("assets") && json["assets"].is_array()) {
@@ -719,12 +727,53 @@ ReleaseInfo ReleaseUpdater::checkLatest() {
         }
     }
     if (release.version.empty() || release.downloadUrl.empty())
-        throw std::runtime_error("The latest TheLauncherNX release has no frontend ZIP yet");
+        throw std::runtime_error("The release has no frontend ZIP yet");
     if (release.downloadSize > kMaxArchiveBytes)
         throw std::runtime_error("GitHub release archive exceeds the safety limit");
-    release.updateAvailable = isNewerVersion(release.version, installedVersion());
-    switchu::FileLog::log("[updater] current=%s latest=%s available=%d size=%lu",
-                          installedVersion().c_str(), release.version.c_str(),
+    return release;
+}
+
+ReleaseInfo ReleaseUpdater::checkLatest(bool includeBeta) {
+    std::lock_guard<std::mutex> lock(g_networkMutex);
+    bool haveStable = false;
+    bool haveBeta = false;
+    ReleaseInfo stable{};
+    ReleaseInfo beta{};
+    std::string lastErr;
+
+    try {
+        const std::string response = getTextLocked(kLatestReleaseUrl);
+        stable = parseReleaseJson(nlohmann::json::parse(response), false, false);
+        haveStable = true;
+    } catch (const std::exception& ex) {
+        lastErr = ex.what();
+        switchu::FileLog::log("[updater] stable check failed: %s", ex.what());
+    }
+
+    if (includeBeta) {
+        try {
+            // Single attempt on beta so a missing 404 beta tag doesn't stall for 6 seconds.
+            const std::string response = getTextOnceLocked(kBetaReleaseUrl);
+            beta = parseReleaseJson(nlohmann::json::parse(response), true, true);
+            haveBeta = true;
+        } catch (const std::exception& ex) {
+            lastErr = ex.what();
+            switchu::FileLog::log("[updater] beta check skipped/failed: %s", ex.what());
+        }
+    }
+
+    if (!haveStable && !haveBeta)
+        throw std::runtime_error(lastErr.empty() ? "The latest TheLauncherNX release has no frontend ZIP yet" : lastErr);
+
+    ReleaseInfo release = haveStable ? stable : beta;
+    if (haveBeta && (!haveStable || isNewerVersion(beta.version, stable.version)))
+        release = beta;
+
+    const std::string current = installedVersion();
+    release.updateAvailable = isNewerVersion(release.version, current);
+    switchu::FileLog::log("[updater] channel=%s current=%s chosen=%s available=%d size=%lu",
+                          includeBeta ? "beta+stable" : "stable",
+                          current.c_str(), release.version.c_str(),
                           release.updateAvailable ? 1 : 0,
                           static_cast<unsigned long>(release.downloadSize));
     return release;

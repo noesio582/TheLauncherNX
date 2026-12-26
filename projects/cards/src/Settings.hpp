@@ -71,7 +71,7 @@ struct Settings {
     int accent = 0;           // the focus colour (see kAccents)
     int glass = 1;            // 0 clear, 1 frosted, 2 dark
     int layout = 0;           // 0 the row, 1 Halo: the chosen game in the middle (Settings > Look > Layout)
-    int style = 1;            // 0 Basic, 1 Material 3 (default), 2 Soft, 3 Snow, 4 Big Picture, 5 Blades, 6 Metro
+    int style = 1;            // 0 Basic, 1 Material 3 (default), 2 Soft, 3 Snow, 4 Big Picture, 5 Blades, 6 Metro, 7 Wii U
     int gameCardDisplay = 0;
     int gameCardIcons = 0;
     bool showInsertedGameCardIcon() const { return gameCardIcons >= 1; }
@@ -129,6 +129,9 @@ struct Settings {
     std::string lastGame;     // the last game (or app) started from here, hex
     long long listsAt = 0;    // when the games and apps were last read in full (seconds since 1970)
     bool perfLog = false;      // sdmc:/config/TheLauncherNX/perf.log: start-up times and slow frames
+    bool betaUpdates = false;  // Check the GitHub "beta" pre-release channel in addition to "latest"
+    bool discordAlerts = true; // Show background Discord message notifications on HOME
+    bool discordFsHintSeen = false; // First-time fullscreen Discord hint shown
     std::string language;     // "es", "ja", ... ("" = the console's)
     std::vector<std::string> order[kMaxPages]; // My order, per page: ids (hex)
 
@@ -317,7 +320,7 @@ struct Settings {
             readField(j, "accent", accent);
             readField(j, "glass", glass);
             readField(j, "style", style);
-            if (style < 0 || style > 6) style = 1; // Wii U disabled for now; fall back to Material 3
+            if (style < 0 || style > 7) style = 1;
             readField(j, "layout", layout);
             layout = std::clamp(layout, 0, 1);
             readField(j, "gameCardDisplay", gameCardDisplay);
@@ -399,6 +402,9 @@ struct Settings {
             readField(j, "lastGame", lastGame);
             readField(j, "listsAt", listsAt);
             readField(j, "perfLog", perfLog);
+            readField(j, "betaUpdates", betaUpdates);
+            readField(j, "discordAlerts", discordAlerts);
+            readField(j, "discordFsHintSeen", discordFsHintSeen);
             readField(j, "language", language);
             const char* const keys[4] = {"orderGames", "orderHomebrew", "orderNintendo", "orderMedia"};
             for (int p = 0; p < 4; ++p) readField(j, keys[p], order[p]);
@@ -438,6 +444,9 @@ struct Settings {
         j["gameCardDisplay"] = gameCardDisplay;
         j["gameCardIcons"] = gameCardIcons;
         j["glyphOverride"] = glyphOverride;
+        j["betaUpdates"] = betaUpdates;
+        j["discordAlerts"] = discordAlerts;
+        j["discordFsHintSeen"] = discordFsHintSeen;
         writeLater(kPath, j.dump(2));
     }
 };

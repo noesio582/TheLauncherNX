@@ -18,7 +18,8 @@ std::string Token();
 int Generation();
 
 Http::Response Call(const std::string& method, const std::string& path, const std::string& body = "",
-                    const std::string& token = "");
+                    const std::string& token = "", const std::string& contentType = "application/json",
+                    long timeoutMs = 20000);
 std::string ErrorText(const Http::Response& r);
 
 using Done = std::function<void(bool ok, const std::string& err)>;
@@ -27,6 +28,9 @@ void FetchMessages(Snowflake channel, Snowflake before, int limit,
                    std::function<void(bool ok, std::vector<Message> msgs, const std::string& err)> cb);
 void SendMessage(Snowflake channel, const std::string& content, const std::string& nonce, Snowflake replyTo,
                  bool pingReply, std::function<void(bool ok, Message m, const std::string& err)> cb);
+// Sends a file from the SD card as a message, with optional text. Reads it on the worker.
+void UploadFile(Snowflake channel, const std::string& path, const std::string& content, const std::string& nonce,
+                std::function<void(bool ok, Message m, const std::string& err)> cb);
 void EditMessage(Snowflake channel, Snowflake id, const std::string& content, Done cb);
 void DeleteMessage(Snowflake channel, Snowflake id, Done cb);
 void React(Snowflake channel, Snowflake id, const std::string& emojiParam, bool add, Done cb);

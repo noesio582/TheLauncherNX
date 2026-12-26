@@ -39,7 +39,7 @@ public:
     static std::string installedVersion();
     static std::string displayVersion(); // "v2.1" when the build wrote one, else "build N"
 
-    static ReleaseInfo checkLatest();
+    static ReleaseInfo checkLatest(bool includeBeta = false);
     static UpdateInstallResult install(const ReleaseInfo& release,
                                        bool preserveDisabledOverride,
                                        std::atomic<float>& downloadProgress,

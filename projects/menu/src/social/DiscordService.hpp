@@ -120,6 +120,8 @@ public:
     std::vector<Line> lines(Snowflake channelId, size_t max = 40) const;
     bool loading(Snowflake channelId) const;
     void send(Snowflake channelId, const std::string& text);
+    // A file from the SD card. The caller checks Discord's size limit first.
+    void sendFile(Snowflake channelId, const std::string& path, const std::string& text = "");
 
     // HOME's alerts: the newest DM or mention since the last take (none in Do
     // Not Disturb or from a muted channel).
