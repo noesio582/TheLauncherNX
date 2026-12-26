@@ -1,6 +1,5 @@
-"""CardsNX: the white glyphs its buttons draw (projects/cards/romfs/icons) and
-its app icon (projects/cards/icon.jpg). Drawn 4x and scaled down, so the edges
-are smooth.
+"""TheLauncherNX: the white glyphs its buttons draw (projects/cards/romfs/icons).
+Drawn 4x and scaled down, so the edges are smooth.
 
     python tools/make_cards_icons.py
 """
@@ -551,23 +550,8 @@ def save_tile(im, name):
 
 
 def app_icon():
-    # three box-art cards fanned out on a dusky blue tile
-    n = 1024
-    im = Image.new("RGB", (n, n), (34, 40, 74))
-    top = Image.new("RGB", (n, n // 2), (64, 76, 140))
-    mask = Image.linear_gradient("L").resize((n, n // 2)).transpose(Image.FLIP_TOP_BOTTOM)
-    im.paste(top, (0, 0), mask)
-    for angle, dx, col in ((14, 150, (255, 140, 110)), (-14, -150, (110, 200, 255)), (0, 0, (255, 255, 255))):
-        card = Image.new("RGBA", (360, 540), (0, 0, 0, 0))
-        cd = ImageDraw.Draw(card)
-        cd.rounded_rectangle([0, 0, 359, 539], radius=48, fill=col + (255,))
-        if col == (255, 255, 255):
-            cd.rounded_rectangle([0, 0, 359, 539], radius=48, outline=(255, 255, 255, 255), width=14)
-            cd.rounded_rectangle([28, 28, 331, 511], radius=30, fill=(90, 110, 220, 255))
-            cd.polygon([(140, 200), (240, 270), (140, 340)], fill=(255, 255, 255, 255))
-        card = card.rotate(angle, resample=Image.BICUBIC, expand=True)
-        im.paste(card, ((n - card.width) // 2 + dx, (n - card.height) // 2 + 30), card)
-    im.resize((256, 256), Image.LANCZOS).save(os.path.join(ROOT, "icon.jpg"), quality=95)
+    # projects/cards/icon.jpg is the custom TheLauncherNX icon; do not overwrite it here.
+    pass
 
 
 if __name__ == "__main__":
@@ -585,4 +569,3 @@ if __name__ == "__main__":
                      ("friends", sys_friends), ("controllers", sys_controllers), ("browser", sys_browser),
                      ("settings", sys_settings)]:
         save_tile(fn(), name)
-    app_icon()
