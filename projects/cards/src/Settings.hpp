@@ -82,8 +82,9 @@ struct Settings {
     bool showTemp = false;       // the chip's temperature in the status pill (optional)
     bool showBell = false;       // notifications bell chip in the status pill (optional)
     bool showNowPlaying = false; // Now Playing chip in the status pill (optional, off by default)
+    bool showController = true;  // Active controller type tile in the status bar
     bool statusBarV2 = false;    // migration flag for clean 2-chip default (user+clock, battery)
-    std::vector<std::string> statusBarOrder = {"user", "nowplaying", "players", "bell", "battery", "free", "temp"};
+    std::vector<std::string> statusBarOrder = {"user", "controller", "nowplaying", "players", "bell", "battery", "free", "temp"};
     std::vector<std::string> sidebarOrder = {"discord", "page:0", "page:1", "page:2", "page:3", "music", "power", "settings"};
     std::vector<std::string> sidebarHidden;
     bool titlePics = true;    // a 3D picture by the game's name in the panel
@@ -183,13 +184,13 @@ struct Settings {
 
     void normalizeStatusBar() {
         auto validId = [](const std::string& id) {
-            return id == "user" || id == "nowplaying" || id == "players" || id == "bell"
+            return id == "user" || id == "controller" || id == "nowplaying" || id == "players" || id == "bell"
                 || id == "battery" || id == "free" || id == "temp";
         };
         std::vector<std::string> out;
         for (const auto& id : statusBarOrder)
             if (validId(id) && std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id);
-        for (const char* def : {"user", "nowplaying", "players", "bell", "battery", "free", "temp"})
+        for (const char* def : {"user", "controller", "nowplaying", "players", "bell", "battery", "free", "temp"})
             if (std::find(out.begin(), out.end(), def) == out.end()) out.push_back(def);
         statusBarOrder = std::move(out);
     }
@@ -345,6 +346,7 @@ struct Settings {
                 statusBarV2 = true;
             }
             readField(j, "statusBarOrder", statusBarOrder);
+            readField(j, "showController", showController);
             readField(j, "sidebarOrder", sidebarOrder);
             readField(j, "sidebarHidden", sidebarHidden);
             readField(j, "titlePics", titlePics);
@@ -421,7 +423,7 @@ struct Settings {
                             {"sounds", sounds}, {"soundVolume", soundVolume}, {"players", players},
                             {"motion", motion}, {"bgMotion", bgMotion}, {"startPage", startPage}, {"pageOrder", pageOrder},
                             {"sortOrder", sort}, {"haze", haze}, {"boxArt", boxArt}, {"accent", accent},
-                            {"glass", glass}, {"style", style}, {"layout", layout}, {"launchStyle", launchStyle}, {"clock24", clock24}, {"showFree", showFree}, {"showTemp", showTemp}, {"showBell", showBell}, {"showNowPlaying", showNowPlaying}, {"statusBarV2", statusBarV2}, {"statusBarOrder", statusBarOrder}, {"sidebarOrder", sidebarOrder}, {"sidebarHidden", sidebarHidden}, {"titlePics", titlePics}, {"mediaIn", mediaIn}, {"mediaOut", mediaOut}, {"gamesIn", gamesIn}, {"gamesOut", gamesOut}, {"fullCards", fullCards}, {"nroHash", nroHash}, {"titles", titles}, {"askUser", askUser}, {"panelApp", panelApp},
+                            {"glass", glass}, {"style", style}, {"layout", layout}, {"launchStyle", launchStyle}, {"clock24", clock24}, {"showFree", showFree}, {"showTemp", showTemp}, {"showBell", showBell}, {"showNowPlaying", showNowPlaying}, {"showController", showController}, {"statusBarV2", statusBarV2}, {"statusBarOrder", statusBarOrder}, {"sidebarOrder", sidebarOrder}, {"sidebarHidden", sidebarHidden}, {"titlePics", titlePics}, {"mediaIn", mediaIn}, {"mediaOut", mediaOut}, {"gamesIn", gamesIn}, {"gamesOut", gamesOut}, {"fullCards", fullCards}, {"nroHash", nroHash}, {"titles", titles}, {"askUser", askUser}, {"panelApp", panelApp},
                             {"lockScreen", lockScreen}, {"lockOffWhenDocked", lockOffWhenDocked}, {"lockMusic", lockMusic}, {"keepHomebrew", keepHomebrew}, {"hbPath", hbPath}, {"hbHost", hbHost}, {"hiddenCards", hiddenCards}, {"sheetBack", sheetBack}, {"sheetBackRow", sheetBackRow}, {"hiddenPages", hiddenPages}, {"switube", switube}, {"spotify", spotify}, {"autoPlayMusic", autoPlayMusic}, {"autoPlayPlaylist", autoPlayPlaylist}, {"nativeKeyboard", nativeKeyboard}, {"mapDiscord", mapDiscord}, {"mapQuick", mapQuick}, {"mapSearch", mapSearch}, {"mapPages", mapPages}, {"recentTimes", recentTimes}, {"deckPlay", deckPlay}, {"picturesAt", picturesAt}, {"achSeenAt", achSeenAt},{"intro2", introDone}, {"wallpaper", wallpaper}, {"names", names},
                             {"sheetOrder", sheetOrder}, {"user", user}, {"lastGame", lastGame}, {"listsAt", listsAt}, {"perfLog", perfLog}, {"language", language},
                             {"orderGames", order[0]}, {"orderHomebrew", order[1]}, {"orderNintendo", order[2]},

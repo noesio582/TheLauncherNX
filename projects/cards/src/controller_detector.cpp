@@ -132,6 +132,33 @@ ControllerGlyphProfile ControllerDetector::detectedProfile() const {
     return det;
 }
 
+ActiveControllerKind ControllerDetector::activeKind() const {
+    if (!m_initialized) return ActiveControllerKind::JoyConPair;
+    mutexLock(&m_mutex);
+    const GlyphOverride ov = m_override;
+    const ActiveControllerKind kind = m_kind;
+    mutexUnlock(&m_mutex);
+    if (ov == GlyphOverride::Xbox) return ActiveControllerKind::Xbox;
+    if (ov == GlyphOverride::PlayStation) return ActiveControllerKind::PlayStation;
+    if (ov == GlyphOverride::WiiRemote) return ActiveControllerKind::WiiRemote;
+    return kind;
+}
+
+SingleJoyConSide ControllerDetector::singleJoyConSide() const {
+    if (!m_initialized) return SingleJoyConSide::None;
+    mutexLock(&m_mutex);
+    const GlyphOverride ov = m_override;
+    const SingleJoyConSide side = m_singleSide;
+    mutexUnlock(&m_mutex);
+    if (ov != GlyphOverride::Auto && ov != GlyphOverride::Switch)
+        return SingleJoyConSide::None;
+    return side;
+}
+
+bool ControllerDetector::isSingleJoyCon() const {
+    return singleJoyConSide() != SingleJoyConSide::None;
+}
+
 std::string ControllerDetector::detectedDeviceName() const {
     if (!m_initialized) return {};
     mutexLock(&m_mutex);
@@ -192,6 +219,9 @@ void ControllerDetector::threadEntry(void* arg) {
 
 void ControllerDetector::refreshActiveController(bool hasHidsys, bool hasSetsys, bool hasBtm) {
     bool isHandheld = false;
+    HidNpadIdType activeNpad = HidNpadIdType_No1;
+    bool haveActiveNpad = false;
+    u32 style = 0;
     BtdrvAddress targetMac{};
     std::string fallbackName;
 
@@ -199,33 +229,78 @@ void ControllerDetector::refreshActiveController(bool hasHidsys, bool hasSetsys,
     if (hasHidsys) {
         u32 lastNpad = 0;
         if (R_SUCCEEDED(hidsysGetLastActiveNpad(&lastNpad))) {
+            activeNpad = static_cast<HidNpadIdType>(lastNpad);
+            haveActiveNpad = true;
             if (lastNpad == HidNpadIdType_Handheld) {
                 isHandheld = true;
-            } else {
-                HidsysUniquePadId pads[4]{};
-                s32 padCount = 0;
-                if (R_SUCCEEDED(hidsysGetUniquePadsFromNpad(static_cast<HidNpadIdType>(lastNpad), pads, 4, &padCount))) {
-                    for (s32 i = 0; i < padCount; ++i) {
-                        HidNpadInterfaceType iface = HidNpadInterfaceType_Rail;
-                        if (R_SUCCEEDED(hidsysGetUniquePadInterface(pads[i], &iface)) && iface == HidNpadInterfaceType_Bluetooth) {
-                            BtdrvAddress addr{};
-                            if (R_SUCCEEDED(hidsysGetUniquePadBluetoothAddress(pads[i], &addr)) && !macZero(addr)) {
-                                targetMac = addr;
-                                break;
-                            }
-                        }
-                    }
-                }
             }
         }
     }
 
-    if (isHandheld) {
+    if (!isHandheld) {
+        if (haveActiveNpad) {
+            style = hidGetNpadStyleSet(activeNpad);
+        }
+        if (style == 0) {
+            for (int id = HidNpadIdType_No1; id <= HidNpadIdType_No8; ++id) {
+                const u32 st = hidGetNpadStyleSet(static_cast<HidNpadIdType>(id));
+                if (st != 0) {
+                    activeNpad = static_cast<HidNpadIdType>(id);
+                    style = st;
+                    break;
+                }
+            }
+        }
+        if (style == 0) {
+            const u32 hh = hidGetNpadStyleSet(HidNpadIdType_Handheld);
+            if (hh & HidNpadStyleTag_NpadHandheld) {
+                isHandheld = true;
+                style = hh;
+            }
+        }
+    }
+
+    if (!isHandheld && (style & (HidNpadStyleTag_NpadJoyLeft | HidNpadStyleTag_NpadJoyRight))) {
+        const SingleJoyConSide side = (style & HidNpadStyleTag_NpadJoyLeft)
+            ? SingleJoyConSide::Left : SingleJoyConSide::Right;
+        HidNpadJoyHoldType hold = HidNpadJoyHoldType_Horizontal;
+        hidGetNpadJoyHoldType(&hold);
+        const ActiveControllerKind kind = (hold == HidNpadJoyHoldType_Vertical)
+            ? ActiveControllerKind::JoyConSingleVert : ActiveControllerKind::JoyConSingleHoriz;
         mutexLock(&m_mutex);
         m_detected = ControllerGlyphProfile::Switch;
+        m_kind = kind;
+        m_singleSide = side;
+        m_detectedName = side == SingleJoyConSide::Left ? "Joy-Con (L)" : "Joy-Con (R)";
+        mutexUnlock(&m_mutex);
+        return;
+    }
+
+    if (isHandheld || (style & HidNpadStyleTag_NpadHandheld)) {
+        mutexLock(&m_mutex);
+        m_detected = ControllerGlyphProfile::Switch;
+        m_kind = ActiveControllerKind::JoyConPair;
+        m_singleSide = SingleJoyConSide::None;
         m_detectedName = "Handheld";
         mutexUnlock(&m_mutex);
         return;
+    }
+
+    if (hasHidsys && style != 0) {
+        HidsysUniquePadId pads[4]{};
+        s32 padCount = 0;
+        if (R_SUCCEEDED(hidsysGetUniquePadsFromNpad(activeNpad, pads, 4, &padCount))) {
+            for (s32 i = 0; i < padCount; ++i) {
+                HidNpadInterfaceType iface = HidNpadInterfaceType_Rail;
+                if (R_SUCCEEDED(hidsysGetUniquePadInterface(pads[i], &iface)) && iface == HidNpadInterfaceType_Bluetooth) {
+                    BtdrvAddress addr{};
+                    if (R_SUCCEEDED(hidsysGetUniquePadBluetoothAddress(pads[i], &addr)) && !macZero(addr)) {
+                        targetMac = addr;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     // 2. If hidsys gave no active BT MAC (e.g. just booted before first button press),
@@ -273,8 +348,15 @@ void ControllerDetector::refreshActiveController(bool hasHidsys, bool hasSetsys,
     }
 
     if (macZero(targetMac)) {
+        const ActiveControllerKind fallbackKind = (style & HidNpadStyleTag_NpadJoyDual)
+            ? ActiveControllerKind::JoyConPair
+            : (style & HidNpadStyleTag_NpadFullKey)
+                ? ActiveControllerKind::ProController
+                : ActiveControllerKind::JoyConPair;
         mutexLock(&m_mutex);
         m_detected = ControllerGlyphProfile::Switch;
+        m_kind = fallbackKind;
+        m_singleSide = SingleJoyConSide::None;
         m_detectedName.clear();
         mutexUnlock(&m_mutex);
         return;
@@ -344,8 +426,25 @@ void ControllerDetector::refreshActiveController(bool hasHidsys, bool hasSetsys,
 
     if (devName.empty()) devName = fallbackName;
 
+    const ControllerGlyphProfile det = classifyController(devName, vid, pid);
+    const std::string low = toLowerCopy(devName);
+    ActiveControllerKind kind = ActiveControllerKind::JoyConPair;
+    if (det == ControllerGlyphProfile::Xbox) {
+        kind = ActiveControllerKind::Xbox;
+    } else if (det == ControllerGlyphProfile::PlayStation) {
+        kind = ActiveControllerKind::PlayStation;
+    } else if (det == ControllerGlyphProfile::WiiRemote) {
+        kind = ActiveControllerKind::WiiRemote;
+    } else if ((style & HidNpadStyleTag_NpadJoyDual) || low.find("joy-con") != std::string::npos) {
+        kind = ActiveControllerKind::JoyConPair;
+    } else if ((style & HidNpadStyleTag_NpadFullKey) || !devName.empty()) {
+        kind = ActiveControllerKind::ProController;
+    }
+
     mutexLock(&m_mutex);
-    m_detected = classifyController(devName, vid, pid);
+    m_detected = det;
+    m_kind = kind;
+    m_singleSide = SingleJoyConSide::None;
     m_detectedName = devName;
     mutexUnlock(&m_mutex);
 }

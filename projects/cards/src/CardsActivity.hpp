@@ -7,6 +7,7 @@
 #include <switchu/lock_screen_policy.hpp>
 #include "Switube.hpp"
 #include "NxtifyAuth.hpp"
+#include "controller_detector.hpp"
 
 #include <nxui/Activity.hpp>
 #include <nxui/core/Font.hpp>
@@ -995,6 +996,12 @@ private:
     void drawGameCardGlyph(nxui::Renderer& r, float cx, float cy, float size, const nxui::Color& tint, bool required = false);
     static bool hasMinimalNintendoGlyph(const std::string& action);
     bool drawNintendoGlyph(nxui::Renderer& r, const std::string& action, float cx, float cy, float size, const nxui::Color& tint);
+    std::string mapControllerGlyph(const char* raw) const;
+    bool isPsFaceButton(const char* raw) const;
+    void drawPsFaceGlyph(nxui::Renderer& r, const char* raw, float cx, float cy, float rad, float a, bool useM3Tint = false) const;
+    void drawHomeButtonGlyph(nxui::Renderer& r, ControllerGlyphProfile prof, float cx, float cy, float size, const nxui::Color& ink) const;
+    void drawControllerKindGlyph(nxui::Renderer& r, ActiveControllerKind kind, SingleJoyConSide side, float cx, float cy, float size, const nxui::Color& ink) const;
+    static const char* controllerKindShortLabel(ActiveControllerKind kind);
     bool cardRect(int index, nxui::Rect& card, float& chosen);
     const nxui::Texture* gameIconTexture();
     nxui::Color accent(float a = 1.f) const;

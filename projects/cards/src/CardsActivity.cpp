@@ -5556,20 +5556,32 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
         }
         case kIntroButtons: { // what each button does, two columns (reflecting current remapping)
             centred(m_fHead, "Your buttons", 120.f + rise, ink.withAlpha(ea));
-            const std::string pagesKey = m_settings.mapPages == 1 ? "L R" : "ZL ZR";
+            const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+            const bool wiiRemote = (prof == ControllerGlyphProfile::WiiRemote);
+            const SingleJoyConSide singleSide = ControllerDetector::instance().singleJoyConSide();
+            const bool singleJC = (singleSide != SingleJoyConSide::None);
+            const char* pagesKey = singleJC ? "SL SR" : (wiiRemote || m_settings.mapPages == 1) ? "L R" : "ZL ZR";
             std::vector<std::pair<std::string, std::string>> keys;
             keys.push_back({"A", tr("Play the chosen game")});
             keys.push_back({"+", tr("Its options: pictures, name, page, delete")});
             keys.push_back({pagesKey, tr("Go through the pages")});
-            if (m_settings.mapQuick != Settings::kMapOff)
-                keys.push_back({mapBtnName(m_settings.mapQuick), tr("Quick Settings: music, Wi-Fi, brightness")});
+            if (singleJC) {
+                keys.push_back({singleSide == SingleJoyConSide::Left ? "ZL" : "ZR", tr("Quick Settings: music, Wi-Fi, brightness")});
 #ifdef SWITCHU_MENU
-            if (m_settings.mapDiscord != Settings::kMapOff)
-                keys.push_back({mapBtnName(m_settings.mapDiscord), tr("Discord")});
+                keys.push_back({singleSide == SingleJoyConSide::Left ? "L" : "R", tr("Discord")});
 #endif
-            keys.push_back({mapBtnName(m_settings.mapSearch), tr("Search")});
-            keys.push_back({"X", tr("Close the software that's open")});
-            keys.push_back({"-", tr("Notifications")});
+            } else {
+                if (!wiiRemote && m_settings.mapQuick != Settings::kMapOff)
+                    keys.push_back({mapBtnName(m_settings.mapQuick), tr("Quick Settings: music, Wi-Fi, brightness")});
+#ifdef SWITCHU_MENU
+                if (!wiiRemote && m_settings.mapDiscord != Settings::kMapOff)
+                    keys.push_back({mapBtnName(m_settings.mapDiscord), tr("Discord")});
+#endif
+            }
+            if (!(wiiRemote && (m_settings.mapSearch == Settings::kMapL || m_settings.mapSearch == Settings::kMapR)))
+                keys.push_back({mapBtnName(m_settings.mapSearch), tr("Search")});
+            keys.push_back({wiiRemote ? "-" : "X", tr("Close the software that's open")});
+            if (!wiiRemote) keys.push_back({"-", tr("Notifications")});
             keys.push_back({"HOME", tr("Back here from a game")});
             const int n = static_cast<int>(keys.size());
             for (int i = 0; i < n; ++i) {
@@ -5577,12 +5589,21 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
                 const float x = i % 2 ? 680.f : 180.f, y = 186.f + 78.f * static_cast<float>(i / 2) + 24.f * (1.f - de);
                 const nxui::Rect row{x, y, 420.f, 64.f};
                 frost(r, row, 32.f, nxui::Color(0.12f, 0.13f, 0.18f, 0.9f * de * a));
-                const std::string& key = keys[(size_t)i].first;
-                const float kw = std::max(48.f, measured(m_fPill, key).x + 26.f);
+                const std::string& rawKey = keys[(size_t)i].first;
+                const bool isHome = (rawKey == "HOME");
+                const bool psFace = isPsFaceButton(rawKey.c_str());
+                const std::string shown = (isHome || psFace) ? std::string() : mapControllerGlyph(rawKey.c_str());
+                const float kw = (isHome || psFace) ? 48.f : std::max(48.f, measured(m_fPill, shown).x + 26.f);
                 const nxui::Rect pill{row.x + 12.f, row.y + 12.f, kw, 40.f};
                 r.drawRoundedRect(pill, hue.withAlpha(de * a), 20.f);
-                textMid(r, m_fPill, key, pill.x + (kw - measured(m_fPill, key).x) * 0.5f, pill.y + 20.f,
-                        (md ? m_m3.onPrimary : nxui::Color(0.05f, 0.06f, 0.1f, 1.f)).withAlpha(de * a));
+                const nxui::Color pillInk = (md ? m_m3.onPrimary : nxui::Color(0.05f, 0.06f, 0.1f, 1.f)).withAlpha(de * a);
+                if (isHome) {
+                    drawHomeButtonGlyph(r, prof, pill.x + kw * 0.5f, pill.y + 20.f, 22.f, pillInk);
+                } else if (psFace) {
+                    drawPsFaceGlyph(r, rawKey.c_str(), pill.x + kw * 0.5f, pill.y + 20.f, 8.f, de * a, md);
+                } else {
+                    textMid(r, m_fPill, shown, pill.x + (kw - measured(m_fPill, shown).x) * 0.5f, pill.y + 20.f, pillInk);
+                }
                 textMid(r, m_fBody, fit(m_fBody, keys[(size_t)i].second, row.width - kw - 44.f), pill.x + kw + 16.f, row.y + 32.f,
                         ink.withAlpha(de * a));
             }
@@ -6595,10 +6616,11 @@ void CardsActivity::updateTrophies() {
         m_audio.play("hide_modal");
         return;
     }
-    // L / R: this game (when there's one), all games, each game.
-    if (in.isDown(B::L) || in.isDown(B::R) || in.isDown(B::ZL) || in.isDown(B::ZR)) {
+    // L / R / SL / SR: this game (when there's one), all games, each game.
+    if (in.isDown(B::L) || in.isDown(B::R) || in.isDown(B::ZL) || in.isDown(B::ZR)
+        || in.isDown(B::AnySL) || in.isDown(B::AnySR)) {
         const int first = m_trophyGame.empty() ? 1 : 0;
-        int t = m_trophyTab + (in.isDown(B::R) || in.isDown(B::ZR) ? 1 : -1);
+        int t = m_trophyTab + (in.isDown(B::R) || in.isDown(B::ZR) || in.isDown(B::AnySR) ? 1 : -1);
         if (t > 2) t = first;
         if (t < first) t = 2;
         m_trophyTab = t;
@@ -8498,7 +8520,10 @@ void CardsActivity::updateQuick() {
         }
         return;
     }
-    if (in.isDown(B::B) || in.isDown(B::R) || in.isDown(B::Plus)) {
+    const SingleJoyConSide quickCloseSide = ControllerDetector::instance().singleJoyConSide();
+    const bool quickCloseBtn = (quickCloseSide == SingleJoyConSide::Left && in.isDown(B::ZL))
+                            || (quickCloseSide == SingleJoyConSide::Right && in.isDown(B::ZR));
+    if (in.isDown(B::B) || in.isDown(B::R) || in.isDown(B::Plus) || quickCloseBtn) {
         m_quickOpen = false;
         m_audio.play("hide_modal");
         return;
@@ -10203,12 +10228,16 @@ void CardsActivity::drawMusic(nxui::Renderer& r) {
         icon(r, "search", br.x + 22.f, br.y + br.height * 0.5f, 18.f, ink.withAlpha(a));
         const std::string blbl = tr(m_settings.spotify ? "Browse Spotify" : "Browse YouTube Music");
         textMid(r, m_fPill, fit(m_fPill, blbl, br.width - 96.f, 0.88f), br.x + 42.f, br.y + br.height * 0.5f, ink.withAlpha(a), 0.88f);
-        const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
-        const char* xLbl = prof == ControllerGlyphProfile::Xbox ? "Y" : prof == ControllerGlyphProfile::WiiRemote ? "B" : "X";
+        const bool psX = isPsFaceButton("X");
+        const std::string xLbl = psX ? std::string() : mapControllerGlyph("X");
         const nxui::Rect xPill{br.right() - 36.f, br.y + 9.f, 22.f, 22.f};
         r.drawRoundedRect(xPill, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 11.f);
-        const float xw = measured(m_fBadge, xLbl).x * 0.8f;
-        textMid(r, m_fBadge, xLbl, xPill.x + (xPill.width - xw) * 0.5f, xPill.y + 11.f, ink.withAlpha(a), 0.8f);
+        if (psX) {
+            drawPsFaceGlyph(r, "X", xPill.x + 11.f, xPill.y + 11.f, 5.2f, a, md);
+        } else {
+            const float xw = measured(m_fBadge, xLbl).x * 0.8f;
+            textMid(r, m_fBadge, xLbl, xPill.x + (xPill.width - xw) * 0.5f, xPill.y + 11.f, ink.withAlpha(a), 0.8f);
+        }
     }
 
     // Track list beside the player controls.
@@ -12686,8 +12715,9 @@ bool CardsActivity::updatePopup() {
         auto& in = app().input();
         using B = nxui::Button;
         if (in.isDown(B::Y)) { triggerSwitubeSearch(); return true; }
-        if (in.isDown(B::L) || in.isDown(B::R) || in.isDown(B::ZL) || in.isDown(B::ZR)) {
-            const int dir = (in.isDown(B::R) || in.isDown(B::ZR)) ? 1 : -1;
+        if (in.isDown(B::L) || in.isDown(B::R) || in.isDown(B::ZL) || in.isDown(B::ZR)
+            || in.isDown(B::AnySL) || in.isDown(B::AnySR)) {
+            const int dir = (in.isDown(B::R) || in.isDown(B::ZR) || in.isDown(B::AnySR)) ? 1 : -1;
             switchSwitubeBrowseTab(m_browseTab + dir);
             return true;
         }
@@ -12848,8 +12878,8 @@ bool CardsActivity::updateSheet(float dt) {
         down = downHeld;
     }
     if (up || down || left || right) m_sheetFree = false; // (the chosen row leads the list again)
-    if (in.isDown(B::L) || in.isDown(B::ZL)) { m_sheetEditing = false; goSection(m_sheetSec - 1); }
-    if (in.isDown(B::R) || in.isDown(B::ZR)) { m_sheetEditing = false; goSection(m_sheetSec + 1); }
+    if (in.isDown(B::L) || in.isDown(B::ZL) || in.isDown(B::AnySL)) { m_sheetEditing = false; goSection(m_sheetSec - 1); }
+    if (in.isDown(B::R) || in.isDown(B::ZR) || in.isDown(B::AnySR)) { m_sheetEditing = false; goSection(m_sheetSec + 1); }
     if (in.isDown(B::B)) {
         m_sheetEditing = false;
         if (m_sheetOnRows) {
@@ -14226,8 +14256,13 @@ void CardsActivity::onUpdate(float dt) {
     }
     if (m_discordPanel && m_discordPanel->isActive() && !m_pickOpen) {
         const bool wiiRemote = (ControllerDetector::instance().activeProfile() == ControllerGlyphProfile::WiiRemote);
-        if (m_discordPanel->isOpen() && !wiiRemote && m_settings.mapDiscord != Settings::kMapOff
-            && mappedButtonDown(app().input(), m_settings.mapDiscord)) {
+        const SingleJoyConSide singleSide = ControllerDetector::instance().singleJoyConSide();
+        const bool singleToggle = (singleSide == SingleJoyConSide::Left && app().input().isDown(nxui::Button::L))
+                               || (singleSide == SingleJoyConSide::Right && app().input().isDown(nxui::Button::R));
+        const bool normalToggle = (singleSide == SingleJoyConSide::None && !wiiRemote
+                                && m_settings.mapDiscord != Settings::kMapOff
+                                && mappedButtonDown(app().input(), m_settings.mapDiscord));
+        if (m_discordPanel->isOpen() && (singleToggle || normalToggle)) {
             m_discordPanel->toggleFullscreen();
             return;
         }
@@ -14579,6 +14614,8 @@ void CardsActivity::onUpdate(float dt) {
         }
     }
     const bool wiiRemote = ControllerDetector::instance().activeProfile() == ControllerGlyphProfile::WiiRemote;
+    const SingleJoyConSide singleSide = ControllerDetector::instance().singleJoyConSide();
+    const bool singleJoyCon = (singleSide != SingleJoyConSide::None);
     if (in.isDown(B::Plus)) {
         bool allowOpts = true;
         if (blades()) {
@@ -14606,25 +14643,39 @@ void CardsActivity::onUpdate(float dt) {
         askClose();
     }
     if (in.isDown(B::Minus)) {
-        // When a Wii Remote is active, temporarily use - to close the running game and L/R to switch pages.
+        // When a Wii Remote is active, temporarily use - to close the running game and B/A (MissionControl L/R) to switch pages.
         if (wiiRemote) askClose();
         else (steam() || blades() || metro()) ? openDots() : openNotifications();
     }
-    const bool searchBlockedByWii = wiiRemote && (m_settings.mapSearch == Settings::kMapL || m_settings.mapSearch == Settings::kMapR);
-    if (!searchBlockedByWii && mappedButtonDown(in, m_settings.mapSearch)) openSearch();
-    if (!wiiRemote && m_settings.mapDiscord != Settings::kMapOff && mappedButtonDown(in, m_settings.mapDiscord)) openDiscord(true);
-    if (!wiiRemote && m_settings.mapQuick != Settings::kMapOff && mappedButtonDown(in, m_settings.mapQuick)) openQuick();
     auto stepHub = [&](int dir) {
         if (blades()) switchBlade(dir);
         else if (metro()) switchMetroHub(dir);
         else switchPage(dir);
     };
-    if (wiiRemote || m_settings.mapPages == 1) {
-        if (in.isDown(B::L)) stepHub(-1);
-        if (in.isDown(B::R)) stepHub(1);
+    if (singleJoyCon) {
+        if (m_settings.mapSearch == Settings::kMapY && mappedButtonDown(in, m_settings.mapSearch))
+            openSearch();
+        if (singleSide == SingleJoyConSide::Left) {
+            if (in.isDown(B::L)) openDiscord(true);
+            if (in.isDown(B::ZL)) openQuick();
+        } else {
+            if (in.isDown(B::R)) openDiscord(true);
+            if (in.isDown(B::ZR)) openQuick();
+        }
+        if (in.isDown(B::AnySL)) stepHub(-1);
+        if (in.isDown(B::AnySR)) stepHub(1);
     } else {
-        if (in.isDown(B::ZL)) stepHub(-1);
-        if (in.isDown(B::ZR)) stepHub(1);
+        const bool searchBlockedByWii = wiiRemote && (m_settings.mapSearch == Settings::kMapL || m_settings.mapSearch == Settings::kMapR);
+        if (!searchBlockedByWii && mappedButtonDown(in, m_settings.mapSearch)) openSearch();
+        if (!wiiRemote && m_settings.mapDiscord != Settings::kMapOff && mappedButtonDown(in, m_settings.mapDiscord)) openDiscord(true);
+        if (!wiiRemote && m_settings.mapQuick != Settings::kMapOff && mappedButtonDown(in, m_settings.mapQuick)) openQuick();
+        if (wiiRemote || m_settings.mapPages == 1) {
+            if (in.isDown(B::L)) stepHub(-1);
+            if (in.isDown(B::R)) stepHub(1);
+        } else {
+            if (in.isDown(B::ZL)) stepHub(-1);
+            if (in.isDown(B::ZR)) stepHub(1);
+        }
     }
 }
 
@@ -14806,6 +14857,225 @@ void CardsActivity::drawGridGlyph(nxui::Renderer& r, float cx, float cy, float s
         for (int gx = 0; gx < 2; ++gx)
             r.drawRoundedRect({ox + gx * (sq + gap), oy + gy * (sq + gap), sq, sq},
                               tint.withAlpha(((gx == gy) ? 0.92f : 0.48f) * tint.a), rad);
+}
+
+std::string CardsActivity::mapControllerGlyph(const char* raw) const {
+    const std::string s = raw ? raw : "";
+    if (s == "HOME") return {}; // Drawn as a vector icon via drawHomeButtonGlyph().
+    if (s == "SL") return "SL";
+    if (s == "SR") return "SR";
+    if (s == "SL SR") return "SL / SR";
+    const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+    if (prof == ControllerGlyphProfile::PlayStation) {
+        if (s == "L") return "L1";
+        if (s == "R") return "R1";
+        if (s == "ZL") return "L2";
+        if (s == "ZR") return "R2";
+        if (s == "L R") return "L1 / R1";
+        if (s == "ZL ZR") return "L2 / R2";
+        if (s == "+") return "OPT";
+        if (s == "-") return "SHR";
+    } else if (prof == ControllerGlyphProfile::Xbox) {
+        if (s == "A") return "B";
+        if (s == "B") return "A";
+        if (s == "X") return "Y";
+        if (s == "Y") return "X";
+        if (s == "L") return "LB";
+        if (s == "R") return "RB";
+        if (s == "ZL") return "LT";
+        if (s == "ZR") return "RT";
+        if (s == "L R") return "LB / RB";
+        if (s == "ZL ZR") return "LT / RT";
+        if (s == "+") return "MENU";
+        if (s == "-") return "VIEW";
+    } else if (prof == ControllerGlyphProfile::WiiRemote) {
+        // Horizontal Wii Remote under MissionControl: 2=A, 1=B, B=L, A=R, +=+, -=-.
+        if (s == "A") return "2";
+        if (s == "B") return "1";
+        if (s == "L" || s == "ZL") return "B";
+        if (s == "R" || s == "ZR") return "A";
+        if (s == "L R" || s == "ZL ZR") return "B / A";
+        if (s == "X") return "-";
+        if (s == "Y") return "A";
+        if (s == "+") return "+";
+        if (s == "-") return "-";
+    } else if (prof == ControllerGlyphProfile::WiiNunchuk) {
+        if (s == "X") return "1";
+        if (s == "Y") return "2";
+        if (s == "L") return "C";
+        if (s == "ZL") return "Z";
+    }
+    if (s == "L R") return "L / R";
+    if (s == "ZL ZR") return "ZL / ZR";
+    return s;
+}
+
+bool CardsActivity::isPsFaceButton(const char* raw) const {
+    if (!raw || ControllerDetector::instance().activeProfile() != ControllerGlyphProfile::PlayStation)
+        return false;
+    return (raw[0] == 'A' || raw[0] == 'B' || raw[0] == 'X' || raw[0] == 'Y') && raw[1] == '\0';
+}
+
+void CardsActivity::drawPsFaceGlyph(nxui::Renderer& r, const char* raw, float cx, float cy, float rad, float a, bool useM3Tint) const {
+    if (!raw) return;
+    const float th = std::max(1.6f, rad * 0.34f);
+    const float d = rad * 0.86f;
+    if (raw[0] == 'A') {
+        const nxui::Color col = useM3Tint
+            ? nxui::Color::lerp(m_m3.onSecondaryC, nxui::Color(0.95f, 0.40f, 0.42f, 1.f), 0.58f).withAlpha(a)
+            : nxui::Color(1.f, 0.45f, 0.47f, a);
+        r.drawRoundedRectOutline({cx - rad, cy - rad, rad * 2.f, rad * 2.f}, col, rad, th);
+    } else if (raw[0] == 'B') {
+        const nxui::Color col = useM3Tint
+            ? nxui::Color::lerp(m_m3.onSecondaryC, nxui::Color(0.42f, 0.68f, 0.98f, 1.f), 0.58f).withAlpha(a)
+            : nxui::Color(0.46f, 0.75f, 1.f, a);
+        r.drawLine({cx - d, cy - d}, {cx + d, cy + d}, col, th);
+        r.drawLine({cx + d, cy - d}, {cx - d, cy + d}, col, th);
+    } else if (raw[0] == 'X') {
+        const nxui::Color col = useM3Tint
+            ? nxui::Color::lerp(m_m3.onSecondaryC, nxui::Color(0.28f, 0.84f, 0.66f, 1.f), 0.54f).withAlpha(a)
+            : nxui::Color(0.35f, 0.89f, 0.69f, a);
+        const float top = cy - rad * 0.94f, bot = cy + rad * 0.80f, hw = rad * 1.02f;
+        r.drawLine({cx, top}, {cx + hw, bot}, col, th);
+        r.drawLine({cx + hw, bot}, {cx - hw, bot}, col, th);
+        r.drawLine({cx - hw, bot}, {cx, top}, col, th);
+    } else if (raw[0] == 'Y') {
+        const nxui::Color col = useM3Tint
+            ? nxui::Color::lerp(m_m3.onSecondaryC, nxui::Color(0.92f, 0.52f, 0.82f, 1.f), 0.54f).withAlpha(a)
+            : nxui::Color(0.95f, 0.59f, 0.87f, a);
+        const float s = rad * 0.86f;
+        r.drawRoundedRectOutline({cx - s, cy - s, s * 2.f, s * 2.f}, col, std::max(1.2f, rad * 0.22f), th);
+    }
+}
+
+void CardsActivity::drawHomeButtonGlyph(nxui::Renderer& r, ControllerGlyphProfile prof, float cx, float cy, float size, const nxui::Color& ink) const {
+    const float h = size * 0.5f;
+    const float th = std::max(1.5f, size * 0.11f);
+    if (prof == ControllerGlyphProfile::PlayStation) {
+        // Minimalist PlayStation logo: upright "P" + flat perspective "S" swooshes.
+        const float px = cx - h * 0.22f;
+        r.drawLine({px, cy - h * 0.78f}, {px, cy + h * 0.72f}, ink, th * 1.25f);
+        r.drawRoundedRectOutline({px - th * 0.2f, cy - h * 0.78f, h * 0.66f, h * 0.72f}, ink, h * 0.30f, th * 0.95f);
+        // Perspective base swooshes left & right
+        r.drawLine({cx - h * 0.88f, cy + h * 0.38f}, {px - h * 0.12f, cy + h * 0.16f}, ink, th * 0.95f);
+        r.drawLine({cx - h * 0.88f, cy + h * 0.38f}, {cx - h * 0.24f, cy + h * 0.64f}, ink, th * 0.95f);
+        r.drawLine({px + h * 0.12f, cy + h * 0.44f}, {cx + h * 0.88f, cy + h * 0.20f}, ink, th * 0.95f);
+        r.drawLine({cx + h * 0.88f, cy + h * 0.20f}, {cx + h * 0.34f, cy + h * 0.60f}, ink, th * 0.95f);
+        return;
+    }
+    if (prof == ControllerGlyphProfile::Xbox) {
+        // Minimalist Xbox Guide button: sphere + crossed arcs forming the X emblem.
+        const float rad = h * 0.84f;
+        r.drawRoundedRectOutline({cx - rad, cy - rad, rad * 2.f, rad * 2.f}, ink, rad, th);
+        const float dx = rad * 0.62f, dy = rad * 0.68f;
+        r.drawLine({cx - dx, cy - dy * 0.72f}, {cx + dx * 0.92f, cy + dy * 0.84f}, ink, th * 1.05f);
+        r.drawLine({cx + dx, cy - dy * 0.72f}, {cx - dx * 0.92f, cy + dy * 0.84f}, ink, th * 1.05f);
+        r.drawLine({cx - dx * 0.86f, cy - dy * 0.72f}, {cx, cy - dy * 0.18f}, ink, th * 0.85f);
+        r.drawLine({cx + dx * 0.86f, cy - dy * 0.72f}, {cx, cy - dy * 0.18f}, ink, th * 0.85f);
+        return;
+    }
+    // Switch & Wii: crisp minimalist HOME house icon.
+    const float rw = h * 0.88f, roofY = cy - h * 0.78f, eaveY = cy - h * 0.04f;
+    r.drawLine({cx, roofY}, {cx - rw, eaveY}, ink, th);
+    r.drawLine({cx, roofY}, {cx + rw, eaveY}, ink, th);
+    const nxui::Rect body{cx - h * 0.62f, eaveY - th * 0.25f, h * 1.24f, h * 0.82f};
+    r.drawRoundedRectOutline(body, ink, std::max(1.2f, size * 0.08f), th * 0.92f);
+    r.drawRect({cx - h * 0.17f, body.bottom() - h * 0.42f, h * 0.34f, h * 0.40f}, ink);
+}
+
+const char* CardsActivity::controllerKindShortLabel(ActiveControllerKind kind) {
+    switch (kind) {
+        case ActiveControllerKind::JoyConSingleHoriz: return "Joy-Con H";
+        case ActiveControllerKind::JoyConSingleVert:  return "Joy-Con V";
+        case ActiveControllerKind::JoyConPair:        return "Joy-Con";
+        case ActiveControllerKind::ProController:     return "Pro";
+        case ActiveControllerKind::Xbox:              return "Xbox";
+        case ActiveControllerKind::PlayStation:       return "PS";
+        case ActiveControllerKind::WiiRemote:         return "Wii";
+        default:                                      return "Joy-Con";
+    }
+}
+
+void CardsActivity::drawControllerKindGlyph(nxui::Renderer& r, ActiveControllerKind kind, SingleJoyConSide side,
+                                            float cx, float cy, float size, const nxui::Color& ink) const {
+    const float h = size * 0.5f;
+    const float th = std::max(1.4f, size * 0.085f);
+    const nxui::Color dim = ink.withAlpha(0.55f * ink.a);
+    switch (kind) {
+        case ActiveControllerKind::JoyConSingleHoriz: {
+            const nxui::Rect pill{cx - h * 1.10f, cy - h * 0.46f, h * 2.20f, h * 0.92f};
+            r.drawRoundedRectOutline(pill, ink, h * 0.44f, th);
+            // Flat rail + SL/SR ticks along top edge
+            r.drawLine({pill.x + h * 0.42f, pill.y - th * 0.55f}, {pill.x + h * 0.84f, pill.y - th * 0.55f}, ink, th * 0.85f);
+            r.drawLine({pill.right() - h * 0.84f, pill.y - th * 0.55f}, {pill.right() - h * 0.42f, pill.y - th * 0.55f}, ink, th * 0.85f);
+            // Stick + 4 face dots
+            r.drawCircle({pill.x + h * 0.62f, cy + h * 0.02f}, h * 0.17f, ink, 12);
+            const float bx = pill.right() - h * 0.56f, off = h * 0.17f;
+            r.drawCircle({bx, cy - off}, h * 0.065f, dim, 8);
+            r.drawCircle({bx, cy + off}, h * 0.065f, dim, 8);
+            r.drawCircle({bx - off, cy}, h * 0.065f, dim, 8);
+            r.drawCircle({bx + off, cy}, h * 0.065f, dim, 8);
+            break;
+        }
+        case ActiveControllerKind::JoyConSingleVert: {
+            const nxui::Rect pill{cx - h * 0.42f, cy - h * 0.96f, h * 0.84f, h * 1.92f};
+            r.drawRoundedRectOutline(pill, ink, h * 0.36f, th);
+            const float stickY = (side == SingleJoyConSide::Right) ? cy + h * 0.08f : cy - h * 0.36f;
+            const float btnsY  = (side == SingleJoyConSide::Right) ? cy - h * 0.42f : cy + h * 0.28f;
+            r.drawCircle({cx, stickY}, h * 0.17f, ink, 12);
+            const float off = h * 0.15f;
+            r.drawCircle({cx, btnsY - off}, h * 0.06f, dim, 8);
+            r.drawCircle({cx, btnsY + off}, h * 0.06f, dim, 8);
+            r.drawCircle({cx - off, btnsY}, h * 0.06f, dim, 8);
+            r.drawCircle({cx + off, btnsY}, h * 0.06f, dim, 8);
+            break;
+        }
+        case ActiveControllerKind::JoyConPair: {
+            const float pw = h * 0.62f, ph = h * 1.56f, gap = h * 0.22f;
+            const nxui::Rect L{cx - gap * 0.5f - pw, cy - ph * 0.5f, pw, ph};
+            const nxui::Rect R{cx + gap * 0.5f, cy - ph * 0.5f, pw, ph};
+            r.drawRoundedRectOutline(L, ink, pw * 0.42f, th);
+            r.drawRoundedRectOutline(R, ink, pw * 0.42f, th);
+            r.drawCircle({L.x + pw * 0.5f, L.y + ph * 0.30f}, h * 0.13f, ink, 10);
+            r.drawCircle({R.x + pw * 0.5f, R.y + ph * 0.60f}, h * 0.13f, ink, 10);
+            r.drawCircle({L.x + pw * 0.5f, L.y + ph * 0.62f}, h * 0.09f, dim, 8);
+            r.drawCircle({R.x + pw * 0.5f, R.y + ph * 0.28f}, h * 0.09f, dim, 8);
+            break;
+        }
+        case ActiveControllerKind::ProController: {
+            const nxui::Rect body{cx - h * 0.96f, cy - h * 0.52f, h * 1.92f, h * 0.94f};
+            r.drawRoundedRectOutline(body, ink, h * 0.36f, th);
+            r.drawRoundedRectOutline({body.x + h * 0.08f, body.bottom() - h * 0.26f, h * 0.46f, h * 0.58f}, ink, h * 0.20f, th * 0.85f);
+            r.drawRoundedRectOutline({body.right() - h * 0.54f, body.bottom() - h * 0.26f, h * 0.46f, h * 0.58f}, ink, h * 0.20f, th * 0.85f);
+            r.drawCircle({cx - h * 0.48f, cy - h * 0.14f}, h * 0.14f, ink, 10);
+            r.drawCircle({cx + h * 0.32f, cy + h * 0.12f}, h * 0.14f, ink, 10);
+            r.drawCircle({cx + h * 0.54f, cy - h * 0.18f}, h * 0.08f, dim, 8);
+            break;
+        }
+        case ActiveControllerKind::Xbox: {
+            drawHomeButtonGlyph(r, ControllerGlyphProfile::Xbox, cx, cy, size * 0.96f, ink);
+            break;
+        }
+        case ActiveControllerKind::PlayStation: {
+            drawHomeButtonGlyph(r, ControllerGlyphProfile::PlayStation, cx, cy, size * 0.96f, ink);
+            break;
+        }
+        case ActiveControllerKind::WiiRemote: {
+            // Bare horizontal Wii Remote silhouette (no accessories).
+            const nxui::Rect wm{cx - h * 1.14f, cy - h * 0.36f, h * 2.28f, h * 0.72f};
+            r.drawRoundedRectOutline(wm, ink, h * 0.18f, th);
+            // Left D-pad (+)
+            const float dx = wm.x + h * 0.42f;
+            r.drawLine({dx - h * 0.16f, cy}, {dx + h * 0.16f, cy}, ink, th * 0.85f);
+            r.drawLine({dx, cy - h * 0.16f}, {dx, cy + h * 0.16f}, ink, th * 0.85f);
+            // Center A button
+            r.drawCircle({cx - h * 0.16f, cy}, h * 0.11f, ink, 10);
+            // Right 1 and 2 buttons
+            r.drawCircle({wm.right() - h * 0.62f, cy}, h * 0.07f, dim, 8);
+            r.drawCircle({wm.right() - h * 0.30f, cy}, h * 0.07f, dim, 8);
+            break;
+        }
+    }
 }
 
 void CardsActivity::drawGameCardGlyph(nxui::Renderer& r, float cx, float cy, float size, const nxui::Color& tint, bool required) {
@@ -15332,7 +15602,14 @@ void CardsActivity::drawTopBar(nxui::Renderer& r, float a) {
     const bool showTemp = m_settings.showTemp && m_temp >= 0;
     const std::string temp = showTemp ? std::to_string(m_temp) + "\xC2\xB0" : std::string();
     const float wTemp = showTemp ? 24.f + measured(m_fPill, temp).x + 6.f + 26.f : 0.f;
-    const float width = 9.f + face + 14.f + wClock + gap + bolt + wBattery + (showTemp ? gap + wTemp : 0.f)
+    const bool showCtrl = m_settings.showController;
+    const ActiveControllerKind ctrlKind = ControllerDetector::instance().activeKind();
+    const SingleJoyConSide ctrlSide = ControllerDetector::instance().singleJoyConSide();
+    const std::string ctrlLabel = showCtrl ? std::string(controllerKindShortLabel(ctrlKind)) : std::string();
+    const float wCtrl = showCtrl ? (24.f + measured(m_fBadge, ctrlLabel).x * 0.90f) : 0.f;
+    const float width = 9.f + face + 14.f + wClock + gap + bolt + wBattery
+                      + (showCtrl ? gap + wCtrl : 0.f)
+                      + (showTemp ? gap + wTemp : 0.f)
                       + (showFree ? gap + 26.f + wFree : 0.f) + (m_settings.players ? gap + wPlayers : 0.f) + 18.f;
     // Keep the center fixed as optional items and measured text widths change.
     const nxui::Rect pill{kPillCenterX - width * 0.5f, y - 26.f, width, 52.f};
@@ -15359,6 +15636,13 @@ void CardsActivity::drawTopBar(nxui::Renderer& r, float a) {
     }
     textMid(r, m_fPill, m_battery, x, y, kWhite.withAlpha(a));
     x += wBattery;
+    if (showCtrl) {
+        x += gap;
+        drawControllerKindGlyph(r, ctrlKind, ctrlSide, x + 10.f, y, 18.f, kWhite.withAlpha(0.92f * a));
+        x += 24.f;
+        textMid(r, m_fBadge, ctrlLabel, x, y, kWhite.withAlpha(0.90f * a), 0.90f);
+        x += measured(m_fBadge, ctrlLabel).x * 0.90f;
+    }
     if (showTemp) {
         x += gap;
         const bool hot = m_temp >= 60, warm = m_temp >= 48;
@@ -15433,38 +15717,10 @@ void CardsActivity::drawTopBarSteam(nxui::Renderer& r, float a) {
     const float ring = 0.85f + 0.15f * std::sin(m_decoTime * 5.f);
     const nxui::Color shade(0.f, 0.f, 0.f, 0.45f * a);
     const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
-    auto mapSteamBtn = [prof](const char* raw) -> std::string {
-        const std::string s = raw ? raw : "";
-        if (prof == ControllerGlyphProfile::PlayStation) {
-            if (s == "L") return "L1";
-            if (s == "R") return "R1";
-            if (s == "ZL") return "L2";
-            if (s == "ZR") return "R2";
-            if (s == "+") return "OPT";
-            if (s == "-") return "SHR";
-        } else if (prof == ControllerGlyphProfile::Xbox) {
-            if (s == "A") return "B";
-            if (s == "B") return "A";
-            if (s == "X") return "Y";
-            if (s == "Y") return "X";
-            if (s == "L") return "LB";
-            if (s == "R") return "RB";
-            if (s == "ZL") return "LT";
-            if (s == "ZR") return "RT";
-            if (s == "+") return "MENU";
-            if (s == "-") return "VIEW";
-        } else if (prof == ControllerGlyphProfile::WiiRemote) {
-            if (s == "A") return "2";
-            if (s == "B") return "1";
-            if (s == "X") return "B";
-            if (s == "Y") return "A";
-        } else if (prof == ControllerGlyphProfile::WiiNunchuk) {
-            if (s == "X") return "1";
-            if (s == "Y") return "2";
-            if (s == "L") return "C";
-            if (s == "ZL") return "Z";
-        }
-        return s;
+    const SingleJoyConSide singleSide = ControllerDetector::instance().singleJoyConSide();
+    const bool singleJC = (singleSide != SingleJoyConSide::None);
+    auto mapSteamBtn = [this](const char* raw) -> std::string {
+        return mapControllerGlyph(raw);
     };
     auto focus = [&](int which, const nxui::Rect& b, float rad = 6.f) {
         if (top && m_topSel == which) {
@@ -15528,6 +15784,19 @@ void CardsActivity::drawTopBarSteam(nxui::Renderer& r, float a) {
     // Wi-Fi
     glyph("wifi", rx, 20.f, m_online ? kWhite : nxui::Color(0.48f, 0.52f, 0.56f, 1.f));
     rx -= 26.f;
+    // Optional: Active Controller indicator
+    if (m_settings.showController) {
+        const ActiveControllerKind cKind = ControllerDetector::instance().activeKind();
+        const std::string cLbl = controllerKindShortLabel(cKind);
+        const float lw = measured(m_fBadge, cLbl).x * 0.80f;
+        const float cw = 22.f + lw + 12.f;
+        const nxui::Rect cBox{rx - cw + 8.f, y - 13.f, cw, 26.f};
+        r.drawRoundedRect(cBox, kSteamPill.withAlpha(0.88f * a), 13.f);
+        drawControllerKindGlyph(r, cKind, singleSide, cBox.x + 14.f, y, 16.f, nxui::Color(0.86f, 0.90f, 0.94f, a));
+        textMid(r, m_fBadge, cLbl, cBox.x + 26.f, y, nxui::Color(0.86f, 0.90f, 0.94f, a), 0.80f);
+        m_steamHits.push_back({cBox, [this]() { openControlsMenu(); }});
+        rx = cBox.x - 12.f;
+    }
     // Optional: Temperature
     if (m_settings.showTemp && m_temp >= 0) {
         const bool hot = m_temp >= 60, warm = m_temp >= 48;
@@ -15611,8 +15880,13 @@ void CardsActivity::drawTopBarSteam(nxui::Renderer& r, float a) {
     const std::string searchText = m_searchActive
         ? fit(m_fBody, trf("Search: {text}", {m_searchQuery}), 142.f, 0.86f)
         : fit(m_fBody, tr("Search"), 110.f, 0.86f);
-    const std::string searchKey = mapSteamBtn(mapBtnName(m_settings.mapSearch));
-    const float keyBadgeW = searchKey != "Off" ? std::max(22.f, measured(m_fBadge, searchKey).x * 0.78f + 10.f) : 0.f;
+    const char* searchRaw = mapBtnName(m_settings.mapSearch);
+    const bool searchOff = (m_settings.mapSearch == Settings::kMapOff)
+                        || (singleJC && m_settings.mapSearch != Settings::kMapY)
+                        || (prof == ControllerGlyphProfile::WiiRemote && (m_settings.mapSearch == Settings::kMapL || m_settings.mapSearch == Settings::kMapR));
+    const bool searchPsFace = !searchOff && isPsFaceButton(searchRaw);
+    const std::string searchKey = searchOff ? std::string("Off") : (searchPsFace ? std::string() : mapSteamBtn(searchRaw));
+    const float keyBadgeW = searchOff ? 0.f : (searchPsFace ? 22.f : std::max(22.f, measured(m_fBadge, searchKey).x * 0.78f + 10.f));
     const float searchW = m_searchActive ? std::clamp(measured(m_fBody, searchText).x * 0.86f + 64.f, 168.f, 240.f) : 176.f;
     const nxui::Rect searchBox{66.f, y - 17.f, searchW, 34.f};
     r.drawRoundedRect(searchBox, (m_searchActive ? kSteamBlue.withAlpha(0.24f * a) : kSteamPill.withAlpha(0.92f * a)), 6.f);
@@ -15622,8 +15896,12 @@ void CardsActivity::drawTopBarSteam(nxui::Renderer& r, float a) {
     if (keyBadgeW > 0.f && !m_searchActive) {
         const nxui::Rect kb{searchBox.x + searchBox.width - keyBadgeW - 7.f, y - 10.f, keyBadgeW, 20.f};
         r.drawRoundedRect(kb, nxui::Color(1.f, 1.f, 1.f, 0.12f * a), 4.f);
-        textMid(r, m_fBadge, searchKey, kb.x + (kb.width - measured(m_fBadge, searchKey).x * 0.78f) * 0.5f, y,
-                nxui::Color(0.84f, 0.88f, 0.92f, a), 0.78f);
+        if (searchPsFace) {
+            drawPsFaceGlyph(r, searchRaw, kb.x + kb.width * 0.5f, y, 5.f, a, false);
+        } else {
+            textMid(r, m_fBadge, searchKey, kb.x + (kb.width - measured(m_fBadge, searchKey).x * 0.78f) * 0.5f, y,
+                    nxui::Color(0.84f, 0.88f, 0.92f, a), 0.78f);
+        }
     }
     m_steamHits.push_back({searchBox, [this]() { openSearch(); }});
 
@@ -15632,8 +15910,8 @@ void CardsActivity::drawTopBarSteam(nxui::Renderer& r, float a) {
     if (!pages.empty()) {
         float tx = searchBox.x + searchBox.width + 20.f;
         const bool wiiRemote = prof == ControllerGlyphProfile::WiiRemote;
-        const std::string lLbl = mapSteamBtn((wiiRemote || m_settings.mapPages == 1) ? "L" : "ZL");
-        const std::string rLbl = mapSteamBtn((wiiRemote || m_settings.mapPages == 1) ? "R" : "ZR");
+        const std::string lLbl = mapSteamBtn(singleJC ? "SL" : (wiiRemote || m_settings.mapPages == 1) ? "L" : "ZL");
+        const std::string rLbl = mapSteamBtn(singleJC ? "SR" : (wiiRemote || m_settings.mapPages == 1) ? "R" : "ZR");
         auto drawBumper = [&](const std::string& lbl, float bx) -> float {
             const float bw = std::max(26.f, measured(m_fBadge, lbl).x * 0.75f + 12.f);
             const nxui::Rect br{bx, y - 10.f, bw, 20.f};
@@ -15852,51 +16130,18 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
     const float cy = 695.f;
     const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
     const bool wiiRemote = prof == ControllerGlyphProfile::WiiRemote;
+    const SingleJoyConSide singleSide = ControllerDetector::instance().singleJoyConSide();
+    const bool singleJC = (singleSide != SingleJoyConSide::None);
     const nxui::Color paper(0.94f, 0.96f, 0.98f, a), darkInk(0.08f, 0.11f, 0.14f, a);
 
-    auto mapKey = [prof](const char* raw) -> std::string {
-        const std::string s = raw ? raw : "";
-        if (s == "HOME") {
-            if (prof == ControllerGlyphProfile::PlayStation) return "PS";
-            if (prof == ControllerGlyphProfile::Xbox) return "XBOX";
-            return "HOME";
-        }
-        if (prof == ControllerGlyphProfile::PlayStation) {
-            if (s == "L") return "L1";
-            if (s == "R") return "R1";
-            if (s == "ZL") return "L2";
-            if (s == "ZR") return "R2";
-            if (s == "+") return "OPT";
-            if (s == "-") return "SHR";
-        } else if (prof == ControllerGlyphProfile::Xbox) {
-            if (s == "A") return "B";
-            if (s == "B") return "A";
-            if (s == "X") return "Y";
-            if (s == "Y") return "X";
-            if (s == "L") return "LB";
-            if (s == "R") return "RB";
-            if (s == "ZL") return "LT";
-            if (s == "ZR") return "RT";
-            if (s == "+") return "MENU";
-            if (s == "-") return "VIEW";
-        } else if (prof == ControllerGlyphProfile::WiiRemote) {
-            if (s == "A") return "2";
-            if (s == "B") return "1";
-            if (s == "X") return "B";
-            if (s == "Y") return "A";
-        } else if (prof == ControllerGlyphProfile::WiiNunchuk) {
-            if (s == "X") return "1";
-            if (s == "Y") return "2";
-            if (s == "L") return "C";
-            if (s == "ZL") return "Z";
-        }
-        return s;
+    auto mapKey = [this](const char* raw) -> std::string {
+        return mapControllerGlyph(raw);
     };
     auto keyWidth = [&](const char* raw) -> float {
         const std::string rk = raw ? raw : "";
         if (rk == "...") return 34.f;
-        const bool psFace = (prof == ControllerGlyphProfile::PlayStation) && (rk == "A" || rk == "B" || rk == "X" || rk == "Y");
-        if (psFace) return 22.f;
+        if (rk == "HOME") return 22.f;
+        if (isPsFaceButton(raw)) return 22.f;
         const std::string lbl = mapKey(raw);
         if (lbl.size() == 1 && lbl != "+" && lbl != "-") return 22.f;
         return std::max(28.f, measured(m_fBadge, lbl).x * 0.76f + 12.f);
@@ -15909,26 +16154,16 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
             for (int d = -1; d <= 1; ++d) r.drawCircle({left + kw * 0.5f + d * 6.5f, cy}, 2.2f, darkInk, 10);
             return kw;
         }
-        const bool psFace = (prof == ControllerGlyphProfile::PlayStation) && (rk == "A" || rk == "B" || rk == "X" || rk == "Y");
-        if (psFace) {
+        if (rk == "HOME") {
+            r.drawCircle({left + 11.f, cy}, 11.f, paper, 24);
+            drawHomeButtonGlyph(r, prof, left + 11.f, cy, 15.f, darkInk);
+            return 22.f;
+        }
+        if (isPsFaceButton(raw)) {
             const float cx = left + 11.f;
             r.drawCircle({cx, cy}, 11.f, kSteamPill.withAlpha(a), 24);
             r.drawRoundedRectOutline({left, cy - 11.f, 22.f, 22.f}, nxui::Color(1.f, 1.f, 1.f, 0.28f * a), 11.f, 1.2f);
-            const float d = 4.6f;
-            if (rk == "A") {
-                r.drawRoundedRectOutline({cx - 5.5f, cy - 5.5f, 11.f, 11.f}, nxui::Color(1.f, 0.45f, 0.48f, a), 5.5f, 1.9f);
-            } else if (rk == "B") {
-                const nxui::Color c(0.45f, 0.76f, 1.f, a);
-                r.drawLine({cx - d, cy - d}, {cx + d, cy + d}, c, 2.f);
-                r.drawLine({cx + d, cy - d}, {cx - d, cy + d}, c, 2.f);
-            } else if (rk == "X") {
-                const nxui::Color c(0.35f, 0.88f, 0.68f, a);
-                r.drawLine({cx, cy - 5.2f}, {cx + 5.5f, cy + 4.4f}, c, 1.8f);
-                r.drawLine({cx + 5.5f, cy + 4.4f}, {cx - 5.5f, cy + 4.4f}, c, 1.8f);
-                r.drawLine({cx - 5.5f, cy + 4.4f}, {cx, cy - 5.2f}, c, 1.8f);
-            } else {
-                r.drawRoundedRectOutline({cx - 4.8f, cy - 4.8f, 9.6f, 9.6f}, nxui::Color(0.95f, 0.56f, 0.86f, a), 1.2f, 1.8f);
-            }
+            drawPsFaceGlyph(r, raw, cx, cy, 5.2f, a, false);
             return 22.f;
         }
         const std::string lbl = mapKey(raw);
@@ -15953,7 +16188,8 @@ void CardsActivity::drawPanelSteam(nxui::Renderer& r, float a) {
         m_steamHits.push_back({{lx - 6.f, 672.f, menuHitW + 12.f, 46.f}, [this]() { openDots(); }});
         lx += menuHitW + 24.f;
 
-        const char* qaKey = (!wiiRemote && m_settings.mapQuick != Settings::kMapOff) ? mapBtnName(m_settings.mapQuick) : "...";
+        const char* qaKey = singleJC ? (singleSide == SingleJoyConSide::Left ? "ZL" : "ZR")
+                          : (!wiiRemote && m_settings.mapQuick != Settings::kMapOff) ? mapBtnName(m_settings.mapQuick) : "...";
         const std::string qaWord = upper(tr("Quick Access"));
         const float qkw = drawKey(qaKey, lx);
         const float qww = measured(m_fBadge, qaWord).x * 0.84f;
@@ -17499,7 +17735,8 @@ void CardsActivity::updateStatusBarSettings(float dt) {
             say("Always visible in the status bar.");
             return;
         }
-        if (id == "nowplaying") m_settings.showNowPlaying = !m_settings.showNowPlaying;
+        if (id == "controller") m_settings.showController = !m_settings.showController;
+        else if (id == "nowplaying") m_settings.showNowPlaying = !m_settings.showNowPlaying;
         else if (id == "players") m_settings.players = !m_settings.players;
         else if (id == "bell") m_settings.showBell = !m_settings.showBell;
         else if (id == "free") m_settings.showFree = !m_settings.showFree;
@@ -17619,6 +17856,7 @@ void CardsActivity::drawStatusBarSettings(nxui::Renderer& r) {
 
     auto labelOf = [this](const std::string& id) -> std::string {
         if (id == "user") return tr("User & Clock");
+        if (id == "controller") return tr("Controller");
         if (id == "nowplaying") return tr("Now Playing");
         if (id == "players") return tr("LinkSol players");
         if (id == "bell") return tr("Notifications");
@@ -17629,6 +17867,7 @@ void CardsActivity::drawStatusBarSettings(nxui::Renderer& r) {
     };
     auto isShown = [this](const std::string& id) {
         if (id == "user" || id == "battery") return true;
+        if (id == "controller") return m_settings.showController;
         if (id == "nowplaying") return m_settings.showNowPlaying;
         if (id == "players") return m_settings.players;
         if (id == "bell") return m_settings.showBell;
@@ -17662,7 +17901,7 @@ void CardsActivity::drawStatusBarSettings(nxui::Renderer& r) {
     }
 
     const int n = static_cast<int>(order.size());
-    const float listTop = card.y + 154.f, rh = 50.f;
+    const float listTop = card.y + 150.f, rh = 44.f;
     m_statusBarRowHits.resize((size_t)n);
     m_statusBarToggleHits.resize((size_t)n);
     for (int i = 0; i < n; ++i) {
@@ -17769,11 +18008,16 @@ void CardsActivity::drawStatusBarOnly(nxui::Renderer& r, float a) {
     const std::string players = m_playersTotal < 0 ? "?" : std::to_string(m_playersTotal);
     const std::string unread = m_unread > 99 ? "99+" : std::to_string(m_unread);
     const std::string temp = showTemp ? std::to_string(m_temp) + "\xC2\xB0" : std::string();
+    const bool showCtrl = m_settings.showController;
+    const ActiveControllerKind ctrlKind = ControllerDetector::instance().activeKind();
+    const SingleJoyConSide ctrlSide = ControllerDetector::instance().singleJoyConSide();
+    const std::string ctrlLabel = showCtrl ? std::string(controllerKindShortLabel(ctrlKind)) : std::string();
     struct Seg { std::string id; float w; };
     std::vector<Seg> segs;
     for (const std::string& id : m_settings.statusBarOrder) {
         float sw = 0.f;
         if (id == "user") sw = 10.f + face + 10.f + measured(m_fPill, m_clock).x + pad;
+        else if (id == "controller" && showCtrl) sw = pad + 24.f + measured(m_fPill, ctrlLabel).x * 0.85f + pad;
         else if (id == "nowplaying" && showNP && !npTitle.empty()) sw = pad + 24.f + measured(m_fPill, npTitle).x * 0.85f + pad;
         else if (id == "players" && m_settings.players) sw = pad + 24.f + 6.f + measured(m_fPill, players).x + pad;
         else if (id == "bell" && m_settings.showBell) sw = pad + 24.f + (m_unread > 0 ? 8.f + measured(m_fPill, unread).x : 0.f) + pad;
@@ -17806,6 +18050,9 @@ void CardsActivity::drawStatusBarOnly(nxui::Renderer& r, float a) {
             r.drawCircle({fx + 12.f, gcy + 12.f}, 5.5f, nxui::Color(0.08f, 0.10f, 0.13f, a), 16);
             r.drawCircle({fx + 12.f, gcy + 12.f}, 3.8f, (m_online ? kGreen : kMuted).withAlpha(a), 16);
             textMid(r, m_fPill, m_clock, seg.x + 10.f + face + 10.f, gcy, ink, 0.92f);
+        } else if (s.id == "controller") {
+            drawControllerKindGlyph(r, ctrlKind, ctrlSide, seg.x + pad + 9.f, gcy, 18.f, ink);
+            textMid(r, m_fPill, ctrlLabel, seg.x + pad + 24.f, gcy, ink, 0.85f);
         } else if (s.id == "nowplaying") {
             icon(r, "music", seg.x + pad + 10.f, gcy, 20.f, accent().withAlpha(a));
             textMid(r, m_fPill, npTitle, seg.x + pad + 26.f, gcy, ink, 0.85f);
@@ -17870,11 +18117,16 @@ void CardsActivity::drawTopBarM3(nxui::Renderer& r, float a) {
     const std::string players = m_playersTotal < 0 ? "?" : std::to_string(m_playersTotal);
     const std::string unread = m_unread > 99 ? "99+" : std::to_string(m_unread);
     const std::string temp = showTemp ? std::to_string(m_temp) + "\xC2\xB0" : std::string();
+    const bool showCtrl = m_settings.showController;
+    const ActiveControllerKind ctrlKind = ControllerDetector::instance().activeKind();
+    const SingleJoyConSide ctrlSide = ControllerDetector::instance().singleJoyConSide();
+    const std::string ctrlLabel = showCtrl ? std::string(controllerKindShortLabel(ctrlKind)) : std::string();
     struct M3Seg { std::string id; float w; };
     std::vector<M3Seg> segs;
     for (const std::string& id : m_settings.statusBarOrder) {
         float sw = 0.f;
         if (id == "user") sw = 10.f + face + 12.f + measured(m_fPill, m_clock).x + pad;
+        else if (id == "controller" && showCtrl) sw = pad + 24.f + measured(m_fPill, ctrlLabel).x * 0.85f + pad;
         else if (id == "nowplaying" && showNP && !npTitle.empty()) sw = pad + 24.f + measured(m_fPill, npTitle).x * 0.88f + pad;
         else if (id == "players" && m_settings.players) sw = pad + 26.f + 6.f + measured(m_fPill, players).x + pad;
         else if (id == "bell" && m_settings.showBell) sw = pad + 26.f + (m_unread > 0 ? 8.f + measured(m_fPill, unread).x : 0.f) + pad;
@@ -17910,6 +18162,9 @@ void CardsActivity::drawTopBarM3(nxui::Renderer& r, float a) {
             r.drawCircle({fx + 13.f, gcy + 13.f}, 4.5f, (m_online ? kGreen : c.outline).withAlpha(a), 16);
             textMid(r, m_fPill, m_clock, seg.x + 10.f + face + 12.f, gcy, c.onSurface.withAlpha(a));
             place(kTopUser);
+        } else if (s.id == "controller") {
+            drawControllerKindGlyph(r, ctrlKind, ctrlSide, seg.x + pad + 9.f, gcy, 19.f, ink);
+            textMid(r, m_fPill, ctrlLabel, seg.x + pad + 24.f, gcy, c.onSurface.withAlpha(a), 0.85f);
         } else if (s.id == "nowplaying") {
             icon(r, "music", seg.x + pad + 10.f, gcy, 20.f, c.primary.withAlpha(a));
             textMid(r, m_fPill, npTitle, seg.x + pad + 26.f, gcy, c.onSurface.withAlpha(a), 0.88f);
@@ -18412,9 +18667,8 @@ void CardsActivity::drawPopup(nxui::Renderer& r) {
             tx -= 8.f;
         }
         const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
-        const char* tabHint = prof == ControllerGlyphProfile::PlayStation ? "L1/R1"
-                            : prof == ControllerGlyphProfile::Xbox        ? "LB/RB"
-                                                                          : "L/R";
+        const bool singleJC = ControllerDetector::instance().isSingleJoyCon();
+        const std::string tabHint = mapControllerGlyph(singleJC ? "SL SR" : "L R");
         const float thw = measured(m_fBadge, tabHint).x * 0.8f;
         textMid(r, m_fBadge, tabHint, tx - 6.f - thw, box.y + 34.f, quiet.withAlpha(0.75f * a), 0.8f);
 
@@ -18434,11 +18688,16 @@ void CardsActivity::drawPopup(nxui::Renderer& r) {
             : activeQ;
         textMid(r, m_fBody, fit(m_fBody, stxt, sb.width - 104.f, 0.92f), sb.x + 44.f, sb.y + 22.f,
                 (activeQ.empty() ? quiet : ink).withAlpha(a), 0.92f);
-        const char* yLbl = prof == ControllerGlyphProfile::Xbox ? "X" : prof == ControllerGlyphProfile::WiiRemote ? "A" : "Y";
+        const bool psY = isPsFaceButton("Y");
+        const std::string yLbl = psY ? std::string() : mapControllerGlyph("Y");
         const nxui::Rect yPill{sb.right() - 36.f, sb.y + 10.f, 24.f, 24.f};
         r.drawRoundedRect(yPill, hi.withAlpha(0.28f * a), 12.f);
-        const float yw = measured(m_fBadge, yLbl).x * 0.85f;
-        textMid(r, m_fBadge, yLbl, yPill.x + (yPill.width - yw) * 0.5f, yPill.y + 12.f, ink.withAlpha(a), 0.85f);
+        if (psY) {
+            drawPsFaceGlyph(r, "Y", yPill.x + 12.f, yPill.y + 12.f, 5.5f, a, m3());
+        } else {
+            const float yw = measured(m_fBadge, yLbl).x * 0.85f;
+            textMid(r, m_fBadge, yLbl, yPill.x + (yPill.width - yw) * 0.5f, yPill.y + 12.f, ink.withAlpha(a), 0.85f);
+        }
 
         listContainerY = box.y + 120.f;
         rowStartY = box.y + 124.f;
@@ -18469,52 +18728,15 @@ void CardsActivity::drawPopup(nxui::Renderer& r) {
 void CardsActivity::drawHints(nxui::Renderer& r, float right, float cy,
                               std::initializer_list<std::pair<const char*, const char*>> hints, float a) {
     const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
-    auto mapHintGlyph = [prof](const char* raw) -> std::string {
-        const std::string s = raw ? raw : "";
-        if (prof == ControllerGlyphProfile::PlayStation) {
-            if (s == "L") return "L1";
-            if (s == "R") return "R1";
-            if (s == "ZL") return "L2";
-            if (s == "ZR") return "R2";
-            if (s == "+") return "OPT";
-            if (s == "-") return "SHR";
-            if (s == "L R") return "L1 R1";
-            if (s == "ZL ZR") return "L2 R2";
-        } else if (prof == ControllerGlyphProfile::Xbox) {
-            if (s == "A") return "B";
-            if (s == "B") return "A";
-            if (s == "X") return "Y";
-            if (s == "Y") return "X";
-            if (s == "L") return "LB";
-            if (s == "R") return "RB";
-            if (s == "ZL") return "LT";
-            if (s == "ZR") return "RT";
-            if (s == "+") return "MENU";
-            if (s == "-") return "VIEW";
-            if (s == "L R") return "LB RB";
-            if (s == "ZL ZR") return "LT RT";
-        } else if (prof == ControllerGlyphProfile::WiiRemote) {
-            if (s == "A") return "2";
-            if (s == "B") return "1";
-            if (s == "X") return "B";
-            if (s == "Y") return "A";
-        } else if (prof == ControllerGlyphProfile::WiiNunchuk) {
-            if (s == "X") return "1";
-            if (s == "Y") return "2";
-            if (s == "L") return "C";
-            if (s == "ZL") return "Z";
-        }
-        return s;
-    };
     float x = right;
     for (auto it = std::rbegin(hints); it != std::rend(hints); ++it) {
         x -= measured(m_fBody, it->second).x * 0.9f;
         textMid(r, m_fBody, it->second, x, cy, (m3() ? m_m3.onSurfaceVar : kMuted).withAlpha(a), 0.9f);
         const std::string rawKey = it->first ? it->first : "";
-        const bool psFace = (prof == ControllerGlyphProfile::PlayStation)
-                         && (rawKey == "A" || rawKey == "B" || rawKey == "X" || rawKey == "Y");
-        const std::string label = psFace ? rawKey : mapHintGlyph(it->first);
-        const float bw = psFace ? 28.f : std::max(28.f, measured(m_fBadge, label).x + 16.f);
+        const bool isHome = (rawKey == "HOME");
+        const bool psFace = isPsFaceButton(it->first);
+        const std::string label = (isHome || psFace) ? std::string() : mapControllerGlyph(it->first);
+        const float bw = (isHome || psFace) ? 28.f : std::max(28.f, measured(m_fBadge, label).x + 16.f);
         const nxui::Rect pill{x - 8.f - bw, cy - 14.f, bw, 28.f};
         if (m3()) {
             r.drawRoundedRect(pill, m_m3.secondaryC.withAlpha(a), 14.f);
@@ -18523,33 +18745,10 @@ void CardsActivity::drawHints(nxui::Renderer& r, float right, float cy,
             r.drawRoundedRectOutline(pill, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), 14.f, 1.f);
         }
         const nxui::Color ink = (m3() ? m_m3.onSecondaryC : kWhite).withAlpha(a);
-        if (psFace) {
-            const float cx = pill.x + bw * 0.5f;
-            const float d = 5.5f;
-            if (rawKey == "A") {
-                // PlayStation Circle (subtle coral tint)
-                const nxui::Color col = m3() ? nxui::Color::lerp(m_m3.onSecondaryC, nxui::Color(0.95f, 0.40f, 0.42f, 1.f), 0.55f).withAlpha(a)
-                                             : nxui::Color(1.f, 0.48f, 0.50f, a);
-                r.drawRoundedRectOutline({cx - 6.5f, cy - 6.5f, 13.f, 13.f}, col, 6.5f, 2.f);
-            } else if (rawKey == "B") {
-                // PlayStation Cross (subtle blue tint)
-                const nxui::Color col = m3() ? nxui::Color::lerp(m_m3.onSecondaryC, nxui::Color(0.42f, 0.68f, 0.98f, 1.f), 0.55f).withAlpha(a)
-                                             : nxui::Color(0.55f, 0.78f, 1.f, a);
-                r.drawLine({cx - d, cy - d}, {cx + d, cy + d}, col, 2.1f);
-                r.drawLine({cx + d, cy - d}, {cx - d, cy + d}, col, 2.1f);
-            } else if (rawKey == "X") {
-                // PlayStation Triangle (subtle green tint)
-                const nxui::Color col = m3() ? nxui::Color::lerp(m_m3.onSecondaryC, nxui::Color(0.28f, 0.84f, 0.66f, 1.f), 0.50f).withAlpha(a)
-                                             : nxui::Color(0.40f, 0.90f, 0.72f, a);
-                r.drawLine({cx, cy - 6.f}, {cx + 6.5f, cy + 5.f}, col, 1.9f);
-                r.drawLine({cx + 6.5f, cy + 5.f}, {cx - 6.5f, cy + 5.f}, col, 1.9f);
-                r.drawLine({cx - 6.5f, cy + 5.f}, {cx, cy - 6.f}, col, 1.9f);
-            } else {
-                // PlayStation Square (subtle pink tint)
-                const nxui::Color col = m3() ? nxui::Color::lerp(m_m3.onSecondaryC, nxui::Color(0.92f, 0.52f, 0.82f, 1.f), 0.50f).withAlpha(a)
-                                             : nxui::Color(0.95f, 0.62f, 0.88f, a);
-                r.drawRoundedRectOutline({cx - 5.5f, cy - 5.5f, 11.f, 11.f}, col, 1.5f, 1.9f);
-            }
+        if (isHome) {
+            drawHomeButtonGlyph(r, prof, pill.x + bw * 0.5f, cy, 17.f, ink);
+        } else if (psFace) {
+            drawPsFaceGlyph(r, it->first, pill.x + bw * 0.5f, cy, 6.2f, a, m3());
         } else {
             textMid(r, m_fBadge, label, pill.x + (bw - measured(m_fBadge, label).x) * 0.5f, cy, ink);
         }
@@ -18940,8 +19139,9 @@ void CardsActivity::updateGrid() {
         m_audio.play("hide_modal");
         return;
     }
-    if (m_gridFolder < 0 && (in.isDown(B::L) || in.isDown(B::R) || in.isDown(B::ZL) || in.isDown(B::ZR))) {
-        const int dir = (in.isDown(B::R) || in.isDown(B::ZR)) ? 1 : -1;
+    if (m_gridFolder < 0 && (in.isDown(B::L) || in.isDown(B::R) || in.isDown(B::ZL) || in.isDown(B::ZR)
+        || in.isDown(B::AnySL) || in.isDown(B::AnySR))) {
+        const int dir = (in.isDown(B::R) || in.isDown(B::ZR) || in.isDown(B::AnySR)) ? 1 : -1;
         switchPage(dir);
         m_gridPos = 0;
         m_gridScroll = 0.f;
@@ -19019,11 +19219,10 @@ void CardsActivity::drawGrid(nxui::Renderer& r) {
             tx -= 8.f;
         }
         if (!tabs.empty()) {
-            const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
-            const char* pageHint = prof == ControllerGlyphProfile::PlayStation ? "L1 R1"
-                                 : prof == ControllerGlyphProfile::Xbox        ? "LB RB"
-                                                                               : "L R";
-            textMid(r, m_fBody, pageHint, tx - 34.f, 62.f + dy, quiet.withAlpha(0.7f * a), 0.85f);
+            const bool singleJC = ControllerDetector::instance().isSingleJoyCon();
+            const std::string pageHint = mapControllerGlyph(singleJC ? "SL SR" : "L R");
+            const float phw = measured(m_fBody, pageHint).x * 0.85f;
+            textMid(r, m_fBody, pageHint, tx - 10.f - phw, 62.f + dy, quiet.withAlpha(0.7f * a), 0.85f);
         }
     }
     // A card's picture: its cover, else its very small one.
@@ -19877,45 +20076,8 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
                                         bool lightText, bool glossy, float a) {
     if (a <= 0.01f) return;
     const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
-    auto mapKey = [prof](const char* raw) -> std::string {
-        const std::string s = raw ? raw : "";
-        if (s == "HOME") {
-            if (prof == ControllerGlyphProfile::PlayStation) return "PS";
-            if (prof == ControllerGlyphProfile::Xbox) return "XBOX";
-            return "HOME";
-        }
-        if (prof == ControllerGlyphProfile::PlayStation) {
-            if (s == "L") return "L1";
-            if (s == "R") return "R1";
-            if (s == "ZL") return "L2";
-            if (s == "ZR") return "R2";
-            if (s == "+") return "OPT";
-            if (s == "-") return "SHR";
-            if (s == "L R") return "L1/R1";
-            if (s == "ZL ZR") return "L2/R2";
-        } else if (prof == ControllerGlyphProfile::Xbox) {
-            if (s == "A") return "B";
-            if (s == "B") return "A";
-            if (s == "X") return "Y";
-            if (s == "Y") return "X";
-            if (s == "L") return "LB";
-            if (s == "R") return "RB";
-            if (s == "ZL") return "LT";
-            if (s == "ZR") return "RT";
-            if (s == "+") return "MENU";
-            if (s == "-") return "VIEW";
-            if (s == "L R") return "LB/RB";
-            if (s == "ZL ZR") return "LT/RT";
-        } else if (prof == ControllerGlyphProfile::WiiRemote) {
-            if (s == "A") return "2";
-            if (s == "B") return "1";
-            if (s == "X") return "B";
-            if (s == "Y") return "A";
-            if (s == "L R" || s == "ZL ZR") return "L/R";
-            if (s == "+") return "+";
-            if (s == "-") return "-";
-        }
-        return s;
+    auto mapKey = [this](const char* raw) -> std::string {
+        return mapControllerGlyph(raw);
     };
     auto discColor = [&](const std::string& raw, const std::string& shown) -> nxui::Color {
         if (prof == ControllerGlyphProfile::PlayStation) {
@@ -19953,25 +20115,11 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
             if (isPs) r.drawRoundedRectOutline({bx, cy - 11.f, bw, 22.f}, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), 11.f, 1.f);
             else if (isWii) r.drawRoundedRectOutline({bx, cy - 11.f, bw, 22.f}, nxui::Color(0.55f, 0.58f, 0.64f, 0.72f * a), 11.f, 1.2f);
         }
-        if (psFace) {
-            const float cx = bx + bw * 0.5f;
-            const float d = 4.6f;
-            if (raw == "A") {
-                const nxui::Color col(1.f, 0.42f, 0.44f, a);
-                r.drawRoundedRectOutline({cx - 5.5f, cy - 5.5f, 11.f, 11.f}, col, 5.5f, 1.9f);
-            } else if (raw == "B") {
-                const nxui::Color col(0.45f, 0.72f, 1.f, a);
-                r.drawLine({cx - d, cy - d}, {cx + d, cy + d}, col, 2.0f);
-                r.drawLine({cx + d, cy - d}, {cx - d, cy + d}, col, 2.0f);
-            } else if (raw == "X") {
-                const nxui::Color col(0.32f, 0.88f, 0.68f, a);
-                r.drawLine({cx, cy - 5.2f}, {cx + 5.6f, cy + 4.4f}, col, 1.8f);
-                r.drawLine({cx + 5.6f, cy + 4.4f}, {cx - 5.6f, cy + 4.4f}, col, 1.8f);
-                r.drawLine({cx - 5.6f, cy + 4.4f}, {cx, cy - 5.2f}, col, 1.8f);
-            } else {
-                const nxui::Color col(0.95f, 0.56f, 0.85f, a);
-                r.drawRoundedRectOutline({cx - 4.7f, cy - 4.7f, 9.4f, 9.4f}, col, 1.2f, 1.8f);
-            }
+        if (raw == "HOME") {
+            const nxui::Color glyphInk = isWii ? nxui::Color(0.14f, 0.16f, 0.20f, a) : kWhite.withAlpha(a);
+            drawHomeButtonGlyph(r, prof, bx + bw * 0.5f, cy, 15.f, glyphInk);
+        } else if (psFace) {
+            drawPsFaceGlyph(r, raw.c_str(), bx + bw * 0.5f, cy, 5.2f, a, false);
         } else {
             const nxui::Color glyphInk = isWii ? nxui::Color(0.14f, 0.16f, 0.20f, a) : kWhite.withAlpha(a);
             const float sc = shown.size() > 2 ? 0.72f : 0.88f;
@@ -19986,9 +20134,8 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
             const std::string rawS = raw ? raw : "";
             const std::string shown = mapKey(raw);
             const std::string lbl = tr(word);
-            const bool isPsFace = (prof == ControllerGlyphProfile::PlayStation)
-                               && (rawS == "A" || rawS == "B" || rawS == "X" || rawS == "Y");
-            const float bw = isPsFace ? 22.f
+            const bool isHomeOrPsFace = (rawS == "HOME") || isPsFaceButton(raw);
+            const float bw = isHomeOrPsFace ? 22.f
                            : (shown.size() <= 1 ? 22.f : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.72f : 0.88f) + 14.f));
             drawBadge(cx, rawS, shown, bw);
             cx += bw + 8.f;
@@ -20001,9 +20148,8 @@ void CardsActivity::drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bo
             const std::string rawS = it->first ? it->first : "";
             const std::string shown = mapKey(it->first);
             const std::string lbl = tr(it->second);
-            const bool isPsFace = (prof == ControllerGlyphProfile::PlayStation)
-                               && (rawS == "A" || rawS == "B" || rawS == "X" || rawS == "Y");
-            const float bw = isPsFace ? 22.f
+            const bool isHomeOrPsFace = (rawS == "HOME") || isPsFaceButton(it->first);
+            const float bw = isHomeOrPsFace ? 22.f
                            : (shown.size() <= 1 ? 22.f : std::max(26.f, measured(m_fBadge, shown).x * (shown.size() > 2 ? 0.72f : 0.88f) + 14.f));
             cx -= bw;
             drawBadge(cx, rawS, shown, bw);
@@ -20318,6 +20464,16 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
                 textMid(r, m_fPill, m_clock, rx, cy, stInk, 0.90f);
                 rx -= 14.f;
                 r.drawCircle({rx, cy}, 4.5f, (m_online ? kGreen : nxui::Color(0.75f, 0.78f, 0.82f, 0.65f)).withAlpha(A), 14);
+                rx -= 14.f;
+            } else if (id == "controller" && m_settings.showController) {
+                const ActiveControllerKind cKind = ControllerDetector::instance().activeKind();
+                const SingleJoyConSide cSide = ControllerDetector::instance().singleJoyConSide();
+                const std::string cl = controllerKindShortLabel(cKind);
+                const float clw = measured(m_fBadge, cl).x * 0.88f;
+                rx -= clw;
+                textMid(r, m_fBadge, cl, rx, cy, stInk, 0.88f);
+                rx -= 22.f;
+                drawControllerKindGlyph(r, cKind, cSide, rx + 9.f, cy, 16.f, stInk);
                 rx -= 14.f;
             } else if (id == "nowplaying" && m_settings.showNowPlaying && musicActuallyPlaying()) {
                 const std::string np = fit(m_fBadge, switubeOn() ? m_sp.track : m_audio.trackName(), 150.f, 0.88f);
@@ -20664,7 +20820,8 @@ void CardsActivity::drawBlades(nxui::Renderer& r, float a) {
 
     // --- BOTTOM CHROME LEGEND BAND (authentic 2005 corner-paired Xbox button prompts) ---
     const bool wii = ControllerDetector::instance().activeProfile() == ControllerGlyphProfile::WiiRemote;
-    const char* pageBtn = (wii || m_settings.mapPages == 1) ? "L R" : "ZL ZR";
+    const bool singleJC = ControllerDetector::instance().isSingleJoyCon();
+    const char* pageBtn = singleJC ? "SL SR" : (wii || m_settings.mapPages == 1) ? "L R" : "ZL ZR";
     if (m_searchActive) {
         drawXboxButtonHints(r, left, 672.f, false, {{"B", "Back"}}, true, true, A);
         drawXboxButtonHints(r, right, 672.f, true, {{"A", "Select"}}, true, true, A);
@@ -21156,6 +21313,17 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
         sx -= 11.f;
         drawXboxGamerscoreIcon(r, m_fBadge, sx, sy, 7.f, kWhite.withAlpha(0.88f * a), mtInk.withAlpha(a));
         sx -= 14.f;
+        if (m_settings.showController) {
+            const ActiveControllerKind cKind = ControllerDetector::instance().activeKind();
+            const SingleJoyConSide cSide = ControllerDetector::instance().singleJoyConSide();
+            const std::string cl = controllerKindShortLabel(cKind);
+            const float clw = measured(m_fBadge, cl).x * 0.86f;
+            sx -= clw;
+            textMid(r, m_fBadge, cl, sx, sy, dimInk, 0.86f);
+            sx -= 20.f;
+            drawControllerKindGlyph(r, cKind, cSide, sx + 8.f, sy, 15.f, kWhite.withAlpha(0.90f * a));
+            sx -= 14.f;
+        }
         if (m_settings.showNowPlaying && musicActuallyPlaying()) {
             const std::string np = fit(m_fBadge, switubeOn() ? m_sp.track : m_audio.trackName(), 160.f, 0.86f);
             if (!np.empty()) {
@@ -21386,12 +21554,14 @@ void CardsActivity::drawMetro(nxui::Renderer& r, float a) {
     const bool hasGameFocus = focusedTile && focusedTile->gameIdx >= 0;
     const char* backWord = m_searchActive ? "Back" : (m_metroHub != 1 ? "Home" : "Menu");
     const bool wiiRemote = ControllerDetector::instance().activeProfile() == ControllerGlyphProfile::WiiRemote;
+    const bool singleJC = ControllerDetector::instance().isSingleJoyCon();
+    const char* pageBtn = singleJC ? "SL SR" : (wiiRemote || m_settings.mapPages == 1) ? "L R" : "ZL ZR";
     if (hasGameFocus && runningId() != 0)
-        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {wiiRemote ? "-" : "X", "Close"}, {"Y", "Search"}}, true, false, a);
+        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {wiiRemote ? "-" : "X", "Close"}, {pageBtn, "Tabs"}, {"Y", "Search"}}, true, false, a);
     else if (hasGameFocus)
-        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {"Y", "Search"}, {"-", "Menu"}}, true, false, a);
+        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"+", "Options"}, {pageBtn, "Tabs"}, {"Y", "Search"}, {"-", "Menu"}}, true, false, a);
     else
-        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {"Y", "Search"}, {"-", "Menu"}}, true, false, a);
+        drawXboxButtonHints(r, 78.f, 656.f, false, {{"A", "Select"}, {"B", backWord}, {pageBtn, "Tabs"}, {"Y", "Search"}, {"-", "Menu"}}, true, false, a);
 }
 
 void CardsActivity::switchMetroHub(int dir) {
@@ -21965,38 +22135,8 @@ void CardsActivity::drawWiiuCanvasBg(nxui::Renderer& r, float a) const {
 void CardsActivity::drawWiiuGlyphHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
                                        std::initializer_list<std::pair<const char*, std::string>> hints, float a) {
     const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
-    auto mapBtn = [prof](const char* raw) -> std::string {
-        const std::string s = raw ? raw : "";
-        if (prof == ControllerGlyphProfile::PlayStation) {
-            if (s == "L") return "L1";
-            if (s == "R") return "R1";
-            if (s == "ZL") return "L2";
-            if (s == "ZR") return "R2";
-            if (s == "+") return "OPT";
-            if (s == "-") return "SHR";
-        } else if (prof == ControllerGlyphProfile::Xbox) {
-            if (s == "A") return "B";
-            if (s == "B") return "A";
-            if (s == "X") return "Y";
-            if (s == "Y") return "X";
-            if (s == "L") return "LB";
-            if (s == "R") return "RB";
-            if (s == "ZL") return "LT";
-            if (s == "ZR") return "RT";
-            if (s == "+") return "MENU";
-            if (s == "-") return "VIEW";
-        } else if (prof == ControllerGlyphProfile::WiiRemote) {
-            if (s == "A") return "2";
-            if (s == "B") return "1";
-            if (s == "X") return "B";
-            if (s == "Y") return "A";
-        } else if (prof == ControllerGlyphProfile::WiiNunchuk) {
-            if (s == "X") return "1";
-            if (s == "Y") return "2";
-            if (s == "L") return "C";
-            if (s == "ZL") return "Z";
-        }
-        return s;
+    auto mapBtn = [this](const char* raw) -> std::string {
+        return mapControllerGlyph(raw);
     };
 
     auto drawCap = [&](float bx, const std::string& raw, const std::string& shown, float bw) {
@@ -22020,21 +22160,11 @@ void CardsActivity::drawWiiuGlyphHints(nxui::Renderer& r, float x, float cy, boo
         r.popClipRect();
         r.drawRoundedRectOutline(cap, rim, 12.f, 1.3f);
 
-        if (psFace) {
-            const float cx = bx + bw * 0.5f, d = 4.5f;
-            if (raw == "A") r.drawRoundedRectOutline({cx - 5.2f, cy - 5.2f, 10.4f, 10.4f}, nxui::Color(1.f, 0.45f, 0.47f, a), 5.2f, 1.8f);
-            else if (raw == "B") {
-                const nxui::Color c(0.48f, 0.76f, 1.f, a);
-                r.drawLine({cx - d, cy - d}, {cx + d, cy + d}, c, 1.9f);
-                r.drawLine({cx + d, cy - d}, {cx - d, cy + d}, c, 1.9f);
-            } else if (raw == "X") {
-                const nxui::Color c(0.34f, 0.88f, 0.68f, a);
-                r.drawLine({cx, cy - 5.f}, {cx + 5.2f, cy + 4.2f}, c, 1.7f);
-                r.drawLine({cx + 5.2f, cy + 4.2f}, {cx - 5.2f, cy + 4.2f}, c, 1.7f);
-                r.drawLine({cx - 5.2f, cy + 4.2f}, {cx, cy - 5.f}, c, 1.7f);
-            } else {
-                r.drawRoundedRectOutline({cx - 4.6f, cy - 4.6f, 9.2f, 9.2f}, nxui::Color(0.95f, 0.58f, 0.88f, a), 1.3f, 1.7f);
-            }
+        if (raw == "HOME") {
+            const nxui::Color ink = (isPs || raw == "A") ? kWhite.withAlpha(a) : kWiiuCharcoal.withAlpha(a);
+            drawHomeButtonGlyph(r, prof, bx + bw * 0.5f, cy, 15.f, ink);
+        } else if (psFace) {
+            drawPsFaceGlyph(r, raw.c_str(), bx + bw * 0.5f, cy, 5.2f, a, false);
         } else {
             const float sc = shown.size() > 2 ? 0.68f : 0.76f;
             const nxui::Color ink = (isPs || raw == "A") ? kWhite.withAlpha(a) : kWiiuCharcoal.withAlpha(a);
@@ -22740,7 +22870,8 @@ void CardsActivity::drawWiiU(nxui::Renderer& r, float a) {
         // Clean Discrete Dynamic Controller Glyphs at the bottom corners
         const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
         const bool wiiRemote = (prof == ControllerGlyphProfile::WiiRemote);
-        const char* pageKey = (wiiRemote || m_settings.mapPages == 1) ? "L" : "ZL";
+        const bool singleJC = ControllerDetector::instance().isSingleJoyCon();
+        const char* pageKey = singleJC ? "SL SR" : (wiiRemote || m_settings.mapPages == 1) ? "L R" : "ZL ZR";
         drawWiiuGlyphHints(r, 26.f, 678.f, false, {{pageKey, tr("Tabs")}}, a);
 
         const int fIdx = baseIdx + m_wiiuSlot;
