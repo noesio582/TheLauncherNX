@@ -783,7 +783,9 @@ private:
     bool steam() const { return m_settings.style == 4 && !m_settings.gameStyle; }
     bool blades() const { return m_settings.style == 5 && !m_settings.gameStyle; }
     bool metro() const { return m_settings.style == 6 && !m_settings.gameStyle; }
-    bool wiiu() const { return false; } // HomeNX Wii U theme kept compiled, disabled in release build
+    bool wiiu() const { return m_settings.betaUpdates && m_settings.style == 7 && !m_settings.gameStyle; } // Beta-gated Wii U theme
+    bool ps5() const { return m_settings.betaUpdates && m_settings.style == 8 && !m_settings.gameStyle; }  // Beta-gated PS5 theme
+    std::vector<int> visibleStyleIndices() const;
     // Blades (Xbox 360, 2005) & Metro (Xbox 360, 2012) authentic dashboards.
     void ensureXboxAssets();
     void drawXboxButtonHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
@@ -866,6 +868,41 @@ private:
     std::future<void> m_wiiuMiiJob;
     std::vector<std::pair<nxui::Rect, std::function<void()>>> m_wiiuHits;
 
+    // PlayStation 5 Home Screen (style == 8): authentic PS5 OS top-left square icon strip,
+    // full-bleed crossfading key art, lower-left logo + frosted Play/... hub, lower-right
+    // Progress/Trophy & Now Playing glass cards, and PS5 Control Center bottom dock.
+    void drawPs5Background(nxui::Renderer& r, float a);
+    void drawPS5(nxui::Renderer& r, float a);
+    void navigatePS5(int moveX, bool stepX, bool repUp, bool repDown, bool aDown, bool bDown, float dt);
+    bool handleTouchPS5(float x, float y, bool up, bool down, bool moving);
+    void openPs5ControlCenter();
+    void updatePs5ControlCenter(float dt);
+    void drawPs5ControlCenter(nxui::Renderer& r);
+    void drawPs5GlyphHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
+                           std::initializer_list<std::pair<const char*, std::string>> hints, float a);
+    int m_ps5Zone = 0;         // 0 = top-left game/app strip, 1 = top header bar, 2 = lower-left Play/... hub, 3 = lower-right cards
+    bool m_ps5OnLibrary = false;
+    int m_ps5TopSel = 0;
+    int m_ps5HubSel = 0;
+    int m_ps5CardSel = 0;
+    float m_ps5Scroll = 0.f;
+    float m_ps5ScrollVel = 0.f;
+    bool m_ps5TouchDrag = false;
+    bool m_ps5TouchMoved = false;
+    float m_ps5TouchStartX = 0.f, m_ps5TouchLastX = 0.f;
+    float m_ps5FocusT = 1.f;
+    int m_ps5LastFocusKey = -1, m_ps5LastPage = -1;
+    std::uint64_t m_ps5BgCurId = 0, m_ps5BgPrevId = 0;
+    float m_ps5BgFade = 1.f;
+    std::uint64_t m_ps5TrophyCacheId = UINT64_MAX;
+    int m_ps5TrophyEarned = 0, m_ps5TrophyTotal = 0, m_ps5TrophyPct = 0;
+    bool m_ps5ControlOpen = false;
+    float m_ps5ControlIn = 0.f, m_ps5ControlRepeatX = 0.f;
+    int m_ps5ControlSel = 0;
+    struct Ps5TileHit { nxui::Rect rect; int idx = -1; bool isLibrary = false; };
+    std::vector<Ps5TileHit> m_ps5TileHits;
+    std::vector<std::pair<nxui::Rect, std::function<void()>>> m_ps5Hits, m_ps5ControlHits;
+
     nxui::Font m_fMetroPivot, m_fBladeTab;
     bool m_xboxFontsLoaded = false;
     bool m_xboxScoreLoaded = false;
@@ -927,7 +964,7 @@ private:
     float m_steamTopX[kTopCount]{}; // SmokeNX: where music, sort, settings and power sit in the top bar
     bool soft() const { return m_settings.style == 2; }
     bool snow() const { return m_settings.style == 3; } // (Snow: Material 3's layout, black and white only)
-    bool halo() const { return m_settings.layout == 1 && !m_settings.gameStyle && m_settings.style != 4; } // Settings > Look > Layout > Halo
+    bool halo() const { return m_settings.layout == 1 && !m_settings.gameStyle && m_settings.style != 4 && m_settings.style != 7 && m_settings.style != 8; } // Settings > Look > Layout > Halo
     float haloFade(int index) const; // Halo: the cards further from the middle fade
     // The Album's picture growing out of its square in the grid, and back (drawPicker, drawGalleryZoom).
     float m_galleryOpenAt = -10.f, m_galleryCloseAt = -10.f, m_galleryTexAt = -10.f;
@@ -1266,6 +1303,21 @@ private:
     void connectAudio(const std::array<std::uint8_t, 6>& address, const std::string& name);
     void stopAudioScan();
     void showAudioScan();
+    bool m_btOpen = false;
+    float m_btIn = 0.f, m_btScroll = 0.f;
+    int m_btSel = 0;
+    struct BtPairedEntry {
+        std::array<std::uint8_t, 6> addr{};
+        std::string name;
+        bool connected = false;
+    };
+    std::vector<BtPairedEntry> m_btPaired;
+    std::vector<nxui::Rect> m_btHits;
+    nxui::Rect m_btToggleHit{}, m_btScanHit{};
+    void refreshBtPaired();
+    void closeBluetoothMenu();
+    void updateBluetoothMenu(float dt);
+    void drawBluetoothMenu(nxui::Renderer& r);
     bool m_btScanning = false;
     float m_btScanLeft = 0.f, m_btScanPoll = 0.f, m_btConnectIn = 0.f, m_btConnectPoll = 0.f;
     std::vector<std::pair<std::array<std::uint8_t, 6>, std::string>> m_btFound; // what a search has found so far

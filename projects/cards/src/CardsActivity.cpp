@@ -373,7 +373,7 @@ bool takePhoneSettings(Settings& s) {
     auto flag = [&](const char* k, bool& v) {
         if (j.contains(k) && j[k].is_boolean()) v = j[k].get<bool>();
     };
-    num("style", s.style, 0, 4);
+    num("style", s.style, 0, 8);
     num("layout", s.layout, 0, 1);
     num("accent", s.accent, 0, kAccentCount - 1);
     num("glass", s.glass, 0, 2);
@@ -810,6 +810,11 @@ bool CardsActivity::onCreate() {
     startStep("firmware " + std::to_string(HOSVER_MAJOR(hosversionGet())) + "." + std::to_string(HOSVER_MINOR(hosversionGet()))
               + "." + std::to_string(HOSVER_MICRO(hosversionGet())));
     m_settings.load();
+    if (!m_settings.betaUpdates && (m_settings.style == 7 || m_settings.style == 8)) {
+        m_settings.style = 1;
+        m_settings.gameStyle = 0;
+        m_settings.save();
+    }
     ControllerDetector::instance().setOverride(static_cast<GlyphOverride>(std::clamp(m_settings.glyphOverride, 0, 8)));
     ControllerDetector::instance().init();
     // Companion app disabled for now.
@@ -818,7 +823,7 @@ bool CardsActivity::onCreate() {
     m_bootAutoPlayArmed = m_atBoot && m_settings.autoPlayMusic && m_settings.music;
 #endif
     startStep("settings read; language '" + m_settings.language + "'");
-    setLanguage(g_safeStart ? std::string("en") : m_settings.language);
+    setLanguage(m_settings.language);
     startStep("language table read");
     m_boxArt = m_settings.boxArt;
     m_titleArt = m_settings.titlePics;
@@ -831,7 +836,7 @@ bool CardsActivity::onCreate() {
             std::filesystem::rename("sdmc:/config/TheLauncherNX/perf.log", "sdmc:/config/TheLauncherNX/perf.old.log", ec);
         }
         char head[96];
-        std::snprintf(head, sizeof(head), "=== CardsNX %s %s ===", HOMENX_BUILD,
+        std::snprintf(head, sizeof(head), "=== TheLauncherNX %s %s ===", HOMENX_BUILD,
 #ifdef SWITCHU_MENU
                       m_atBoot ? "(HOME, console start)" : "(HOME, back from a game or applet)"
 #else
@@ -1285,11 +1290,12 @@ bool CardsActivity::wantsFullRate() const {
     if (m_locked && (m_lockIn < 1.f || m_unlockT >= 0.f)) return true;
     if (m_cardShiftT < 1.f) return true;
     if (m_stylePickerOpen && m_stylePickerIn < 1.f) return true;
+    if (m_btOpen && (m_btIn < 1.f || m_btScanning || m_btConnectIn > 0.f)) return true;
 #ifdef SWITCHU_MENU
     if (m_swkbdOpen) return true;
 #endif
     if (m_introOpen && m_introIn < 1.f) return true;
-    if (blades() || metro() || wiiu()) return true; // (Blades curves, Metro camera, and Wii U WaraWara Plaza animate smoothly)
+    if (blades() || metro() || wiiu() || ps5()) return true; // (Blades curves, Metro camera, Wii U Plaza, and PS5 ambient/crossfade animate smoothly)
     if (m_dotsOpen && steam()) return true; // (the list glides)
     if (m_sidebarOpen && m_sidebarIn < 1.f) return true;
     if (m_statusBarOpen && m_statusBarIn < 1.f) return true;
@@ -1790,7 +1796,7 @@ bool CardsActivity::reserveArtwork(std::uint64_t bytes) {
 }
 
 void CardsActivity::wantArt() {
-    if ((metro() || blades() || wiiu()) && !m_gamePageOpen && !m_gridOpen) return;
+    if ((metro() || blades() || wiiu() || ps5()) && !m_gamePageOpen && !m_gridOpen) return;
     auto& page = games();
     std::vector<Job> jobs;
     auto add = [&](int i, int what) {
@@ -2651,7 +2657,43 @@ void CardsActivity::takeLists(Lists lists) {
     m_pages[kHomebrew] = std::move(lists.homebrew);
     splitMedia();
     applyNames();
+    // Place newly discovered apps/homebrew at the front in both My order and Last Played.
+    if (!before.empty()) {
+        std::uint64_t maxTs = static_cast<std::uint64_t>(std::time(nullptr));
+        for (const auto& pg : m_pages)
+            for (const Game& x : pg)
+                maxTs = std::max(maxTs, x.lastPlayed);
+        for (const auto& kv : m_settings.recentTimes)
+            maxTs = std::max(maxTs, kv.second);
+        bool addedNew = false;
+        for (int p : {static_cast<int>(kGames), static_cast<int>(kHomebrew), static_cast<int>(kMedia)}) {
+            std::vector<std::uint64_t> newIds;
+            for (const Game& x : m_pages[p]) {
+                if (x.action.empty() && std::find(before.begin(), before.end(), x.id) == before.end())
+                    newIds.push_back(x.id);
+            }
+            if (newIds.empty()) continue;
+            addedNew = true;
+            auto& ord = m_settings.order[p];
+            if (ord.empty()) {
+                for (const Game& x : m_pages[p])
+                    if (x.action.empty() && std::find(newIds.begin(), newIds.end(), x.id) == newIds.end())
+                        ord.push_back(idText(x.id));
+            }
+            for (auto it = newIds.rbegin(); it != newIds.rend(); ++it) {
+                const std::string sid = idText(*it);
+                const std::uint64_t ts = ++maxTs;
+                m_settings.recentTimes[sid] = ts;
+                for (Game& x : m_pages[p])
+                    if (x.id == *it) x.lastPlayed = ts;
+                ord.erase(std::remove(ord.begin(), ord.end(), sid), ord.end());
+                ord.insert(ord.begin(), sid);
+            }
+        }
+        if (addedNew) m_settings.save();
+    }
     applyOrder(kHomebrew);
+    applyOrder(kMedia);
     sortGames(m_settings.sort, false);
     for (int p = kGames; p <= kHomebrew; ++p) {
         m_sels[p] = 0;
@@ -2793,15 +2835,42 @@ void CardsActivity::moveToPage(const Game& source, int to) {
             if (x.action.empty()) (x.homebrew ? homebrew : games).push_back(std::move(x));
     std::sort(homebrew.begin(), homebrew.end(), [](const Game& a, const Game& b) { return a.order < b.order; });
     const int from = m_page;
+    const std::string movedId = idText(g.id);
+    // Compute a newest timestamp so the moved item lands at the front of Last Played.
+    std::uint64_t maxTs = static_cast<std::uint64_t>(std::time(nullptr));
+    for (const auto& pg : m_pages)
+        for (const Game& x : pg)
+            maxTs = std::max(maxTs, x.lastPlayed);
+    for (const auto& kv : m_settings.recentTimes)
+        maxTs = std::max(maxTs, kv.second);
+    const std::uint64_t ts = maxTs + 1;
+    m_settings.recentTimes[movedId] = ts;
+    for (Game& x : games) if (x.id == g.id) x.lastPlayed = ts;
+    for (Game& x : homebrew) if (x.id == g.id) x.lastPlayed = ts;
+    // Remove from old page's custom order; seed destination order if empty so it stays strictly first.
+    if (from >= 0 && from < 4) {
+        auto& srcOrd = m_settings.order[from];
+        srcOrd.erase(std::remove(srcOrd.begin(), srcOrd.end(), movedId), srcOrd.end());
+    }
     m_pages[kGames] = std::move(games);
     m_pages[kHomebrew] = std::move(homebrew);
     splitMedia();
+    if (to >= 0 && to < 4) {
+        auto& dstOrd = m_settings.order[to];
+        if (dstOrd.empty()) {
+            for (const Game& x : m_pages[to])
+                if (x.action.empty() && x.id != g.id) dstOrd.push_back(idText(x.id));
+        }
+        dstOrd.erase(std::remove(dstOrd.begin(), dstOrd.end(), movedId), dstOrd.end());
+        dstOrd.insert(dstOrd.begin(), movedId);
+    }
     applyOrder(kHomebrew);
+    applyOrder(kMedia);
     sortGames(m_settings.sort, false);
     rebuildCustomPages();
     m_sels[from] = std::clamp(m_sels[from], 0, std::max(0, static_cast<int>(m_pages[from].size()) - 1));
     m_scroll = static_cast<float>(sel());
-    saveOrder(to); // (saves the settings too)
+    m_settings.save();
     saveLists(m_pages[kGames], homebrewToSave());
     m_audio.play("toggle_on");
     say(trf("{game} is on the {page} page now.", {g.name, pageName(to)}));
@@ -3698,8 +3767,6 @@ void CardsActivity::askCloseFirst(std::uint64_t open, const std::string& title, 
             say(trf("Closing {game}...", {name}));
         }, true),
     };
-    if (!appletPath.empty()) choices.push_back(action("Keep game open and use applet mode",
-        [this, appletPath] { openNro(appletPath, true); }));
     choices.push_back(action("Cancel", [] {}));
     openMenu(trf("Close {game}?", {name}), std::move(choices));
 }
@@ -3757,10 +3824,12 @@ void CardsActivity::openNro(const std::string& path, bool applet) {
     leave(index, 0.85f, [this, path, host, applet]() {
         m_discord.beginShutdown();
         // (The homebrew menu itself: the Loader puts the user's own back and starts that.)
-        if (!m_launcher.launchNro(path == "sdmc:/hbmenu.nro" ? std::string("hbmenu") : path, host, launchUid(), applet ? AppletLauncher::NroMode::Applet : AppletLauncher::NroMode::Default)) {
+        if (!m_launcher.launchNro(path == "sdmc:/hbmenu.nro" ? std::string("hbmenu") : path, host, launchUid(), applet ? AppletLauncher::NroMode::Applet : AppletLauncher::NroMode::Application)) {
             comeBack();
             const std::string why = AppletLauncher::loaderError();
-            say(why.empty() ? std::string("That app didn't start.") : why);
+            say(why.empty() ? (applet ? tr("That app didn't start.")
+                                      : tr("Couldn't start in application mode. You can open it in applet mode from + Options."))
+                            : why);
         }
     });
 #else
@@ -4349,9 +4418,10 @@ void CardsActivity::pumpDaemon() {
 
 // Everything open closes; true if something was.
 bool CardsActivity::closeEverything(bool preserveMusicConnection) {
-    bool any = !m_menu.empty() || m_notifOpen || m_sheetOpen || m_stylePickerOpen || m_sidebarOpen || m_statusBarOpen || m_sortMenuOpen || m_moving || m_quickOpen || m_powerOpen || m_dotsOpen
+    bool any = !m_menu.empty() || m_notifOpen || m_sheetOpen || m_stylePickerOpen || m_sidebarOpen || m_statusBarOpen || m_sortMenuOpen || m_moving || m_quickOpen || m_powerOpen || m_dotsOpen || m_ps5ControlOpen || m_btOpen
             || m_optOpen || m_pickOpen || m_musicOpen || m_switubeBrowseOpen || m_qrOpen || m_nxtifyPairOpen || m_task != Task::None || m_trophyOpen || m_profileOpen || m_gridOpen || m_fitOpen || m_gamePageOpen || m_moreOpen;
-    m_trophyOpen = m_profileOpen = m_gridOpen = m_fitOpen = m_gamePageOpen = m_gamePageClosing = m_moreOpen = m_stylePickerOpen = m_sidebarOpen = m_statusBarOpen = m_sortMenuOpen = false;
+    m_trophyOpen = m_profileOpen = m_gridOpen = m_fitOpen = m_gamePageOpen = m_gamePageClosing = m_moreOpen = m_stylePickerOpen = m_sidebarOpen = m_statusBarOpen = m_sortMenuOpen = m_ps5ControlOpen = false;
+    closeBluetoothMenu();
     m_sidebarGrab = m_statusBarGrab = false;
     m_fitReturnToEdit = false;
     m_dragVel = 0.f;
@@ -5122,11 +5192,11 @@ const IntroKey kIntroKeys[] = {
     {"-", "Notifications"},
     {"HOME", "Back here from a game"},
 };
-const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro"};
+const char* const kStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro", "Wii U", "PS5"};
 const char* const kGameStyleNames[] = {"Off", "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro",
+const char* const kAllStyleNames[] = {"Basic", "Material 3", "Soft", "Snow", "Big Picture", "Blades", "Metro", "Wii U", "PS5",
                                       "Mario Kart", "Splatoon", "Persona 5", "Zelda"};
-constexpr int kAllStyles = 11;
+constexpr int kAllStyles = 13;
 
 // One file out of a zip (a Themezer theme: its background, image.jpg).
 bool unzipOne(const std::string& zip, const char* name, const std::string& out) {
@@ -5149,7 +5219,7 @@ bool unzipOne(const std::string& zip, const char* name, const std::string& out) 
     if (!ok) std::remove(out.c_str());
     return ok;
 }
-constexpr int kStyles = 7;
+constexpr int kStyles = 8;
 } // namespace
 
 std::vector<CardsActivity::IntroStep> CardsActivity::introSteps() const {
@@ -5213,9 +5283,12 @@ void CardsActivity::updateIntro(float dt) {
         int hit = -1;
         for (size_t i = 0; i < m_introHits.size(); ++i)
             if (m_introHits[i].contains(x, y)) hit = static_cast<int>(i);
-        if (step.kind == kIntroStyle && hit >= 0 && hit < kAllStyles) {
-            applyUnifiedStyle(hit);
-            m_audio.play("navigation");
+        if (step.kind == kIntroStyle) {
+            const auto vis = visibleStyleIndices();
+            if (hit >= 0 && hit < static_cast<int>(vis.size())) {
+                applyUnifiedStyle(vis[(size_t)hit]);
+                m_audio.play("navigation");
+            }
         } else if (step.kind == kIntroMusic && hit >= 0 && hit < 3) {
             m_settings.setMusicPlayer(hit);
 #ifdef SWITCHU_MENU
@@ -5240,15 +5313,21 @@ void CardsActivity::updateIntro(float dt) {
         goToPage(kGames, 0);
         return;
     }
-    if (step.kind == kIntroStyle) { // 2 rows: 0..5 top, 6..11 bottom
+    if (step.kind == kIntroStyle) { // 2 rows of visible styles
+        const auto vis = visibleStyleIndices();
+        const int n = static_cast<int>(vis.size());
+        const int cols = n > 12 ? 7 : 6;
+        int pos = 0;
         const int cur = unifiedStyleIndex();
-        int nextIdx = cur;
-        if (left && cur > 0) nextIdx = cur - 1;
-        else if (right && cur < kAllStyles - 1) nextIdx = cur + 1;
-        else if (down && cur < 6) nextIdx = std::min(kAllStyles - 1, 6 + cur);
-        else if (up && cur >= 6) nextIdx = cur - 6;
-        if (nextIdx != cur) {
-            applyUnifiedStyle(nextIdx);
+        for (int i = 0; i < n; ++i)
+            if (vis[(size_t)i] == cur) { pos = i; break; }
+        int nextPos = pos;
+        if (left && pos > 0) nextPos = pos - 1;
+        else if (right && pos < n - 1) nextPos = pos + 1;
+        else if (down && pos < cols) nextPos = std::min(n - 1, cols + pos);
+        else if (up && pos >= cols) nextPos = pos - cols;
+        if (nextPos != pos) {
+            applyUnifiedStyle(vis[(size_t)nextPos]);
             m_audio.play("navigation");
         }
     } else if (step.kind == kIntroMusic) {
@@ -5412,8 +5491,57 @@ void CardsActivity::drawStylePreview(nxui::Renderer& r, const nxui::Rect& tile, 
         r.drawRect(R(878.f, 449.f, 173.f, 130.f), mtG);
         // Peeking right Social hub (pale silver Gamer Card, 42% alpha)
         r.drawRect(R(1206.f, 181.f, 160.f, 398.f), nxui::Color(0.91f, 0.91f, 0.92f, 0.42f * a));
-    } else if (style >= 7 && style <= 10) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
-        const int gs = style - 6;
+    } else if (style == 7) { // Wii U Menu (beta)
+        // Bright porcelain-white dot-grid Wii U canvas
+        r.drawGradientRect(tile, nxui::Color(0.95f, 0.96f, 0.98f, a), nxui::Color(0.86f, 0.89f, 0.93f, a));
+        // Glossy top-bar clock & cyan Wii U accent strip
+        r.drawRect(R(0.f, 0.f, 1280.f, 44.f), nxui::Color(0.98f, 0.99f, 1.f, 0.92f * a));
+        r.drawRoundedRect(R(560.f, 10.f, 160.f, 24.f), nxui::Color(0.0f, 0.62f, 0.88f, 0.85f * a), 12.f * k);
+        // 4x2 (mini) glossy rounded app tiles grid
+        for (int row = 0; row < 2; ++row) {
+            for (int col = 0; col < 4; ++col) {
+                const int idx = row * 4 + col;
+                const nxui::Rect cRect = R(176.f + 240.f * static_cast<float>(col), 120.f + 204.f * static_cast<float>(row), 210.f, 174.f);
+                r.drawRoundedRect({cRect.x + 2.f, cRect.y + 4.f, cRect.width, cRect.height}, nxui::Color(0.10f, 0.22f, 0.35f, 0.16f * a), 20.f * k);
+                cover(cRect, 20.f * k, idx % 4);
+                if (idx == 0)
+                    r.drawRoundedRectOutline({cRect.x - 3.f, cRect.y - 3.f, cRect.width + 6.f, cRect.height + 6.f},
+                                             nxui::Color(0.0f, 0.67f, 0.94f, a), 22.f * k, 2.5f);
+            }
+        }
+        // Bottom curved Wii U dock bar with round buttons
+        r.drawRoundedRect(R(140.f, 566.f, 1000.f, 118.f), nxui::Color(0.97f, 0.98f, 0.99f, 0.94f * a), 42.f * k);
+        for (int i = 0; i < 5; ++i)
+            r.drawCircle({tile.x + (320.f + 160.f * static_cast<float>(i)) * k, tile.y + 625.f * k}, 34.f * k,
+                         (i == 2 ? nxui::Color(0.0f, 0.67f, 0.94f, 0.92f * a) : nxui::Color(0.82f, 0.85f, 0.89f, a)), 18);
+    } else if (style == 8) { // PlayStation 5 Home Screen (beta)
+        // Full-bleed midnight-blue key art backdrop + PS5 golden/royal-blue diagonal glow
+        r.drawGradientRect(tile, nxui::Color(0.05f, 0.11f, 0.25f, a), nxui::Color(0.02f, 0.04f, 0.09f, a));
+        cover(R(0.f, 0.f, 1280.f, 720.f), 0.f, 0);
+        r.drawGradientRect(R(0.f, 0.f, 1280.f, 220.f), nxui::Color(0.02f, 0.04f, 0.08f, 0.72f * a), nxui::Color(0.02f, 0.04f, 0.08f, 0.f));
+        r.drawGradientRect(R(0.f, 360.f, 1280.f, 360.f), nxui::Color(0.02f, 0.04f, 0.08f, 0.f), nxui::Color(0.02f, 0.04f, 0.09f, 0.88f * a));
+        // Top-left Games / Media tabs + top-right search/gear/avatar/clock
+        r.drawRoundedRect(R(78.f, 28.f, 76.f, 18.f), kWhite.withAlpha(0.96f * a), 4.f * k);
+        r.drawRoundedRect(R(172.f, 28.f, 72.f, 18.f), kWhite.withAlpha(0.42f * a), 4.f * k);
+        r.drawCircle({tile.x + 1140.f * k, tile.y + 37.f * k}, 15.f * k, nxui::Color(0.22f, 0.52f, 0.96f, 0.92f * a), 16);
+        r.drawRoundedRect(R(1168.f, 29.f, 52.f, 16.f), kWhite.withAlpha(0.86f * a), 4.f * k);
+        // Signature PS5 Top-Left Floating Square App Row (expanded first icon + white double glow + title beside it)
+        cover(R(78.f, 82.f, 108.f, 108.f), 18.f * k, 0);
+        r.drawRoundedRectOutline(R(75.f, 79.f, 114.f, 114.f), kWhite.withAlpha(0.98f * a), 20.f * k, 2.2f);
+        for (int i = 1; i < 6; ++i)
+            cover(R(202.f + 80.f * static_cast<float>(i - 1), 88.f, 68.f, 68.f), 13.f * k, i % 4);
+        r.drawRoundedRect(R(202.f, 168.f, 210.f, 16.f), kWhite.withAlpha(0.92f * a), 4.f * k);
+        // Lower-left Game Logo + frosted [ Play ] pill + ( ... ) circle
+        r.drawRoundedRect(R(78.f, 412.f, 300.f, 44.f), kWhite.withAlpha(0.94f * a), 8.f * k);
+        r.drawRoundedRect(R(78.f, 526.f, 214.f, 52.f), nxui::Color(1.f, 1.f, 1.f, 0.92f * a), 26.f * k);
+        r.drawCircle({tile.x + 330.f * k, tile.y + 552.f * k}, 26.f * k, nxui::Color(1.f, 1.f, 1.f, 0.24f * a), 18);
+        // Lower-right PS5 Dark-Frosted Progress / Trophies Card
+        r.drawRoundedRect(R(892.f, 488.f, 314.f, 142.f), nxui::Color(0.05f, 0.07f, 0.12f, 0.80f * a), 16.f * k);
+        r.drawRoundedRectOutline(R(892.f, 488.f, 314.f, 142.f), nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 16.f * k, 1.2f);
+        r.drawCircle({tile.x + 932.f * k, tile.y + 586.f * k}, 16.f * k, nxui::Color(0.94f, 0.76f, 0.24f, 0.90f * a), 14);
+        r.drawRoundedRect(R(962.f, 578.f, 160.f, 16.f), kWhite.withAlpha(0.84f * a), 4.f * k);
+    } else if (style >= 9 && style <= 12) { // Game styles: Mario Kart, Splatoon, Persona 5, Zelda
+        const int gs = style - 8;
         if (gs == 1) { // Mario Kart
             r.drawGradientRect(tile, nxui::Color(0.10f, 0.25f, 0.58f, a), nxui::Color(0.85f, 0.14f, 0.18f, a));
             for (int i = 0; i < 4; ++i) cover(R(144.f + 260.f * static_cast<float>(i), 110.f, 220.f, 310.f), 24.f * k, i);
@@ -5609,26 +5737,31 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
             }
             break;
         }
-        case kIntroStyle: { // all 12 unified styles in 2 rows (6 top, 6 bottom)
+        case kIntroStyle: { // unified styles in 2 rows (beta styles Wii U / PS5 only if betaUpdates enabled)
             centred(m_fHead, "Pick a style", 96.f + rise, ink.withAlpha(ea));
             centred(m_fBody, "It changes as you choose. Settings > Appearance > Style changes it later.", 138.f + rise, quiet.withAlpha(ea));
             const int cur = unifiedStyleIndex();
-            const float gap = 16.f, tw = 186.f, th = tw * 146.f / 260.f;
-            for (int i = 0; i < kAllStyles; ++i) {
-                const bool on = cur == i;
-                const bool row2 = i >= 6;
-                const int cols = 6, col = row2 ? i - 6 : i;
-                const float x0 = (1280.f - tw * cols - gap * (cols - 1)) * 0.5f;
+            const auto vis = visibleStyleIndices();
+            const int n = static_cast<int>(vis.size());
+            const int cols = n > 12 ? 7 : 6;
+            const float gap = n > 12 ? 12.f : 16.f, tw = n > 12 ? 160.f : 186.f, th = tw * 146.f / 260.f;
+            for (int i = 0; i < n; ++i) {
+                const int styleIdx = vis[(size_t)i];
+                const bool on = cur == styleIdx;
+                const bool row2 = i >= cols;
+                const int rowCount = row2 ? (n - cols) : cols;
+                const int col = row2 ? i - cols : i;
+                const float x0 = (1280.f - tw * rowCount - gap * (rowCount - 1)) * 0.5f;
                 const float y0 = row2 ? 392.f : 206.f;
                 const float de = easeOut(m_introStepIn * 1.6f - 0.05f * static_cast<float>(i));
                 nxui::Rect tile{x0 + (tw + gap) * static_cast<float>(col), y0 + 28.f * (1.f - de), tw, th};
                 if (on) tile = scaled(tile, 1.07f);
                 m_introHits.push_back(tile);
                 r.drawRoundedRect({tile.x + 5.f, tile.y + 10.f, tile.width, tile.height}, nxui::Color(0.f, 0.f, 0.f, 0.4f * de * a), 18.f);
-                drawStylePreview(r, tile, i, de * a);
+                drawStylePreview(r, tile, styleIdx, de * a);
                 if (on) r.drawRoundedRectOutline({tile.x - 4.f, tile.y - 4.f, tile.width + 8.f, tile.height + 8.f},
                                                  hue.withAlpha(ring * de * a), 8.f, 4.f);
-                const std::string name = tr(kAllStyleNames[i]);
+                const std::string name = tr(kAllStyleNames[styleIdx]);
                 textMid(r, m_fLabel, name, tile.x + (tile.width - measured(m_fLabel, name).x * 0.80f) * 0.5f, tile.y + tile.height + 24.f,
                         (on ? hue : quiet).withAlpha(de * a), 0.80f);
             }
@@ -5751,6 +5884,10 @@ void CardsActivity::handleHome() {
     }
     if (steam()) { // Big Picture: HOME opens the side menu (press again to close via closeEverything)
         openDots();
+        return;
+    }
+    if (ps5()) { // PS5: HOME (PS button) opens the Control Center bottom dock (press again to close via closeEverything)
+        openPs5ControlCenter();
         return;
     }
 #ifdef SWITCHU_MENU
@@ -9035,16 +9172,28 @@ bool CardsActivity::musicActuallyPlaying() const {
     return homeMusic() && !m_audio.paused() && m_audio.playing() >= 0;
 }
 
+std::vector<int> CardsActivity::visibleStyleIndices() const {
+    std::vector<int> vis;
+    vis.reserve(kAllStyles);
+    for (int i = 0; i < kAllStyles; ++i) {
+        if (!m_settings.betaUpdates && (i == 7 || i == 8)) continue; // Wii U & PS5 are beta-gated
+        vis.push_back(i);
+    }
+    return vis;
+}
+
 int CardsActivity::unifiedStyleIndex() const {
-    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 6 + m_settings.gameStyle;
+    if (m_settings.gameStyle >= 1 && m_settings.gameStyle <= 4) return 8 + m_settings.gameStyle;
+    if (m_settings.style == 7 || m_settings.style == 8) return m_settings.betaUpdates ? m_settings.style : 1;
     return std::clamp(m_settings.style, 0, 6);
 }
 
 void CardsActivity::applyUnifiedStyle(int idx) {
     idx = std::clamp(idx, 0, kAllStyles - 1);
-    if (idx >= 7) {
+    if (!m_settings.betaUpdates && (idx == 7 || idx == 8)) idx = 1;
+    if (idx >= 9) {
         m_settings.style = 0;
-        m_settings.gameStyle = idx - 6;
+        m_settings.gameStyle = idx - 8;
     } else {
         m_settings.style = idx;
         m_settings.gameStyle = 0;
@@ -9067,27 +9216,34 @@ void CardsActivity::updateStylePicker(float dt) {
     m_stylePickerIn = std::min(1.f, m_stylePickerIn + dt / 0.25f);
     auto& in = app().input();
     using B = nxui::Button;
+    const auto vis = visibleStyleIndices();
+    const int n = static_cast<int>(vis.size());
+    const int cols = n > 12 ? 7 : 6;
     const bool up = in.isDown(B::DUp) || in.isDown(B::LStickU), down = in.isDown(B::DDown) || in.isDown(B::LStickD);
     const bool left = in.isDown(B::DLeft) || in.isDown(B::LStickL), right = in.isDown(B::DRight) || in.isDown(B::LStickR);
     if (in.touchUp()) {
         const float x = in.touchX(), y = in.touchY();
-        for (size_t i = 0; i < m_stylePickerHits.size(); ++i) {
+        for (size_t i = 0; i < m_stylePickerHits.size() && i < vis.size(); ++i) {
             if (m_stylePickerHits[i].contains(x, y)) {
-                m_stylePickerSel = static_cast<int>(i);
+                m_stylePickerSel = vis[i];
                 applyUnifiedStyle(m_stylePickerSel);
                 m_stylePickerOpen = false;
+                m_rebuildSheet = true;
                 m_audio.play("activation");
                 return;
             }
         }
     }
-    int next = m_stylePickerSel;
-    if (left && m_stylePickerSel > 0) next = m_stylePickerSel - 1;
-    else if (right && m_stylePickerSel < kAllStyles - 1) next = m_stylePickerSel + 1;
-    else if (down && m_stylePickerSel < 6) next = std::min(kAllStyles - 1, 6 + m_stylePickerSel);
-    else if (up && m_stylePickerSel >= 6) next = m_stylePickerSel - 6;
-    if (next != m_stylePickerSel) {
-        m_stylePickerSel = next;
+    int pos = 0;
+    for (int i = 0; i < n; ++i)
+        if (vis[(size_t)i] == m_stylePickerSel) { pos = i; break; }
+    int nextPos = pos;
+    if (left && pos > 0) nextPos = pos - 1;
+    else if (right && pos < n - 1) nextPos = pos + 1;
+    else if (down && pos < cols) nextPos = std::min(n - 1, cols + pos);
+    else if (up && pos >= cols) nextPos = pos - cols;
+    if (nextPos != pos) {
+        m_stylePickerSel = vis[(size_t)nextPos];
         applyUnifiedStyle(m_stylePickerSel);
         m_audio.play("navigation");
     }
@@ -9119,21 +9275,26 @@ void CardsActivity::drawStylePicker(nxui::Renderer& r) {
     textMid(r, m_fHead, heading, 640.f - measured(m_fHead, heading).x * 0.5f, 96.f, ink.withAlpha(a));
     const std::string sub = tr("It changes as you choose.");
     textMid(r, m_fBody, sub, 640.f - measured(m_fBody, sub).x * 0.5f, 138.f, quiet.withAlpha(a));
-    const float gap = 16.f, tw = 186.f, th = tw * 146.f / 260.f;
-    for (int i = 0; i < kAllStyles; ++i) {
-        const bool on = m_stylePickerSel == i;
-        const bool row2 = i >= 6;
-        const int cols = 6, col = row2 ? i - 6 : i;
-        const float x0 = (1280.f - tw * cols - gap * (cols - 1)) * 0.5f;
+    const auto vis = visibleStyleIndices();
+    const int n = static_cast<int>(vis.size());
+    const int cols = n > 12 ? 7 : 6;
+    const float gap = n > 12 ? 12.f : 16.f, tw = n > 12 ? 160.f : 186.f, th = tw * 146.f / 260.f;
+    for (int i = 0; i < n; ++i) {
+        const int styleIdx = vis[(size_t)i];
+        const bool on = m_stylePickerSel == styleIdx;
+        const bool row2 = i >= cols;
+        const int rowCount = row2 ? (n - cols) : cols;
+        const int col = row2 ? i - cols : i;
+        const float x0 = (1280.f - tw * rowCount - gap * (rowCount - 1)) * 0.5f;
         const float y0 = row2 ? 392.f : 206.f;
         nxui::Rect tile{x0 + (tw + gap) * static_cast<float>(col), y0, tw, th};
         if (on) tile = scaled(tile, 1.07f);
         m_stylePickerHits.push_back(tile);
         r.drawRoundedRect({tile.x + 5.f, tile.y + 10.f, tile.width, tile.height}, nxui::Color(0.f, 0.f, 0.f, 0.4f * a), 18.f);
-        drawStylePreview(r, tile, i, a);
+        drawStylePreview(r, tile, styleIdx, a);
         if (on) r.drawRoundedRectOutline({tile.x - 4.f, tile.y - 4.f, tile.width + 8.f, tile.height + 8.f},
                                          hue.withAlpha(ring * a), 8.f, 4.f);
-        const std::string name = tr(kAllStyleNames[i]);
+        const std::string name = tr(kAllStyleNames[styleIdx]);
         textMid(r, m_fLabel, name, tile.x + (tile.width - measured(m_fLabel, name).x * 0.80f) * 0.5f, tile.y + tile.height + 24.f,
                 (on ? hue : quiet).withAlpha(a), 0.80f);
     }
@@ -11337,6 +11498,14 @@ void CardsActivity::buildSettings() {
     updates.rows.push_back(toggle("Beta updates", [this]() { return m_settings.betaUpdates; }, [this, save]() {
         m_settings.betaUpdates = !m_settings.betaUpdates;
         m_update = static_cast<int>(Update::Idle);
+        if (!m_settings.betaUpdates && (m_settings.style == 7 || m_settings.style == 8)) {
+            m_settings.style = 1;
+            m_settings.gameStyle = 0;
+            applyLayout(m3(), halo(), m_settings.gameStyle, steam());
+            applyTheme();
+            loadGameStyle();
+            m_rebuildSheet = true;
+        }
         save();
     }, "Receive pre-release builds from the beta channel"));
 #endif
@@ -11688,6 +11857,41 @@ bool CardsActivity::bluetoothAudio() {
 
 namespace {
 constexpr const char* kBtScanTitle = "Looking for headphones and speakers";
+
+void drawBluetoothGlyph(nxui::Renderer& r, float cx, float cy, float sz, const nxui::Color& col) {
+    const float h = sz * 0.50f, w = sz * 0.28f, t = std::max(1.8f, sz * 0.095f);
+    // Vertical spine
+    r.drawLine({cx, cy - h}, {cx, cy + h}, col, t);
+    // Upper and lower diamond loops
+    r.drawLine({cx, cy - h}, {cx + w, cy - h * 0.44f}, col, t);
+    r.drawLine({cx + w, cy - h * 0.44f}, {cx - w, cy + h * 0.44f}, col, t);
+    r.drawLine({cx, cy + h}, {cx + w, cy + h * 0.44f}, col, t);
+    r.drawLine({cx + w, cy + h * 0.44f}, {cx - w, cy - h * 0.44f}, col, t);
+}
+}
+
+void CardsActivity::refreshBtPaired() {
+    m_btPaired.clear();
+    m_btAudioName.clear();
+    if (!hosversionAtLeast(13, 0, 0) || R_FAILED(btmsysInitialize())) return;
+    BtmAudioDevice paired[10] = {}, on[2] = {};
+    s32 n = 0, connected = 0;
+    if (R_FAILED(btmsysGetPairedAudioDevices(paired, 10, &n))) n = 0;
+    if (R_FAILED(btmsysGetConnectedAudioDevices(on, 2, &connected))) connected = 0;
+    btmsysExit();
+    if (connected > 0) m_btAudioName = btName(on[0]);
+    for (s32 i = 0; i < n && i < 10; ++i) {
+        const BtAddr address = btAddr(paired[i].addr);
+        bool isOn = false;
+        for (s32 k = 0; k < connected && k < 2; ++k) isOn |= btAddr(on[k].addr) == address;
+        m_btPaired.push_back({address, btName(paired[i]), isOn});
+    }
+}
+
+void CardsActivity::closeBluetoothMenu() {
+    stopAudioScan();
+    m_btOpen = false;
+    m_btHits.clear();
 }
 
 void CardsActivity::startAudioScan() {
@@ -11703,7 +11907,8 @@ void CardsActivity::startAudioScan() {
     m_btScanLeft = 60.f;
     m_btScanPoll = 1.f;
     m_btFound.clear();
-    showAudioScan();
+    if (!m_btOpen) showAudioScan();
+    app().requestRedraw();
 }
 
 void CardsActivity::stopAudioScan() {
@@ -11712,10 +11917,12 @@ void CardsActivity::stopAudioScan() {
     m_btScanLeft = 0.f;
     btmsysStopAudioDeviceDiscovery();
     btmsysExit();
+    app().requestRedraw();
 }
 
-// The list while it looks: each one appears as it's found, ready to choose.
+// The list while it looks: only used if opened outside the dedicated Bluetooth modal.
 void CardsActivity::showAudioScan() {
+    if (m_btOpen) return;
     std::vector<MenuItem> items;
     for (const auto& found : m_btFound) {
         const BtAddr address = found.first;
@@ -11735,8 +11942,9 @@ void CardsActivity::showAudioScan() {
 void CardsActivity::updateBluetoothAudio(float dt) {
     if (m_btScanning) {
         m_btScanLeft -= dt;
-        if (m_menu.empty() || m_menuTitle != kBtScanTitle) {
-            stopAudioScan(); // its list was closed
+        const bool ownerAlive = m_btOpen || (!m_menu.empty() && m_menuTitle == kBtScanTitle);
+        if (!ownerAlive) {
+            stopAudioScan(); // its view was closed
         } else if ((m_btScanPoll -= dt) <= 0.f) {
             m_btScanPoll = 1.f;
             BtmAudioDevice found[8] = {};
@@ -11746,12 +11954,13 @@ void CardsActivity::updateBluetoothAudio(float dt) {
             for (s32 i = 0; i < n && i < 8; ++i) now.emplace_back(btAddr(found[i].addr), btName(found[i]));
             if (now != m_btFound) {
                 m_btFound = std::move(now);
-                showAudioScan();
+                if (!m_btOpen) showAudioScan();
+                app().requestRedraw();
             }
             if (m_btScanLeft <= 0.f) {
                 stopAudioScan();
                 if (m_btFound.empty()) {
-                    m_menu.clear();
+                    if (!m_btOpen) m_menu.clear();
                     say("Nothing found. Put it in pairing mode, then try again.");
                 }
             }
@@ -11771,12 +11980,14 @@ void CardsActivity::updateBluetoothAudio(float dt) {
             }
             if (on) {
                 m_btConnectIn = 0.f;
-                refreshAudioName();
+                refreshBtPaired();
                 m_audio.play("toggle_on");
                 say(trf("{device} is connected.", {m_btConnectName}));
+                app().requestRedraw();
             } else if (m_btConnectIn <= 0.f) {
                 m_btConnectIn = 0.f;
                 say(trf("{device} didn't connect. Put it in pairing mode and try again.", {m_btConnectName}));
+                app().requestRedraw();
             }
         }
     }
@@ -11809,50 +12020,317 @@ void CardsActivity::connectAudio(const std::array<std::uint8_t, 6>& address, con
     m_btConnectIn = 20.f;
     m_btConnectPoll = 1.f;
     say(trf("Connecting to {device}...", {name}));
+    app().requestRedraw();
 }
 
 void CardsActivity::openAudioDevices() {
-    if (!bluetoothAudio()) return;
-    BtmAudioDevice paired[10] = {}, on[2] = {};
-    s32 n = 0, connected = 0;
-    if (R_FAILED(btmsysGetPairedAudioDevices(paired, 10, &n))) n = 0;
-    if (R_FAILED(btmsysGetConnectedAudioDevices(on, 2, &connected))) connected = 0;
-    btmsysExit();
-    std::vector<MenuItem> items;
-    for (s32 i = 0; i < n && i < 10; ++i) {
-        const BtAddr address = btAddr(paired[i].addr);
-        const std::string name = btName(paired[i]);
-        bool isOn = false;
-        for (s32 k = 0; k < connected && k < 2; ++k) isOn |= btAddr(on[k].addr) == address;
-        MenuItem row = action(name, [this, address, name, isOn]() {
-            std::vector<MenuItem> what;
-            if (isOn) {
-                what.push_back(action("Disconnect", [this, address, name]() {
-                    if (!bluetoothAudio()) return;
-                    const bool ok = R_SUCCEEDED(btmsysDisconnectAudioDevice(btAddress(address)));
-                    btmsysExit();
-                    if (ok) m_btAudioName.clear();
-                    say(ok ? trf("{device} is disconnected.", {name}) : tr("That didn't change."));
-                }));
-            } else {
-                what.push_back(action("Connect", [this, address, name]() { connectAudio(address, name); }));
-            }
-            what.push_back(action("Remove", [this, address, name]() {
-                if (!bluetoothAudio()) return;
-                const bool ok = R_SUCCEEDED(btmsysRemoveAudioDevicePairing(btAddress(address)));
-                btmsysExit();
-                say(ok ? trf("{device} was removed.", {name}) : tr("That didn't change."));
-                refreshAudioName();
-            }, true));
-            what.push_back(action("Cancel", [] {}));
-            openMenu(name, std::move(what));
-        });
-        row.value = [isOn]() { return isOn ? tr("Connected") : std::string(); };
-        items.push_back(std::move(row));
+    if (!hosversionAtLeast(13, 0, 0)) {
+        say("Bluetooth audio needs system version 13.0.0 or newer.");
+        return;
     }
-    if (n <= 0) items.push_back(info("None paired yet", nullptr));
-    items.push_back(action("Pair headphones or a speaker", [this]() { startAudioScan(); }));
-    openMenu("Headphones and speakers", std::move(items));
+    refreshBtPaired();
+    m_btFound.clear();
+    m_btSel = 0;
+    m_btScroll = 0.f;
+    m_btIn = m_settings.motion ? 0.f : 1.f;
+    m_btOpen = true;
+    m_audio.play("show_modal");
+    app().requestRedraw();
+}
+
+void CardsActivity::updateBluetoothMenu(float dt) {
+    m_btIn = std::min(1.f, m_btIn + dt / 0.22f);
+    auto& in = app().input();
+    using B = nxui::Button;
+
+    // Selectable rows: [0 .. pairedCount-1] = paired devices,
+    //                  [pairedCount]        = scan/stop toggle row,
+    //                  [pairedCount+1 .. ]  = discovered nearby devices
+    const int pairedN = static_cast<int>(m_btPaired.size());
+    const int foundN = static_cast<int>(m_btFound.size());
+    const int totalRows = pairedN + 1 + foundN;
+    m_btSel = std::clamp(m_btSel, 0, std::max(0, totalRows - 1));
+
+    auto activateRow = [&](int idx) {
+        if (idx < pairedN) {
+            const auto entry = m_btPaired[(size_t)idx];
+            if (entry.connected) {
+                if (!bluetoothAudio()) return;
+                const bool ok = R_SUCCEEDED(btmsysDisconnectAudioDevice(btAddress(entry.addr)));
+                btmsysExit();
+                if (ok) {
+                    refreshBtPaired();
+                    m_audio.play("toggle_off");
+                    say(trf("{device} is disconnected.", {entry.name}));
+                } else {
+                    say("That didn't change.");
+                }
+            } else {
+                connectAudio(entry.addr, entry.name);
+            }
+        } else if (idx == pairedN) {
+            if (m_btScanning) {
+                stopAudioScan();
+                m_audio.play("hide_modal");
+            } else {
+                startAudioScan();
+                m_audio.play("activation");
+            }
+        } else {
+            const int fIdx = idx - pairedN - 1;
+            if (fIdx >= 0 && fIdx < foundN) {
+                const auto f = m_btFound[(size_t)fIdx];
+                connectAudio(f.first, f.second);
+            }
+        }
+    };
+
+    if (in.touchUp()) {
+        const float tx = in.touchX(), ty = in.touchY();
+        const nxui::Rect card{250.f, 76.f, 780.f, 568.f};
+        if (m_btToggleHit.contains(tx, ty)) {
+            if (m_quick.bluetooth && m_btScanning) stopAudioScan();
+            flipBluetooth();
+            if (m_quick.bluetooth) refreshBtPaired();
+            else { m_btPaired.clear(); m_btAudioName.clear(); m_btFound.clear(); }
+            return;
+        }
+        if (m_btScanHit.contains(tx, ty)) {
+            activateRow(pairedN);
+            return;
+        }
+        for (size_t i = 0; i < m_btHits.size(); ++i) {
+            if (m_btHits[i].contains(tx, ty)) {
+                m_btSel = static_cast<int>(i);
+                activateRow(m_btSel);
+                return;
+            }
+        }
+        if (!card.contains(tx, ty)) {
+            closeBluetoothMenu();
+            m_audio.play("hide_modal");
+            return;
+        }
+    }
+
+    if (in.isDown(B::B)) {
+        closeBluetoothMenu();
+        m_audio.play("hide_modal");
+        return;
+    }
+    if (in.isDown(B::R)) {
+        if (m_quick.bluetooth && m_btScanning) stopAudioScan();
+        flipBluetooth();
+        if (m_quick.bluetooth) refreshBtPaired();
+        else { m_btPaired.clear(); m_btAudioName.clear(); m_btFound.clear(); }
+        return;
+    }
+    if (in.isDown(B::Y)) {
+        activateRow(pairedN);
+        return;
+    }
+    if (in.isDown(B::X) && m_btSel < pairedN) {
+        const auto entry = m_btPaired[(size_t)m_btSel];
+        if (!bluetoothAudio()) return;
+        const bool ok = R_SUCCEEDED(btmsysRemoveAudioDevicePairing(btAddress(entry.addr)));
+        btmsysExit();
+        say(ok ? trf("{device} was removed.", {entry.name}) : tr("That didn't change."));
+        refreshBtPaired();
+        m_btSel = std::clamp(m_btSel, 0, std::max(0, static_cast<int>(m_btPaired.size()) + foundN));
+        m_audio.play(ok ? "toggle_off" : "navigation");
+        return;
+    }
+    const bool up = in.isDown(B::DUp) || in.isDown(B::LStickU);
+    const bool down = in.isDown(B::DDown) || in.isDown(B::LStickD);
+    if (up && m_btSel > 0) {
+        --m_btSel;
+        m_audio.play("navigation");
+    } else if (down && m_btSel < totalRows - 1) {
+        ++m_btSel;
+        m_audio.play("navigation");
+    }
+    if (in.isDown(B::A)) {
+        activateRow(m_btSel);
+    }
+}
+
+void CardsActivity::drawBluetoothMenu(nxui::Renderer& r) {
+    m_btHits.clear();
+    m_btToggleHit = {};
+    m_btScanHit = {};
+    if (!m_btOpen) return;
+
+    const float a = easeOut(m_btIn);
+    const bool md = m3();
+    const nxui::Color hue = md ? m_m3.primary : accent();
+    const nxui::Color ink = (md ? m_m3.onSurface : kWhite).withAlpha(a);
+    const nxui::Color sub = (md ? m_m3.onSurfaceVar : kMuted).withAlpha(a);
+    const nxui::Color btBlue(0.24f, 0.56f, 0.98f, 1.f);
+
+    r.drawRect({0.f, 0.f, 1280.f, 720.f}, nxui::Color(0.f, 0.f, 0.f, 0.58f * a));
+    const nxui::Rect card = scaled({250.f, 76.f, 780.f, 568.f}, 0.95f + 0.05f * easeOutBack(m_btIn));
+    if (md) softSurface(r, card, 30.f, m_m3.surfaceC, 0.98f * a);
+    else {
+        frost(r, card, 28.f, nxui::Color(0.08f, 0.10f, 0.15f, 0.95f * a));
+        r.drawRoundedRectOutline(card, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 28.f, 1.5f);
+    }
+
+    // Header badge + title + Bluetooth radio toggle pill
+    const float hx = card.x + 28.f, hy = card.y + 44.f;
+    r.drawCircle({hx + 22.f, hy}, 22.f, (m_quick.bluetooth ? btBlue : nxui::Color(0.42f, 0.45f, 0.52f, 1.f)).withAlpha(0.24f * a), 24);
+    drawBluetoothGlyph(r, hx + 22.f, hy, 24.f, (m_quick.bluetooth ? btBlue : sub).withAlpha(a));
+    textMid(r, m_fTitle, tr("Headphones and speakers"), hx + 58.f, hy - 7.f, ink, 0.95f);
+    textMid(r, m_fBadge, tr("One at a time; up to two controllers while one is connected"), hx + 58.f, hy + 18.f, sub, 0.84f);
+
+    // Radio ON/OFF pill (top-right)
+    const std::string radioLbl = tr("Bluetooth") + ": " + tr(m_quick.bluetooth ? "On" : "Off");
+    const float rw = std::max(146.f, measured(m_fBadge, radioLbl).x * 0.88f + 46.f);
+    const nxui::Rect rPill{card.right() - 28.f - rw, hy - 18.f, rw, 36.f};
+    m_btToggleHit = rPill;
+    r.drawRoundedRect(rPill, m_quick.bluetooth ? btBlue.withAlpha(0.26f * a) : nxui::Color(1.f, 1.f, 1.f, 0.08f * a), 18.f);
+    r.drawRoundedRectOutline(rPill, (m_quick.bluetooth ? btBlue : nxui::Color(1.f, 1.f, 1.f, 0.25f)).withAlpha(0.85f * a), 18.f, 1.4f);
+    r.drawCircle({rPill.x + 18.f, rPill.y + 18.f}, 5.5f, (m_quick.bluetooth ? btBlue : sub).withAlpha(a), 14);
+    textMid(r, m_fBadge, radioLbl, rPill.x + 31.f, rPill.y + 18.f, m_quick.bluetooth ? ink : sub, 0.88f);
+
+    // Connected / Connecting status banner
+    float curY = card.y + 88.f;
+    if (m_btConnectIn > 0.f || !m_btAudioName.empty()) {
+        const bool busy = m_btConnectIn > 0.f;
+        const float pulse = 0.55f + 0.45f * std::sin(m_decoTime * 6.f);
+        const nxui::Rect banner{card.x + 26.f, curY, card.width - 52.f, 52.f};
+        const nxui::Color bCol = busy ? hue : nxui::Color(0.20f, 0.82f, 0.48f, 1.f);
+        r.drawRoundedRect(banner, bCol.withAlpha(0.16f * a), 14.f);
+        r.drawRoundedRectOutline(banner, bCol.withAlpha(0.55f * a), 14.f, 1.3f);
+        r.drawCircle({banner.x + 26.f, banner.y + 26.f}, 6.f, bCol.withAlpha((busy ? pulse : 1.f) * a), 14);
+        const std::string bText = busy ? trf("Connecting to {device}...", {m_btConnectName})
+                                       : m_btAudioName + "  ·  " + tr("Connected");
+        textMid(r, m_fPill, fit(m_fPill, bText, banner.width - 68.f, 0.86f), banner.x + 44.f, banner.y + 26.f, ink, 0.86f);
+        curY += 64.f;
+    }
+
+    // Scrollable device area clipped cleanly
+    const float listTop = curY;
+    const float listBot = card.bottom() - 62.f;
+    const float listH = listBot - listTop;
+    const int pairedN = static_cast<int>(m_btPaired.size());
+    const int foundN = static_cast<int>(m_btFound.size());
+    const float rowH = 50.f, rowGap = 6.f, secH = 26.f;
+
+    // Precompute total height to keep selected row visible
+    const float pairedBlock = secH + (pairedN > 0 ? pairedN * (rowH + rowGap) : 44.f + rowGap);
+    const float scanBlock = secH + (rowH + rowGap) + (foundN > 0 ? foundN * (rowH + rowGap) : (m_btScanning ? 44.f + rowGap : 0.f));
+    const float totalH = pairedBlock + 10.f + scanBlock;
+
+    float selY = secH;
+    if (m_btSel < pairedN) selY = secH + m_btSel * (rowH + rowGap);
+    else if (m_btSel == pairedN) selY = pairedBlock + 10.f + secH;
+    else selY = pairedBlock + 10.f + secH + (rowH + rowGap) + (m_btSel - pairedN - 1) * (rowH + rowGap);
+
+    if (selY < m_btScroll) m_btScroll = selY;
+    else if (selY + rowH > m_btScroll + listH) m_btScroll = selY + rowH - listH;
+    const float maxScroll = std::max(0.f, totalH - listH);
+    m_btScroll = std::clamp(m_btScroll, 0.f, maxScroll);
+
+    m_btHits.resize((size_t)(pairedN + 1 + foundN));
+    r.pushClipRect({card.x + 20.f, listTop, card.width - 40.f, listH});
+    float y = listTop - m_btScroll;
+
+    auto drawRow = [&](int idx, const nxui::Rect& row, const std::string& label, const std::string& badge,
+                       bool activeBadge, bool isScanRow) {
+        const bool on = (m_btSel == idx);
+        m_btHits[(size_t)idx] = row;
+        if (isScanRow) m_btScanHit = row;
+        const nxui::Color rowBg = isScanRow && m_btScanning ? btBlue.withAlpha(0.20f * a)
+                                : on ? (md ? m_m3.surfaceHigh.withAlpha(a) : nxui::Color(1.f, 1.f, 1.f, 0.14f * a))
+                                     : nxui::Color(1.f, 1.f, 1.f, 0.045f * a);
+        r.drawRoundedRect(row, rowBg, 13.f);
+        if (on) r.drawRoundedRectOutline(row, (isScanRow ? btBlue : hue).withAlpha(a), 13.f, 2.f);
+
+        const float cy = row.y + row.height * 0.5f;
+        r.drawCircle({row.x + 28.f, cy}, 16.f,
+                     (activeBadge ? nxui::Color(0.20f, 0.82f, 0.48f, 1.f) : (isScanRow ? btBlue : nxui::Color(1.f, 1.f, 1.f, 1.f)))
+                         .withAlpha((activeBadge || isScanRow ? 0.24f : 0.09f) * a), 18);
+        if (isScanRow) drawBluetoothGlyph(r, row.x + 28.f, cy, 17.f, (m_btScanning ? btBlue : ink).withAlpha(a));
+        else icon(r, "speaker", row.x + 28.f, cy, 18.f, (activeBadge ? nxui::Color(0.20f, 0.82f, 0.48f, 1.f) : ink).withAlpha(a));
+
+        const float maxLW = row.width - (badge.empty() ? 80.f : 196.f);
+        textMid(r, m_fPill, fit(m_fPill, label, maxLW, 0.86f), row.x + 56.f, cy, ink, 0.86f);
+        if (!badge.empty()) {
+            const float bw = measured(m_fBadge, badge).x * 0.84f + 22.f;
+            const nxui::Rect bp{row.right() - 14.f - bw, cy - 12.f, bw, 24.f};
+            const nxui::Color bc = activeBadge ? nxui::Color(0.20f, 0.82f, 0.48f, 1.f)
+                                 : isScanRow && m_btScanning ? btBlue : nxui::Color(1.f, 1.f, 1.f, 1.f);
+            r.drawRoundedRect(bp, bc.withAlpha((activeBadge || (isScanRow && m_btScanning) ? 0.22f : 0.10f) * a), 12.f);
+            textMid(r, m_fBadge, badge, bp.x + 11.f, cy, (activeBadge ? nxui::Color(0.38f, 0.94f, 0.62f, 1.f) : (on ? ink : sub)).withAlpha(a), 0.84f);
+        }
+    };
+
+    // Section 1: Paired devices
+    textMid(r, m_fBadge, tr("Paired devices"), card.x + 30.f, y + 12.f, sub, 0.84f);
+    y += secH;
+    if (pairedN == 0) {
+        const nxui::Rect empty{card.x + 26.f, y, card.width - 52.f, 44.f};
+        r.drawRoundedRect(empty, nxui::Color(1.f, 1.f, 1.f, 0.035f * a), 12.f);
+        textMid(r, m_fBody, tr("None paired yet"), empty.x + 18.f, empty.y + 22.f, sub, 0.86f);
+        y += 44.f + rowGap;
+    } else {
+        for (int i = 0; i < pairedN; ++i) {
+            const auto& d = m_btPaired[(size_t)i];
+            const nxui::Rect row{card.x + 26.f, y, card.width - 52.f, rowH};
+            drawRow(i, row, d.name, d.connected ? tr("Connected") : (m_btSel == i ? tr("Connect") : std::string()), d.connected, false);
+            y += rowH + rowGap;
+        }
+    }
+
+    y += 10.f;
+    // Section 2: Nearby devices & live scan
+    textMid(r, m_fBadge, tr("Nearby devices"), card.x + 30.f, y + 12.f, sub, 0.84f);
+    if (m_btScanning) {
+        const int secs = std::max(0, static_cast<int>(std::ceil(m_btScanLeft)));
+        const std::string scanTag = tr("Scanning...") + "  " + std::to_string(secs) + "s";
+        const float tw = measured(m_fBadge, scanTag).x * 0.82f;
+        const float pulse = 0.45f + 0.55f * std::sin(m_decoTime * 7.f);
+        r.drawCircle({card.right() - 36.f - tw - 10.f, y + 12.f}, 4.5f, btBlue.withAlpha(pulse * a), 12);
+        textMid(r, m_fBadge, scanTag, card.right() - 36.f - tw, y + 12.f, btBlue.withAlpha(a), 0.82f);
+    }
+    y += secH;
+
+    // Scan / Stop action row
+    {
+        const nxui::Rect row{card.x + 26.f, y, card.width - 52.f, rowH};
+        drawRow(pairedN, row,
+                m_btScanning ? tr("Stop looking") : tr("Pair headphones or a speaker"),
+                m_btScanning ? tr("Scanning...") : tr("Scan"),
+                false, true);
+        y += rowH + rowGap;
+    }
+
+    if (m_btScanning && foundN == 0) {
+        const nxui::Rect empty{card.x + 26.f, y, card.width - 52.f, 44.f};
+        r.drawRoundedRect(empty, nxui::Color(1.f, 1.f, 1.f, 0.035f * a), 12.f);
+        textMid(r, m_fBody, tr("Put yours in pairing mode"), empty.x + 18.f, empty.y + 22.f, sub, 0.86f);
+        y += 44.f + rowGap;
+    } else {
+        for (int i = 0; i < foundN; ++i) {
+            const nxui::Rect row{card.x + 26.f, y, card.width - 52.f, rowH};
+            drawRow(pairedN + 1 + i, row, m_btFound[(size_t)i].second, tr("Connect"), false, false);
+            y += rowH + rowGap;
+        }
+    }
+    r.popClipRect();
+
+    // Footer controller glyph hints
+    const bool onPaired = m_btSel < pairedN;
+    const bool onScan = m_btSel == pairedN;
+    const char* aLbl = onScan ? (m_btScanning ? "Stop looking" : "Scan")
+                     : onPaired ? (m_btPaired[(size_t)m_btSel].connected ? "Disconnect" : "Connect")
+                                : "Connect";
+    if (onPaired)
+        drawHints(r, card.right() - 26.f, card.bottom() - 28.f,
+                  {{"A", aLbl}, {"Y", m_btScanning ? "Stop looking" : "Scan"}, {"X", "Remove"}, {"B", "Back"}}, a);
+    else
+        drawHints(r, card.right() - 26.f, card.bottom() - 28.f,
+                  {{"A", aLbl}, {"Y", m_btScanning ? "Stop looking" : "Scan"}, {"B", "Back"}}, a);
 }
 
 void CardsActivity::findControllersNow() {
@@ -13172,6 +13650,7 @@ bool CardsActivity::handleTouch() {
     if (blades()) return handleTouchBlades(x, y, in.touchUp(), in.touchDown(), in.isTouching());
     if (metro()) return handleTouchMetro(x, y, in.touchUp());
     if (wiiu()) return handleTouchWiiU(x, y, in.touchUp());
+    if (ps5()) return handleTouchPS5(x, y, in.touchUp(), in.touchDown(), in.isTouching());
 
     if (in.touchDown()) {
         m_touchOnCards = m3() ? !m_railWant && y > 140.f && y < 526.f && x > 112.f : steam() ? y > 350.f && y < 664.f : y > 100.f && y < 490.f;
@@ -13391,7 +13870,7 @@ void CardsActivity::onUpdate(float dt) {
         startLogEnd();
         if (g_safeStart && !std::filesystem::exists(kCardsSafe, ec)) { // (said once a boot)
             std::ofstream(kCardsSafe) << '1';
-            notifyCard("TheLauncherNX started in safe mode", "It crashed while starting. Music and online pictures are off until the console restarts.", "news");
+            notifyCard(tr("TheLauncherNX started in safe mode"), tr("It crashed while starting. Music and online pictures are off until the console restarts."), "news");
         }
     }
     if (m_reopenSec >= 0) { // back from Nintendo's screen: Settings as it was, at once
@@ -14375,8 +14854,16 @@ void CardsActivity::onUpdate(float dt) {
     if (m_sortMenuOpen) {
         if (updateSortPopover()) return;
     }
+    if (m_btOpen) { // redesigned Bluetooth Audio modal (handles controller + touch)
+        updateBluetoothMenu(dt);
+        return;
+    }
     if (m_stylePickerOpen) { // (over Settings too; handles its own touch)
         updateStylePicker(dt);
+        return;
+    }
+    if (m_ps5ControlOpen) { // PS5 Control Center bottom dock (handles controller + touch)
+        updatePs5ControlCenter(dt);
         return;
     }
     if (handleTouch()) return;
@@ -14519,6 +15006,8 @@ void CardsActivity::onUpdate(float dt) {
         if (m_wiiuArrowPulseL > 0.f) m_wiiuArrowPulseL = std::max(0.f, m_wiiuArrowPulseL - dt * 3.4f);
         if (m_wiiuArrowPulseR > 0.f) m_wiiuArrowPulseR = std::max(0.f, m_wiiuArrowPulseR - dt * 3.4f);
         navigateWiiU(move, leftDown || rightDown, repUp, repDown, aDown, bDown);
+    } else if (ps5()) {
+        navigatePS5(move, leftDown || rightDown, repUp, repDown, aDown, bDown, dt);
     } else if (m3()) {
         const bool onRailNow = (m_zone == Zone::Top && m_onRail);
         navigateM3(move, leftDown || rightDown, onRailNow ? repUp : upDown, onRailNow ? repDown : downDown, aDown, bDown);
@@ -14636,6 +15125,8 @@ void CardsActivity::onUpdate(float dt) {
         } else if (wiiu()) {
             const int gIdx = m_wiiuGridPage * 15 + m_wiiuSlot;
             allowOpts = (m_wiiuZone == 0 && m_wiiuArrowSel < 0 && gIdx >= 0 && gIdx < static_cast<int>(games().size()));
+        } else if (ps5()) {
+            allowOpts = (!m_ps5OnLibrary && !games().empty());
         }
         if (allowOpts) openOptions();
     }
@@ -14645,6 +15136,7 @@ void CardsActivity::onUpdate(float dt) {
     if (in.isDown(B::Minus)) {
         // When a Wii Remote is active, temporarily use - to close the running game and B/A (MissionControl L/R) to switch pages.
         if (wiiRemote) askClose();
+        else if (ps5()) openPs5ControlCenter();
         else (steam() || blades() || metro()) ? openDots() : openNotifications();
     }
     auto stepHub = [&](int dir) {
@@ -14700,8 +15192,8 @@ void CardsActivity::draw(nxui::Renderer& r) {
     m_drawMarkMs = 0.f;
     m_drawMarkName = "";
     applyLayout(m3(), halo(), m_settings.gameStyle, steam());
-    if (!blades() && !metro() && !wiiu()) m_visibleArtIds.clear();
-    if (m3() || steam() || m_introOpen) updateM3(); // (the intro shows the styles in the game's colours; SteamOS's glow)
+    if (!blades() && !metro() && !wiiu() && !ps5()) m_visibleArtIds.clear();
+    if (m3() || steam() || ps5() || m_introOpen) updateM3(); // (the intro shows the styles in the game's colours; SteamOS's & PS5's ambient glow)
     drawStep("draw: the background");
     drawBackground(r);
     drawStep("draw: the cards");
@@ -14724,7 +15216,8 @@ void CardsActivity::draw(nxui::Renderer& r) {
         static const bool firstGlass = (startStep("first frosted frame"), true);
         (void)firstGlass;
         const bool moving = std::abs(m_scroll - static_cast<float>(sel())) > 0.002f || m_dragging || m_pageIn < 1.f
-                         || m_bgFade < 1.f || m_intro < 1.f || m_leaving || m_moving || focusRoot() != nullptr;
+                         || m_bgFade < 1.f || m_intro < 1.f || m_leaving || m_moving || focusRoot() != nullptr
+                         || (ps5() && (m_ps5BgFade < 1.f || m_ps5FocusT < 1.f || m_ps5ControlOpen));
         if (moving || ++m_blurAge >= (m_settings.bgMotion ? 6 : 60)) {
             r.captureToOffscreen(false);
             r.applyBlur(2.5f, 2);
@@ -14740,7 +15233,7 @@ void CardsActivity::draw(nxui::Renderer& r) {
     const int leaveStyle = launchStyle();
     const float ui = m_leaving && leaveStyle != kNoAnimation && leaveStyle != kFade ? 1.f - easeOut(m_leaveT / 0.3f) : 1.f;
     drawTopBar(r, easeOut(m_intro * 2.2f) * ui);
-    if (!blades() && !metro() && !steam() && !wiiu()) drawGameCard(r, easeOut(m_intro * 2.2f) * ui);
+    if (!blades() && !metro() && !steam() && !wiiu() && !ps5()) drawGameCard(r, easeOut(m_intro * 2.2f) * ui);
     drawStep("draw: the panel");
     drawPanel(r, easeOut((m_intro - 0.25f) * 2.f) * ui);
     if (m3()) drawRailM3(r, easeOut(m_intro * 2.2f) * ui);
@@ -14767,6 +15260,8 @@ void CardsActivity::draw(nxui::Renderer& r) {
     drawTask(r);
     drawQuick(r);
     drawDots(r);
+    drawPs5ControlCenter(r);
+    drawBluetoothMenu(r);
     drawOptions(r);
     drawPicker(r);
     drawGalleryZoom(r);
@@ -15459,6 +15954,7 @@ void CardsActivity::drawBackground(nxui::Renderer& r) {
     if (blades()) { drawBlades(r, easeOut(m_intro * 2.2f)); return; }
     if (metro()) { drawMetro(r, easeOut(m_intro * 2.2f)); return; }
     if (wiiu()) { drawWiiU(r, easeOut(m_intro * 2.2f)); return; }
+    if (ps5()) { drawPs5Background(r, easeOut(m_intro * 2.2f)); return; }
     if (m_settings.gameStyle) {
         drawGameStyleBack(r);
         const int gs = m_settings.gameStyle;
@@ -15563,6 +16059,7 @@ float CardsActivity::topX(int which) const {
 
 void CardsActivity::drawTopBar(nxui::Renderer& r, float a) {
     if (blades() || metro() || wiiu()) return;
+    if (ps5()) { drawPS5(r, a); return; }
     if (m3()) return drawTopBarM3(r, a);
     if (steam()) return drawTopBarSteam(r, a);
     if (a <= 0.001f) return;
@@ -16394,7 +16891,7 @@ bool CardsActivity::cardRect(int index, nxui::Rect& card, float& chosen) {
 }
 
 void CardsActivity::drawCards(nxui::Renderer& r) {
-    if (blades() || metro() || wiiu()) return;
+    if (blades() || metro() || wiiu() || ps5()) return;
     auto& page = games();
     if (page.empty()) {
         textMid(r, m_fLabel, m_page == kHomebrew ? "No homebrew in sdmc:/switch"
@@ -16522,7 +17019,7 @@ void CardsActivity::drawCards(nxui::Renderer& r) {
 // Nextendo: players online in each game now (a glass pill, its dot breathing);
 // what's open now; and the light that crosses the card just chosen.
 void CardsActivity::drawCardExtras(nxui::Renderer& r) {
-    if (blades() || metro() || wiiu()) return;
+    if (blades() || metro() || wiiu() || ps5()) return;
     auto& page = games();
     const float making = othersAlpha();
     for (int i = 0; i < static_cast<int>(page.size()); ++i) {
@@ -16898,7 +17395,7 @@ const nxui::Texture* CardsActivity::gameIconTexture() {
 }
 
 void CardsActivity::drawPanel(nxui::Renderer& r, float a) {
-    if (blades() || metro() || wiiu()) return;
+    if (blades() || metro() || wiiu() || ps5()) return;
     if (m3()) return drawPanelM3(r, a);
     if (steam()) return drawPanelSteam(r, a);
     if (a <= 0.001f) return;
@@ -19716,7 +20213,19 @@ void CardsActivity::addToCustomPage(const Game& game) {
         items.push_back(action(pageName(page), [this, page, game]() {
             auto& titles = m_settings.customPages[page - kPageCount].titles;
             const std::string id = idText(game.id);
-            if (std::find(titles.begin(), titles.end(), id) == titles.end()) titles.push_back(id);
+            titles.erase(std::remove(titles.begin(), titles.end(), id), titles.end());
+            titles.insert(titles.begin(), id);
+            std::uint64_t maxTs = static_cast<std::uint64_t>(std::time(nullptr));
+            for (const auto& pg : m_pages)
+                for (const Game& x : pg)
+                    maxTs = std::max(maxTs, x.lastPlayed);
+            for (const auto& kv : m_settings.recentTimes)
+                maxTs = std::max(maxTs, kv.second);
+            const std::uint64_t ts = maxTs + 1;
+            m_settings.recentTimes[id] = ts;
+            for (auto& pg : m_pages)
+                for (Game& x : pg)
+                    if (x.id == game.id) x.lastPlayed = ts;
             m_settings.save();
             rebuildCustomPages();
             say(trf("{game} added to {page}", {game.name, pageName(page)}));
@@ -23098,6 +23607,1243 @@ bool CardsActivity::handleTouchWiiU(float x, float y, bool up) {
         }
     }
     return false;
+}
+
+// ============================================================================
+// PlayStation 5 Home Screen & Control Center (style == 8)
+//   - Full-bleed crossfading 16:9 key art + PS5 midnight/golden-blue particle sky
+//   - Top-left Games / Homebrew / Nintendo / Media tabs + top-right Search/Settings/Profile/Clock & Status Bar
+//   - Signature top-left floating square icon strip (68x68 -> 106x106 expanded focus + double glow + side title)
+//   - Lower-left Game Logo + platform badge + GPU-frosted [ Play ] & ( ... ) action pills
+//   - Lower-right GPU-frosted Progress & Trophies card (+ live Now Playing mini-card)
+//   - Authentic PS5 Control Center bottom dock on HOME / - button
+// ============================================================================
+
+namespace {
+
+const nxui::Color kPs5Obsidian(0.020f, 0.031f, 0.063f, 1.f);   // #050810 deep midnight canvas
+const nxui::Color kPs5Blue(0.110f, 0.435f, 0.980f, 1.f);       // #1C6FFA signature PlayStation blue
+const nxui::Color kPs5BlueGlow(0.380f, 0.690f, 1.000f, 1.f);   // #61B0FF luminous ice-blue rim
+const nxui::Color kPs5Gold(0.925f, 0.714f, 0.310f, 1.f);       // #ECB64F PS5 ambient particle gold
+const nxui::Color kPs5Glass(0.055f, 0.075f, 0.125f, 0.76f);    // translucent dark frosted card tint
+
+void drawPs5FocusRing(nxui::Renderer& r, const nxui::Rect& rc, float radius, float pulse, float a) {
+    const float glowA = (0.24f + 0.20f * pulse) * a;
+    r.drawRoundedRectOutline({rc.x - 4.5f, rc.y - 4.5f, rc.width + 9.f, rc.height + 9.f},
+                             kPs5BlueGlow.withAlpha(glowA), radius + 4.5f, 3.0f);
+    r.drawRoundedRectOutline({rc.x - 2.0f, rc.y - 2.0f, rc.width + 4.f, rc.height + 4.f},
+                             nxui::Color(1.f, 1.f, 1.f, 0.96f * a), radius + 2.0f, 2.2f);
+}
+
+} // namespace
+
+void CardsActivity::drawPs5GlyphHints(nxui::Renderer& r, float x, float cy, bool rightAlign,
+                                      std::initializer_list<std::pair<const char*, std::string>> hints, float a) {
+    if (a <= 0.01f) return;
+    const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+    const nxui::Color badgeBg(1.f, 1.f, 1.f, 0.14f * a);
+    const nxui::Color badgeRim(1.f, 1.f, 1.f, 0.26f * a);
+    const nxui::Color wordCol(0.88f, 0.91f, 0.96f, 0.92f * a);
+
+    auto measureKey = [&](const char* raw, std::string& shown, bool& isHome, bool& psFace) -> float {
+        const std::string rk = raw ? raw : "";
+        isHome = (rk == "HOME");
+        psFace = isPsFaceButton(raw);
+        shown = (isHome || psFace) ? std::string() : mapControllerGlyph(raw);
+        if (isHome || psFace) return 24.f;
+        if (shown.size() <= 1) return 24.f;
+        const float sc = shown.size() > 2 ? 0.72f : 0.80f;
+        return std::max(28.f, measured(m_fBadge, shown).x * sc + 12.f);
+    };
+
+    auto drawKeyBadge = [&](float bx, float bw, const char* raw, const std::string& shown, bool isHome, bool psFace) {
+        const nxui::Rect cap{bx, cy - 12.f, bw, 24.f};
+        r.drawRoundedRect(cap, badgeBg, 12.f);
+        r.drawRoundedRectOutline(cap, badgeRim, 12.f, 1.1f);
+        if (isHome) {
+            drawHomeButtonGlyph(r, prof, bx + bw * 0.5f, cy, 15.f, kWhite.withAlpha(0.96f * a));
+        } else if (psFace) {
+            drawPsFaceGlyph(r, raw, bx + bw * 0.5f, cy, 5.4f, a, false);
+        } else {
+            const float sc = shown.size() > 2 ? 0.72f : 0.80f;
+            const float tw = measured(m_fBadge, shown).x * sc;
+            textMid(r, m_fBadge, shown, bx + (bw - tw) * 0.5f, cy, kWhite.withAlpha(0.96f * a), sc);
+        }
+    };
+
+    std::vector<std::pair<const char*, std::string>> list(hints.begin(), hints.end());
+    if (!rightAlign) {
+        float curX = x;
+        for (const auto& item : list) {
+            std::string shown;
+            bool isHome = false, psFace = false;
+            const float bw = measureKey(item.first, shown, isHome, psFace);
+            drawKeyBadge(curX, bw, item.first, shown, isHome, psFace);
+            curX += bw + 7.f;
+            textMid(r, m_fBody, item.second, curX, cy, wordCol, 0.82f);
+            curX += measured(m_fBody, item.second).x * 0.82f + 18.f;
+        }
+    } else {
+        float curX = x;
+        for (auto it = list.rbegin(); it != list.rend(); ++it) {
+            std::string shown;
+            bool isHome = false, psFace = false;
+            const float bw = measureKey(it->first, shown, isHome, psFace);
+            const float ww = measured(m_fBody, it->second).x * 0.82f;
+            curX -= ww;
+            textMid(r, m_fBody, it->second, curX, cy, wordCol, 0.82f);
+            curX -= 7.f + bw;
+            drawKeyBadge(curX, bw, it->first, shown, isHome, psFace);
+            curX -= 18.f;
+        }
+    }
+}
+
+void CardsActivity::drawPs5Background(nxui::Renderer& r, float a) {
+    const nxui::Rect screen{0.f, 0.f, 1280.f, 720.f};
+    r.drawRect(screen, kPs5Obsidian);
+
+    // Sync crossfading background ID with currently focused tile.
+    const auto& list = games();
+    const int n = static_cast<int>(list.size());
+    if (m_page != m_ps5LastPage) {
+        m_ps5LastPage = m_page;
+        m_ps5OnLibrary = false;
+        m_ps5Zone = 0;
+        m_ps5HubSel = 0;
+        m_ps5ScrollVel = 0.f;
+        if (n > 0) m_ps5Scroll = static_cast<float>(std::clamp(sel(), 0, n - 1));
+        else m_ps5Scroll = 0.f;
+    }
+    if (n == 0) m_ps5OnLibrary = false;
+    const Game* fg = (!m_ps5OnLibrary && n > 0) ? &list[(size_t)std::clamp(sel(), 0, n - 1)] : nullptr;
+    const std::uint64_t wantId = (fg && fg->action != "grid") ? fg->id : 0;
+    if (wantId != m_ps5BgCurId) {
+        m_ps5BgPrevId = m_ps5BgCurId;
+        m_ps5BgCurId = wantId;
+        m_ps5BgFade = m_settings.motion ? 0.f : 1.f;
+    }
+    if (m_ps5BgFade < 1.f) {
+        m_ps5BgFade = std::min(1.f, m_ps5BgFade + (m_settings.motion ? 0.075f : 1.f));
+    }
+
+    // Authentic PS5 ambient diagonal royal-blue & golden-amber wave sky (always visible on system tiles or behind fades).
+    r.drawQuadColored({0.f, 0.f}, {1280.f, 0.f}, {1280.f, 720.f}, {0.f, 720.f},
+                      nxui::Color(0.025f, 0.048f, 0.115f, a),
+                      nxui::Color(0.075f, 0.195f, 0.440f, a),
+                      nxui::Color(0.030f, 0.055f, 0.130f, a),
+                      kPs5Obsidian.withAlpha(a));
+    r.drawQuadColored({420.f, 0.f}, {1280.f, 0.f}, {1280.f, 440.f}, {420.f, 440.f},
+                      nxui::Color(0.f, 0.f, 0.f, 0.f),
+                      kPs5Gold.withAlpha(0.14f * a),
+                      kPs5Blue.withAlpha(0.10f * a),
+                      nxui::Color(0.f, 0.f, 0.f, 0.f));
+
+    auto heroTexOf = [this](std::uint64_t id, bool& isCardFallback) -> const nxui::Texture* {
+        isCardFallback = false;
+        if (id == 0) return nullptr;
+        auto it = m_art.find(id);
+        if (it != m_art.end()) {
+            it->second.lastAccess = ++m_artAccess;
+            if (it->second.bg && it->second.bg->valid() && it->second.bgKind != ArtKind::Icon
+                && it->second.bg->width() >= 256 && it->second.bg->width() > it->second.bg->height()) {
+                return it->second.bg.get();
+            }
+            if (it->second.card && it->second.card->valid()) {
+                isCardFallback = true;
+                return it->second.card.get();
+            }
+        }
+        auto th = m_thumbs.find(id);
+        if (th != m_thumbs.end() && th->second.tex && th->second.tex->valid()) {
+            isCardFallback = true;
+            return th->second.tex.get();
+        }
+        return nullptr;
+    };
+
+    const bool drift = m_settings.motion && m_settings.bgMotion && !m_gpuSlow;
+    const float zoom = drift ? (1.035f + 0.018f * std::sin(m_decoTime * 0.10f)) : 1.02f;
+    const float panX = drift ? (0.14f * std::sin(m_decoTime * 0.06f)) : 0.f;
+    const float panY = drift ? (0.10f * std::cos(m_decoTime * 0.05f)) : 0.f;
+
+    if (m_wallTex && m_wallTex->valid()) {
+        drawCover(r, m_wallTex.get(), screen, 0.f, kWhite.withAlpha(a), 0.f, 0.f, zoom, panX, panY);
+    } else {
+        auto drawHeroId = [&](std::uint64_t id, float alpha) {
+            if (id == 0 || alpha <= 0.01f) return;
+            bool fallback = false;
+            const nxui::Texture* tex = heroTexOf(id, fallback);
+            if (!tex) return;
+            const auto fit = fitOf(id, true);
+            const float dim = fallback ? 0.52f : 1.0f;
+            drawCover(r, tex, screen, 0.f, nxui::Color(dim, dim, dim, alpha * a), 0.f, 0.f,
+                      zoom * fit.zoom, std::clamp(panX / fit.zoom + fit.x, -0.5f, 0.5f),
+                      std::clamp(panY / fit.zoom + fit.y, -0.5f, 0.5f));
+        };
+        const float curA = easeOut(m_ps5BgFade);
+        if (curA < 1.f && m_ps5BgPrevId != 0) drawHeroId(m_ps5BgPrevId, 1.f - curA);
+        drawHeroId(m_ps5BgCurId, curA);
+    }
+
+    // Signature PS5 drifting golden/blue bokeh light particles in upper-right atmosphere.
+    const float t = m_settings.motion ? m_decoTime : 2.5f;
+    for (int i = 0; i < 12; ++i) {
+        const float fi = static_cast<float>(i);
+        const float px = 560.f + std::fmod(fi * 73.f + t * (7.f + (i % 3) * 3.f), 740.f);
+        const float py = 36.f + std::fmod(fi * 47.f + std::sin(t * 0.35f + fi) * 26.f + 260.f, 290.f);
+        const float rad = 14.f + (i % 4) * 11.f;
+        const float pa = (0.030f + 0.022f * std::sin(t * 0.9f + fi * 1.3f)) * a;
+        const nxui::Color pc = (i % 3 == 0) ? kPs5Gold.withAlpha(pa) : kPs5BlueGlow.withAlpha(pa);
+        r.drawCircle({px, py}, rad, pc, 20);
+    }
+
+    // Multi-directional PS5 cinematic readability scrims (top header, left hero column, bottom shelf).
+    r.drawGradientRect({0.f, 0.f, 1280.f, 124.f}, kPs5Obsidian.withAlpha(0.66f * a), kPs5Obsidian.withAlpha(0.f));
+    r.drawQuadColored({0.f, 0.f}, {680.f, 0.f}, {680.f, 720.f}, {0.f, 720.f},
+                      kPs5Obsidian.withAlpha(0.72f * a), kPs5Obsidian.withAlpha(0.f),
+                      kPs5Obsidian.withAlpha(0.f), kPs5Obsidian.withAlpha(0.72f * a));
+    r.drawGradientRect({0.f, 410.f, 1280.f, 310.f}, kPs5Obsidian.withAlpha(0.f), kPs5Obsidian.withAlpha(0.88f * a));
+}
+
+void CardsActivity::drawPS5(nxui::Renderer& r, float a) {
+    m_ps5Hits.clear();
+    m_ps5TileHits.clear();
+    if (a <= 0.001f) return;
+
+    m_visibleArtIds.clear();
+    const float pulse = 0.5f + 0.5f * std::sin(m_decoTime * 4.2f);
+    const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+    const bool wiiRemote = (prof == ControllerGlyphProfile::WiiRemote);
+    const SingleJoyConSide singleSide = ControllerDetector::instance().singleJoyConSide();
+    const bool singleJC = (singleSide != SingleJoyConSide::None);
+
+    auto& list = games();
+    const int n = static_cast<int>(list.size());
+    bool hasGridCard = false;
+    for (const Game& g : list)
+        if (g.action == "grid") { hasGridCard = true; break; }
+    const bool showLibTile = !hasGridCard && !(m_settings.hide & kHideGrid) && !m_searchActive;
+    const int totalTiles = n + (showLibTile ? 1 : 0);
+    if (!showLibTile) m_ps5OnLibrary = false;
+    if (n == 0 && showLibTile) m_ps5OnLibrary = true;
+
+    const int curIdx = m_ps5OnLibrary ? n : (n > 0 ? std::clamp(sel(), 0, n - 1) : 0);
+    const int focusKey = (m_page << 16) | (m_ps5OnLibrary ? 0x7FFF : curIdx);
+    if (focusKey != m_ps5LastFocusKey) {
+        m_ps5LastFocusKey = focusKey;
+        m_ps5FocusT = m_settings.motion ? 0.f : 1.f;
+    }
+    if (m_ps5FocusT < 1.f) {
+        m_ps5FocusT = std::min(1.f, m_ps5FocusT + (m_settings.motion ? 0.16f : 1.f));
+    }
+
+    // Smooth horizontal camera for top-left square strip (supports touch inertia + D-pad easing).
+    if (!m_ps5TouchDrag) {
+        if (std::abs(m_ps5ScrollVel) > 0.05f) {
+            m_ps5Scroll += m_ps5ScrollVel * (1.f / 60.f);
+            m_ps5ScrollVel *= 0.88f;
+            const float maxIdx = static_cast<float>(std::max(0, totalTiles - 1));
+            if (m_ps5Scroll < 0.f) { m_ps5Scroll = 0.f; m_ps5ScrollVel = 0.f; }
+            if (m_ps5Scroll > maxIdx) { m_ps5Scroll = maxIdx; m_ps5ScrollVel = 0.f; }
+        } else {
+            m_ps5ScrollVel = 0.f;
+            // Keep focused tile anchored cleanly near the left of the PS5 row once scrolling past slot 3.
+            const float wantScroll = std::max(0.f, static_cast<float>(curIdx) - 2.f);
+            if (!m_settings.motion) m_ps5Scroll = wantScroll;
+            else {
+                m_ps5Scroll += (wantScroll - m_ps5Scroll) * 0.22f;
+                if (std::abs(wantScroll - m_ps5Scroll) < 0.005f) m_ps5Scroll = wantScroll;
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. TOP HEADER BAR: PS5 Left Category Tabs + Right Search/Settings/Profile/Clock & Status Bar
+    // -------------------------------------------------------------------------
+    const float topY = 38.f - 10.f * (1.f - a);
+    struct TopBtn { nxui::Rect rect; std::function<void()> run; };
+    std::vector<TopBtn> topBtns;
+
+    // Right side first so left category tabs never collide with status cluster.
+    float rx = 1228.f;
+    // Clock (authentic far-right PS5 position)
+    {
+        const float cw = measured(m_fPill, m_clock).x * 0.94f;
+        rx -= cw;
+        textMid(r, m_fPill, m_clock, rx, topY, kWhite.withAlpha(0.94f * a), 0.94f);
+        rx -= 18.f;
+    }
+
+    // Render user's enabled statusBarOrder indicators (except "user", which is the PS5 avatar button right beside clock).
+    for (auto it = m_settings.statusBarOrder.rbegin(); it != m_settings.statusBarOrder.rend(); ++it) {
+        const std::string& id = *it;
+        if (id == "battery") {
+            const float bw = measured(m_fBadge, m_battery).x * 0.86f;
+            rx -= bw;
+            textMid(r, m_fBadge, m_battery, rx, topY, kWhite.withAlpha(0.86f * a), 0.86f);
+            if (m_charging) {
+                rx -= 16.f;
+                switchu::battery_drawing::drawLightningBolt(r, {rx, topY - 8.f, 15.f, 16.f}, kGreen.withAlpha(a),
+                                                            nxui::Color(0.f, 0.f, 0.f, 0.3f * a), 0.f);
+            }
+            rx -= 28.f;
+            const int charge = m_battery.empty() ? -1 : std::atoi(m_battery.c_str());
+            const nxui::Rect bat{rx, topY - 7.f, 23.f, 14.f};
+            r.drawRoundedRectOutline(bat, kWhite.withAlpha(0.86f * a), 3.f, 1.7f);
+            r.drawRoundedRect({bat.right() + 1.f, topY - 3.f, 2.5f, 6.f}, kWhite.withAlpha(0.86f * a), 1.f);
+            if (charge >= 0) {
+                const float fill = (bat.width - 5.f) * clamp01(static_cast<float>(charge) / 100.f);
+                r.drawRoundedRect({bat.x + 2.5f, bat.y + 2.5f, std::max(2.f, fill), bat.height - 5.f},
+                                  (charge <= 15 ? kRed : m_charging ? kGreen : kWhite).withAlpha(0.92f * a), 1.f);
+            }
+            rx -= 14.f;
+        } else if (id == "controller" && m_settings.showController) {
+            const ActiveControllerKind cKind = ControllerDetector::instance().activeKind();
+            const std::string cLbl = controllerKindShortLabel(cKind);
+            const float lw = measured(m_fBadge, cLbl).x * 0.82f;
+            const float pillW = 24.f + lw + 12.f;
+            const nxui::Rect cBox{rx - pillW, topY - 13.f, pillW, 26.f};
+            r.drawRoundedRect(cBox, nxui::Color(1.f, 1.f, 1.f, 0.10f * a), 13.f);
+            drawControllerKindGlyph(r, cKind, singleSide, cBox.x + 13.f, topY, 15.f, kWhite.withAlpha(0.92f * a));
+            textMid(r, m_fBadge, cLbl, cBox.x + 24.f, topY, kWhite.withAlpha(0.90f * a), 0.82f);
+            m_ps5Hits.push_back({cBox, [this]() { openControlsMenu(); }});
+            rx = cBox.x - 12.f;
+        } else if (id == "temp" && m_settings.showTemp && m_temp >= 0) {
+            const bool hot = m_temp >= 60, warm = m_temp >= 48;
+            const nxui::Color tCol = (hot ? kRed : warm ? nxui::Color(1.f, 0.74f, 0.32f, 1.f) : kWhite).withAlpha(0.86f * a);
+            const std::string ts = std::to_string(m_temp) + "\xC2\xB0";
+            const float tw = measured(m_fBadge, ts).x * 0.86f;
+            rx -= tw;
+            textMid(r, m_fBadge, ts, rx, topY, tCol, 0.86f);
+            rx -= 18.f;
+            icon(r, "thermo", rx + 8.f, topY, 16.f, tCol);
+            rx -= 12.f;
+        } else if (id == "free" && m_settings.showFree && !m_free.empty()) {
+            const float fw = measured(m_fBadge, m_free).x * 0.86f;
+            rx -= fw;
+            textMid(r, m_fBadge, m_free, rx, topY, kWhite.withAlpha(0.84f * a), 0.86f);
+            rx -= 20.f;
+            icon(r, "sdcard", rx + 9.f, topY, 15.f, kWhite.withAlpha(0.84f * a));
+            rx -= 12.f;
+        } else if (id == "players" && m_settings.players) {
+            const std::string pl = m_playersTotal < 0 ? "?" : std::to_string(m_playersTotal);
+            const float pw = measured(m_fBadge, pl).x * 0.86f;
+            rx -= pw;
+            textMid(r, m_fBadge, pl, rx, topY, kWhite.withAlpha(0.86f * a), 0.86f);
+            rx -= 20.f;
+            icon(r, "friends", rx + 9.f, topY, 16.f, kWhite.withAlpha(0.86f * a));
+            rx -= 12.f;
+        } else if (id == "bell" && m_settings.showBell) {
+            const nxui::Rect bBox{rx - 32.f, topY - 16.f, 32.f, 32.f};
+            icon(r, "bell", bBox.x + 16.f, topY, 19.f, kWhite.withAlpha(0.90f * a));
+            if (m_unread > 0) r.drawCircle({bBox.right() - 6.f, bBox.y + 7.f}, 4.5f, kPs5Blue.withAlpha(a), 12);
+            m_ps5Hits.push_back({bBox, [this]() { openNotifications(); }});
+            rx = bBox.x - 10.f;
+        }
+    }
+
+    // Focusable PS5 Top-Right Action Icons: Search, Sort (on Games), Settings, Profile Avatar (left-to-right order!)
+    const float avatarSz = 34.f;
+    const nxui::Rect profRect{rx - avatarSz, topY - avatarSz * 0.5f, avatarSz, avatarSz};
+    rx = profRect.x - 14.f;
+    const nxui::Rect gearRect{rx - 34.f, topY - 17.f, 34.f, 34.f};
+    rx = gearRect.x - 10.f;
+    nxui::Rect sortRect{};
+    const bool hasSortBtn = (m_page == kGames && !topHidden(kTopSort));
+    if (hasSortBtn) {
+        sortRect = {rx - 34.f, topY - 17.f, 34.f, 34.f};
+        rx = sortRect.x - 10.f;
+    }
+    const nxui::Rect searchRect{rx - 34.f, topY - 17.f, 34.f, 34.f};
+    rx = searchRect.x - 18.f;
+
+    topBtns.push_back({searchRect, [this]() { openSearch(); }});
+    if (hasSortBtn) topBtns.push_back({sortRect, [this]() { activateTop(kTopSort); }});
+    topBtns.push_back({gearRect, [this]() { openSettings(); }});
+    topBtns.push_back({profRect, [this]() { openProfile(); }});
+    m_ps5TopSel = std::clamp(m_ps5TopSel, 0, static_cast<int>(topBtns.size()) - 1);
+
+    auto drawTopIcon = [&](const nxui::Rect& box, const char* ic, int idx) {
+        const bool sel = (m_ps5Zone == 1 && m_ps5TopSel == idx);
+        if (sel) {
+            r.drawCircle({box.x + box.width * 0.5f, topY}, 19.f, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 24);
+            drawPs5FocusRing(r, box, 17.f, pulse, a);
+        }
+        icon(r, ic, box.x + box.width * 0.5f, topY, 20.f, kWhite.withAlpha((sel ? 1.f : 0.86f) * a));
+    };
+    int tIdx = 0;
+    drawTopIcon(searchRect, "search", tIdx++);
+    if (hasSortBtn) drawTopIcon(sortRect, "sort", tIdx++);
+    drawTopIcon(gearRect, "gear", tIdx++);
+    {
+        const bool sel = (m_ps5Zone == 1 && m_ps5TopSel == tIdx);
+        if (m_avatar && m_avatar->valid())
+            r.drawTextureRounded(m_avatar.get(), profRect, avatarSz * 0.5f, kWhite.withAlpha(a));
+        else {
+            r.drawCircle({profRect.x + avatarSz * 0.5f, topY}, avatarSz * 0.5f, kPs5Blue.withAlpha(0.75f * a), 24);
+            icon(r, "friends", profRect.x + avatarSz * 0.5f, topY, 18.f, kWhite.withAlpha(a));
+        }
+        if (sel) drawPs5FocusRing(r, profRect, avatarSz * 0.5f, pulse, a);
+        // PS5 online indicator dot on avatar corner
+        r.drawCircle({profRect.right() - 3.f, profRect.bottom() - 3.f}, 5.5f, kPs5Obsidian.withAlpha(a), 14);
+        r.drawCircle({profRect.right() - 3.f, profRect.bottom() - 3.f}, 3.8f,
+                     (m_online ? nxui::Color(0.24f, 0.84f, 0.46f, 1.f) : kMuted).withAlpha(a), 14);
+    }
+    for (const auto& tb : topBtns) m_ps5Hits.push_back({tb.rect, tb.run});
+
+    // Top-Left PS5 Category Tabs (Games, Homebrew, Nintendo, Media, custom pages) + bumper pills
+    {
+        std::vector<int> visPages;
+        for (int p : m_settings.pageOrder)
+            if (p >= 0 && p < pageCount() && !pageHidden(p)) visPages.push_back(p);
+
+        float lx = 76.f;
+        const std::string lKey = mapControllerGlyph(singleJC ? "SL" : (wiiRemote || m_settings.mapPages == 1) ? "L" : "ZL");
+        const std::string rKey = mapControllerGlyph(singleJC ? "SR" : (wiiRemote || m_settings.mapPages == 1) ? "R" : "ZR");
+        auto drawBumper = [&](const std::string& lbl, float bx) -> float {
+            const float bw = std::max(26.f, measured(m_fBadge, lbl).x * 0.74f + 12.f);
+            const nxui::Rect br{bx, topY - 10.f, bw, 20.f};
+            r.drawRoundedRect(br, nxui::Color(1.f, 1.f, 1.f, 0.11f * a), 6.f);
+            r.drawRoundedRectOutline(br, nxui::Color(1.f, 1.f, 1.f, 0.20f * a), 6.f, 1.f);
+            textMid(r, m_fBadge, lbl, bx + (bw - measured(m_fBadge, lbl).x * 0.74f) * 0.5f, topY,
+                    kWhite.withAlpha(0.80f * a), 0.74f);
+            return bw;
+        };
+
+        if (visPages.size() > 1) {
+            const float bw = drawBumper(lKey, lx);
+            m_ps5Hits.push_back({{lx - 4.f, topY - 16.f, bw + 8.f, 32.f}, [this]() { switchPage(-1); }});
+            lx += bw + 16.f;
+        }
+        for (int p : visPages) {
+            const std::string name = fit(m_fLabel, pageName(p), 140.f, 0.90f);
+            const float tw = measured(m_fLabel, name).x * 0.90f;
+            if (lx + tw + 46.f > rx) break;
+            const bool active = (p == m_page && !m_searchActive);
+            textMid(r, m_fLabel, name, lx, topY, kWhite.withAlpha((active ? 1.f : 0.46f) * a), 0.90f);
+            if (active) {
+                r.drawRoundedRect({lx + tw * 0.5f - 10.f, topY + 16.f, 20.f, 2.5f}, kWhite.withAlpha(0.92f * a), 1.2f);
+            }
+            m_ps5Hits.push_back({{lx - 8.f, topY - 18.f, tw + 16.f, 38.f}, [this, p]() {
+                m_ps5OnLibrary = false;
+                goToPage(p);
+            }});
+            lx += tw + 26.f;
+        }
+        if (visPages.size() > 1 && lx + 34.f < rx) {
+            const float bw = drawBumper(rKey, lx - 6.f);
+            m_ps5Hits.push_back({{lx - 10.f, topY - 16.f, bw + 8.f, 32.f}, [this]() { switchPage(1); }});
+            lx += bw + 14.f;
+        }
+        if (m_searchActive && lx + 120.f < rx) {
+            const std::string sq = fit(m_fBadge, trf("Search: {text}", {m_searchQuery}), rx - lx - 36.f, 0.84f);
+            const float sw = measured(m_fBadge, sq).x * 0.84f + 26.f;
+            const nxui::Rect sp{lx, topY - 13.f, sw, 26.f};
+            r.drawRoundedRect(sp, kPs5Blue.withAlpha(0.32f * a), 13.f);
+            r.drawRoundedRectOutline(sp, kPs5BlueGlow.withAlpha(0.85f * a), 13.f, 1.2f);
+            textMid(r, m_fBadge, sq, sp.x + 13.f, topY, kWhite.withAlpha(a), 0.84f);
+            m_ps5Hits.push_back({sp, [this]() { clearSearchFilter(); }});
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. SIGNATURE PS5 TOP-LEFT FLOATING SQUARE ICON STRIP (y = 84..192)
+    // -------------------------------------------------------------------------
+    constexpr float kRowX0 = 76.f, kRowY = 88.f;
+    constexpr float kSmallSz = 68.f, kBigSz = 106.f, kGap = 12.f, kPitch = kSmallSz + kGap;
+    nxui::Rect focusedTileRect{kRowX0, kRowY - 4.f, kBigSz, kBigSz};
+    std::string focusedTitle;
+
+    if (totalTiles > 0) {
+        const float grow = easeOut(m_ps5FocusT);
+        const float focSz = kSmallSz + (kBigSz - kSmallSz) * grow;
+        const float expandExtra = focSz - kSmallSz;
+        const float scrollPx = m_ps5Scroll * kPitch;
+
+        for (int i = 0; i < totalTiles; ++i) {
+            const bool isFoc = (i == curIdx);
+            const bool isLib = (i == n);
+            float tx = kRowX0 + static_cast<float>(i) * kPitch - scrollPx;
+            if (i > curIdx) tx += expandExtra;
+            const float sz = isFoc ? focSz : kSmallSz;
+            const float ty = isFoc ? (kRowY - 4.f * grow) : kRowY;
+            const nxui::Rect tile{tx, ty, sz, sz};
+            if (isFoc) {
+                focusedTileRect = tile;
+                focusedTitle = isLib ? tr("Game Library") : list[(size_t)i].name;
+            }
+            if (tile.right() < -20.f || tile.x > 1296.f) continue;
+
+            m_ps5TileHits.push_back({tile, isLib ? -1 : i, isLib});
+            const float rad = isFoc ? (13.f + 6.f * grow) : 13.f;
+
+            // Soft drop shadow beneath floating PS5 square icon
+            r.drawRoundedRect({tile.x - 2.f, tile.y + 5.f, tile.width + 4.f, tile.height + 5.f},
+                              nxui::Color(0.f, 0.f, 0.f, (isFoc ? 0.46f : 0.28f) * a), rad + 2.f);
+
+            if (isLib) {
+                frost(r, tile, rad, nxui::Color(0.08f, 0.11f, 0.18f, 0.86f * a));
+                r.drawRoundedRectOutline(tile, nxui::Color(1.f, 1.f, 1.f, 0.18f * a), rad, 1.2f);
+                drawGridGlyph(r, tile.x + sz * 0.5f, tile.y + sz * 0.5f, sz * 0.48f, kWhite.withAlpha(0.94f * a));
+            } else {
+                const Game& g = list[(size_t)i];
+                requestVisibleArt(g, isFoc, isFoc);
+                if (std::abs(i - curIdx) <= 7) wantPanelIcon(g);
+                if (std::abs(i - curIdx) <= 2) wantLogo(g);
+
+                if (hasMinimalNintendoGlyph(g.action)) {
+                    r.drawRoundedRect(tile, nxui::Color(0.09f, 0.13f, 0.22f, 0.92f * a), rad);
+                    r.drawRoundedRectOutline(tile, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), rad, 1.f);
+                    drawNintendoGlyph(r, g.action, tile.x + sz * 0.5f, tile.y + sz * 0.5f, sz * 0.52f, kWhite.withAlpha(0.95f * a));
+                } else {
+                    const auto artIt = m_art.find(g.id);
+                    const auto thIt = m_thumbs.find(g.id);
+                    const nxui::Texture* sqIcon = (artIt != m_art.end() && artIt->second.icon && artIt->second.icon->valid())
+                                                ? artIt->second.icon.get() : nullptr;
+                    const nxui::Texture* cardTex = (artIt != m_art.end() && artIt->second.card && artIt->second.card->valid())
+                                                 ? artIt->second.card.get()
+                                                 : (thIt != m_thumbs.end() && thIt->second.tex && thIt->second.tex->valid())
+                                                     ? thIt->second.tex.get() : nullptr;
+                    r.drawRoundedRect(tile, nxui::Color(0.08f, 0.11f, 0.18f, 0.94f * a), rad);
+                    if (sqIcon) {
+                        r.drawTextureRounded(sqIcon, tile, rad, kWhite.withAlpha(a));
+                    } else if (cardTex) {
+                        drawCover(r, cardTex, tile, rad, kWhite.withAlpha(a));
+                    } else {
+                        const std::string ini = g.name.empty() ? "?" : g.name.substr(0, 1);
+                        textMid(r, m_fLabel, ini, tile.x + (sz - measured(m_fLabel, ini).x) * 0.5f, tile.y + sz * 0.5f,
+                                kWhite.withAlpha(0.75f * a));
+                    }
+                    r.drawRoundedRectOutline(tile, nxui::Color(1.f, 1.f, 1.f, 0.12f * a), rad, 1.f);
+                }
+
+                // Running green indicator dot on tile corner
+                if (isRunning(g.id)) {
+                    r.drawCircle({tile.right() - 10.f, tile.y + 10.f}, 6.f, kPs5Obsidian.withAlpha(0.9f * a), 14);
+                    r.drawCircle({tile.right() - 10.f, tile.y + 10.f}, 4.f, nxui::Color(0.24f, 0.90f, 0.48f, a), 14);
+                }
+            }
+
+            if (isFoc && m_ps5Zone == 0) {
+                drawPs5FocusRing(r, tile, rad, pulse, a);
+            } else if (isFoc) {
+                r.drawRoundedRectOutline({tile.x - 1.5f, tile.y - 1.5f, tile.width + 3.f, tile.height + 3.f},
+                                         kWhite.withAlpha(0.55f * a), rad + 1.5f, 1.6f);
+            }
+        }
+
+        // Authentic PS5 placement: focused title sits directly to the right of the expanded square icon's bottom corner!
+        if (!focusedTitle.empty() && focusedTileRect.right() < 1120.f) {
+            const float labelX = focusedTileRect.right() + 16.f;
+            const float labelY = focusedTileRect.bottom() - 14.f;
+            const std::string shownTitle = fit(m_fPill, focusedTitle, 1210.f - labelX, 0.96f);
+            // Subtle shadow + crisp white PS5 title label next to focused tile
+            textMid(r, m_fPill, shownTitle, labelX + 1.f, labelY + 1.5f, nxui::Color(0.f, 0.f, 0.f, 0.65f * a), 0.96f);
+            textMid(r, m_fPill, shownTitle, labelX, labelY, kWhite.withAlpha(0.96f * a), 0.96f);
+        }
+    } else {
+        const std::string emptyMsg = tr(m_page == kHomebrew ? "No homebrew in sdmc:/switch"
+                                      : m_page == kMedia    ? "No media apps yet"
+                                                            : "No games installed");
+        textMid(r, m_fLabel, emptyMsg, 76.f, 340.f, kWhite.withAlpha(0.85f * a));
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. LOWER-LEFT PS5 HERO GAME HUB (Logo / Title, Platform Pill, [ Play ] & ( ... ))
+    // -------------------------------------------------------------------------
+    const Game* fg = (!m_ps5OnLibrary && n > 0) ? &list[(size_t)std::clamp(sel(), 0, n - 1)] : nullptr;
+    if (m_ps5OnLibrary) {
+        int totalSoft = 0;
+        for (int p = 0; p < kPageCount; ++p) totalSoft += static_cast<int>(m_pages[p].size());
+        const std::string libTitle = tr("Game Library");
+        textMid(r, m_fTitle, libTitle, 78.f, 424.f, nxui::Color(0.f, 0.f, 0.f, 0.50f * a), 1.15f);
+        textMid(r, m_fTitle, libTitle, 76.f, 422.f, kWhite.withAlpha(a), 1.15f);
+        const std::string sub = trf("{n} games", {std::to_string(totalSoft)});
+        textMid(r, m_fBody, sub, 78.f, 474.f, kWhite.withAlpha(0.72f * a), 0.95f);
+
+        const nxui::Rect openPill{76.f, 522.f, 214.f, 52.f};
+        const bool foc = (m_ps5Zone == 2);
+        if (foc) {
+            r.drawRoundedRect(openPill, kWhite.withAlpha(0.96f * a), 26.f);
+            drawPs5FocusRing(r, openPill, 26.f, pulse, a);
+        } else {
+            frost(r, openPill, 26.f, nxui::Color(1.f, 1.f, 1.f, 0.16f * a));
+            r.drawRoundedRectOutline(openPill, nxui::Color(1.f, 1.f, 1.f, 0.24f * a), 26.f, 1.2f);
+        }
+        const std::string ow = tr("Open");
+        textMid(r, m_fLabel, ow, openPill.x + (openPill.width - measured(m_fLabel, ow).x * 0.92f) * 0.5f,
+                openPill.y + 26.f, foc ? kPs5Obsidian.withAlpha(a) : kWhite.withAlpha(a), 0.92f);
+        m_ps5Hits.push_back({openPill, [this]() { openGrid(); }});
+    } else if (fg) {
+        const auto artIt = m_art.find(fg->id);
+        const nxui::Texture* logoTex = (artIt != m_art.end() && artIt->second.logo && artIt->second.logo->valid())
+                                     ? artIt->second.logo.get() : nullptr;
+
+        // Game Logo (bottom-left anchored at y = 456) or crisp PS5 display title fallback
+        if (logoTex && logoTex->width() > 0 && logoTex->height() > 0) {
+            const float maxW = 390.f, maxH = 132.f;
+            const float sc = std::min(maxW / static_cast<float>(logoTex->width()),
+                                      maxH / static_cast<float>(logoTex->height()));
+            const float lw = static_cast<float>(logoTex->width()) * sc;
+            const float lh = static_cast<float>(logoTex->height()) * sc;
+            const nxui::Rect lr{76.f, 458.f - lh, lw, lh};
+            r.drawTexture(logoTex, {lr.x + 2.f, lr.y + 3.f, lr.width, lr.height}, nxui::Color(0.f, 0.f, 0.f, 0.55f * a));
+            r.drawTexture(logoTex, lr, kWhite.withAlpha(a));
+        } else {
+            const float ts = fitScale(m_fTitle, fg->name, 560.f, 1.15f);
+            const std::string title = fit(m_fTitle, fg->name, 560.f, ts);
+            textMid(r, m_fTitle, title, 78.f, 434.f, nxui::Color(0.f, 0.f, 0.f, 0.55f * a), ts);
+            textMid(r, m_fTitle, title, 76.f, 432.f, kWhite.withAlpha(a), ts);
+        }
+
+        // PS5 Platform Tag Pill ([NSW] / [HOMEBREW] / [SYSTEM] / [MEDIA]) + Cartridge icon + Publisher / Running tag
+        {
+            float mx = 76.f;
+            const float my = 486.f;
+            const char* platTag = !fg->action.empty() ? (fg->action == "get" ? "DOWNLOAD" : "SYSTEM")
+                                : (m_page == kMedia)  ? "MEDIA"
+                                : fg->homebrew        ? "HOMEBREW"
+                                                      : "NSW";
+            const float tw = measured(m_fBadge, platTag).x * 0.76f;
+            const nxui::Rect tagBox{mx, my - 10.f, tw + 14.f, 20.f};
+            r.drawRoundedRect(tagBox, nxui::Color(1.f, 1.f, 1.f, 0.14f * a), 4.f);
+            r.drawRoundedRectOutline(tagBox, nxui::Color(1.f, 1.f, 1.f, 0.42f * a), 4.f, 1.1f);
+            textMid(r, m_fBadge, platTag, mx + 7.f, my, kWhite.withAlpha(0.95f * a), 0.76f);
+            mx += tagBox.width + 10.f;
+
+            const bool isInsertedCard = m_gameCard.status == GameCardStatus::Ready
+                && std::any_of(m_gameCard.games.begin(), m_gameCard.games.end(),
+                               [&](const Game& cg) { return cg.id == fg->id; });
+            if (isInsertedCard) {
+                drawGameCardGlyph(r, mx + 9.f, my, 18.f, kWhite.withAlpha(0.92f * a), false);
+                mx += 24.f;
+            }
+            if (isRunning(fg->id)) {
+                r.drawCircle({mx + 5.f, my}, 4.5f, nxui::Color(0.24f, 0.90f, 0.48f, a), 12);
+                const std::string rw = tr("Resume");
+                textMid(r, m_fBody, rw, mx + 15.f, my, nxui::Color(0.55f, 0.96f, 0.70f, a), 0.86f);
+                mx += 15.f + measured(m_fBody, rw).x * 0.86f + 12.f;
+            }
+            if (!fg->author.empty()) {
+                const std::string auth = fit(m_fBody, fg->author, 600.f - mx, 0.86f);
+                textMid(r, m_fBody, auth, mx, my, kWhite.withAlpha(0.70f * a), 0.86f);
+            }
+        }
+
+        // PS5 Frosted Action Buttons Row: [ Play / Resume / Open ] + ( ... ) + optional ( Details ) + optional ( Close )
+        const bool curRun = isRunning(fg->id);
+        const bool showDetailsBtn = (m_settings.deckPlay == 0 && fg->action.empty());
+        struct HubAct { nxui::Rect rect; float rad; std::function<void()> run; int kind; };
+        std::vector<HubAct> hubActs;
+
+        const float by = 522.f, bh = 52.f, bcy = by + bh * 0.5f;
+        const nxui::Rect playPill{76.f, by, 218.f, bh};
+        hubActs.push_back({playPill, 26.f, [this]() { press(1, sel()); play(true); }, 0});
+
+        float hx = playPill.right() + 14.f;
+        const nxui::Rect moreCircle{hx, by, bh, bh};
+        hubActs.push_back({moreCircle, 26.f, [this]() { openOptions(); }, 1});
+        hx += bh + 12.f;
+
+        if (showDetailsBtn) {
+            const nxui::Rect detCircle{hx, by, bh, bh};
+            hubActs.push_back({detCircle, 26.f, [this]() { openGamePage(); }, 2});
+            hx += bh + 12.f;
+        }
+        if (curRun) {
+            const nxui::Rect closeCircle{hx, by, bh, bh};
+            hubActs.push_back({closeCircle, 26.f, [this]() { askClose(); }, 3});
+            hx += bh + 12.f;
+        }
+
+        m_ps5HubSel = std::clamp(m_ps5HubSel, 0, static_cast<int>(hubActs.size()) - 1);
+
+        const std::string playWord = tr(fg->action == "get" ? "Download"
+                                      : curRun              ? "Resume"
+                                      : (fg->path.empty() && !fg->homebrew && fg->action.empty()) ? "Play" : "Open");
+
+        for (int bi = 0; bi < static_cast<int>(hubActs.size()); ++bi) {
+            const auto& ha = hubActs[(size_t)bi];
+            const bool foc = (m_ps5Zone == 2 && m_ps5HubSel == bi);
+            if (foc) {
+                r.drawRoundedRect(ha.rect, kWhite.withAlpha(0.96f * a), ha.rad);
+                drawPs5FocusRing(r, ha.rect, ha.rad, pulse, a);
+            } else {
+                frost(r, ha.rect, ha.rad, nxui::Color(1.f, 1.f, 1.f, (bi == 0 ? 0.18f : 0.13f) * a));
+                r.drawRoundedRectOutline(ha.rect, nxui::Color(1.f, 1.f, 1.f, 0.24f * a), ha.rad, 1.2f);
+            }
+            const nxui::Color bInk = foc ? kPs5Obsidian.withAlpha(a) : kWhite.withAlpha(0.96f * a);
+            if (ha.kind == 0) {
+                const float ww = measured(m_fLabel, playWord).x * 0.94f;
+                textMid(r, m_fLabel, playWord, ha.rect.x + (ha.rect.width - ww) * 0.5f, bcy, bInk, 0.94f);
+            } else if (ha.kind == 1) {
+                // Iconic PS5 "..." three horizontal dots circle
+                const float cx = ha.rect.x + ha.rect.width * 0.5f;
+                for (int d = -1; d <= 1; ++d) r.drawCircle({cx + d * 6.5f, bcy}, 2.3f, bInk, 10);
+            } else if (ha.kind == 2) {
+                icon(r, "tag", ha.rect.x + ha.rect.width * 0.5f, bcy, 20.f, bInk);
+            } else {
+                icon(r, "power", ha.rect.x + ha.rect.width * 0.5f, bcy, 20.f, foc ? kRed.withAlpha(a) : bInk);
+            }
+            m_ps5Hits.push_back({ha.rect, ha.run});
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. LOWER-RIGHT PS5 FLOATING FROSTED CARDS (Now Playing + Progress & Trophies)
+        // ---------------------------------------------------------------------
+        // Cache per-game trophy progress only when focused game ID changes (zero per-frame SD I/O).
+        if (fg->id != m_ps5TrophyCacheId) {
+            m_ps5TrophyCacheId = fg->id;
+            m_ps5TrophyEarned = 0;
+            m_ps5TrophyTotal = 0;
+            if (fg->action.empty()) {
+                namespace ach = switchu::achievements;
+                const ach::Earned earned = ach::load();
+                const switchu::packs::Pack pack = switchu::packs::load(fg->id);
+                for (const switchu::packs::Achievement& p : pack.list) {
+                    ++m_ps5TrophyTotal;
+                    if (earned.when.count(ach::key(fg->id, ("p." + p.id).c_str())) != 0) ++m_ps5TrophyEarned;
+                }
+                const ach::Facts playFacts{fg->playSeconds};
+                if (ach::milestonesEnabled()) {
+                    for (const ach::Milestone& m : ach::kPerGame) {
+                        if (!hasPerfect(m, pack)) continue;
+                        ++m_ps5TrophyTotal;
+                        if (earned.when.count(ach::key(fg->id, m.id)) || ach::progress(m, playFacts) >= 1.f)
+                            ++m_ps5TrophyEarned;
+                    }
+                }
+            }
+            m_ps5TrophyPct = (m_ps5TrophyTotal > 0)
+                ? std::clamp((m_ps5TrophyEarned * 100) / m_ps5TrophyTotal, 0, 100)
+                : 0;
+        }
+
+        const bool musicNow = musicActuallyPlaying();
+        if (!musicNow && m_ps5CardSel != 0) m_ps5CardSel = 0;
+
+        if (musicNow) {
+            const nxui::Rect npCard{884.f, 418.f, 324.f, 50.f};
+            const bool npFoc = (m_ps5Zone == 3 && m_ps5CardSel == 1);
+            frost(r, npCard, 14.f, kPs5Glass.withAlpha(0.80f * a));
+            r.drawRoundedRectOutline(npCard, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 14.f, 1.1f);
+            if (npFoc) drawPs5FocusRing(r, npCard, 14.f, pulse, a);
+            for (int b = 0; b < 3; ++b) {
+                const float bh2 = 5.f + 9.f * (0.5f + 0.5f * std::sin(m_decoTime * (5.4f + b * 1.7f) + b));
+                r.drawRoundedRect({npCard.x + 16.f + b * 6.f, npCard.y + 33.f - bh2, 3.5f, bh2}, kPs5BlueGlow.withAlpha(a), 1.5f);
+            }
+            const std::string trk = fit(m_fBody, switubeOn() ? m_sp.track : m_audio.trackName(), npCard.width - 58.f, 0.84f);
+            textMid(r, m_fBody, trk, npCard.x + 42.f, npCard.y + 25.f, kWhite.withAlpha(0.94f * a), 0.84f);
+            m_ps5Hits.push_back({npCard, [this]() { openMusic(); }});
+        }
+
+        const nxui::Rect trCard{884.f, 480.f, 324.f, 152.f};
+        const bool trFoc = (m_ps5Zone == 3 && m_ps5CardSel == 0);
+        r.drawRoundedRect({trCard.x - 2.f, trCard.y + 6.f, trCard.width + 4.f, trCard.height + 6.f},
+                          nxui::Color(0.f, 0.f, 0.f, 0.36f * a), 18.f);
+        frost(r, trCard, 16.f, kPs5Glass.withAlpha(0.82f * a));
+        r.drawRoundedRectOutline(trCard, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 16.f, 1.1f);
+        if (trFoc) drawPs5FocusRing(r, trCard, 16.f, pulse, a);
+
+        const nxui::Color subCol(0.70f, 0.75f, 0.84f, 0.86f * a);
+        // Top row of PS5 card: Progress % (left) + Play Time (right)
+        textMid(r, m_fBadge, tr("Progress"), trCard.x + 18.f, trCard.y + 24.f, subCol, 0.80f);
+        const std::string pctStr = std::to_string(m_ps5TrophyPct) + "%";
+        textMid(r, m_fLabel, pctStr, trCard.x + 18.f, trCard.y + 48.f, kWhite.withAlpha(0.96f * a), 0.96f);
+
+        const std::string ptHead = tr("Play time");
+        const std::string ptVal = fg->playSeconds ? playTime(fg->playSeconds) : tr("Never played");
+        const float ptHw = measured(m_fBadge, ptHead).x * 0.80f;
+        const float ptVw = measured(m_fPill, ptVal).x * 0.88f;
+        textMid(r, m_fBadge, ptHead, trCard.right() - 18.f - ptHw, trCard.y + 24.f, subCol, 0.80f);
+        textMid(r, m_fPill, ptVal, trCard.right() - 18.f - ptVw, trCard.y + 48.f, kWhite.withAlpha(0.95f * a), 0.88f);
+
+        // Sleek PS5 horizontal progress bar
+        const nxui::Rect barBg{trCard.x + 18.f, trCard.y + 72.f, trCard.width - 36.f, 4.f};
+        r.drawRoundedRect(barBg, nxui::Color(1.f, 1.f, 1.f, 0.14f * a), 2.f);
+        if (m_ps5TrophyPct > 0) {
+            const float fw = std::max(6.f, barBg.width * (static_cast<float>(m_ps5TrophyPct) / 100.f));
+            r.drawRoundedRect({barBg.x, barBg.y, fw, barBg.height}, kPs5BlueGlow.withAlpha(0.95f * a), 2.f);
+        }
+
+        // Bottom row of PS5 card: Trophy icon + Earned / Total + Last Played
+        r.drawCircle({trCard.x + 34.f, trCard.y + 112.f}, 17.f, nxui::Color(1.f, 1.f, 1.f, 0.08f * a), 18);
+        icon(r, "trophy", trCard.x + 34.f, trCard.y + 112.f, 20.f, kPs5Gold.withAlpha(a));
+        textMid(r, m_fBadge, tr("Trophies"), trCard.x + 60.f, trCard.y + 101.f, subCol, 0.78f);
+        const std::string trRatio = (m_ps5TrophyTotal > 0)
+            ? (std::to_string(m_ps5TrophyEarned) + " / " + std::to_string(m_ps5TrophyTotal))
+            : (std::to_string(m_profilePoints) + " pts");
+        textMid(r, m_fPill, trRatio, trCard.x + 60.f, trCard.y + 122.f, kWhite.withAlpha(0.95f * a), 0.88f);
+
+        const std::string lpStr = fit(m_fBadge, lastPlayed(fg->lastPlayed), 130.f, 0.76f);
+        textMid(r, m_fBadge, lpStr, trCard.right() - 18.f - measured(m_fBadge, lpStr).x * 0.76f, trCard.y + 122.f, subCol, 0.76f);
+
+        const Game fgCopy = *fg;
+        const bool perGameAch = fg->action.empty() && !fg->homebrew;
+        m_ps5Hits.push_back({trCard, [this, fgCopy, perGameAch]() {
+            if (perGameAch) openAchievements(fgCopy);
+            else openTrophies();
+        }});
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. BOTTOM PS5 CONTROLLER GLYPH HINT BAR (y = 690, hidden while Control Center is open)
+    // -------------------------------------------------------------------------
+    if (!m_ps5ControlOpen) {
+        const float hy = 692.f;
+        const char* qaKey = singleJC ? (singleSide == SingleJoyConSide::Left ? "ZL" : "ZR")
+                          : (!wiiRemote && m_settings.mapQuick != Settings::kMapOff) ? mapBtnName(m_settings.mapQuick) : nullptr;
+        if (qaKey) {
+            drawPs5GlyphHints(r, 76.f, hy, false, {{"HOME", tr("Control Center")}, {qaKey, tr("Quick Settings")}}, a);
+        } else {
+            drawPs5GlyphHints(r, 76.f, hy, false, {{"HOME", tr("Control Center")}}, a);
+        }
+        m_ps5Hits.push_back({{68.f, 672.f, 200.f, 40.f}, [this]() { openPs5ControlCenter(); }});
+
+        const char* pagePair = singleJC ? "SL SR" : (wiiRemote || m_settings.mapPages == 1) ? "L R" : "ZL ZR";
+        const std::string aWord = (m_ps5Zone == 1 || m_ps5Zone == 3 || m_ps5OnLibrary || fg == nullptr)
+            ? tr("Select")
+            : (m_ps5Zone == 2 && m_ps5HubSel > 0)
+                ? tr("Select")
+                : tr(isRunning(fg->id) ? "Resume" : (m_settings.deckPlay == 1 && m_ps5Zone == 0 && fg->action.empty() ? "Details" : (fg->path.empty() && !fg->homebrew && fg->action.empty() ? "Play" : "Open")));
+
+        const bool hasBack = (m_ps5Zone != 0 || m_searchActive);
+        const bool anyRun = (runningId() != 0);
+        if (fg && anyRun && hasBack) {
+            drawPs5GlyphHints(r, 1208.f, hy, true,
+                              {{pagePair, tr("Tabs")}, {wiiRemote ? "-" : "X", tr("Close")}, {"+", tr("Options")}, {"B", tr("Back")}, {"A", aWord}}, a);
+        } else if (fg && anyRun) {
+            drawPs5GlyphHints(r, 1208.f, hy, true,
+                              {{pagePair, tr("Tabs")}, {wiiRemote ? "-" : "X", tr("Close")}, {"+", tr("Options")}, {"A", aWord}}, a);
+        } else if (fg && hasBack) {
+            drawPs5GlyphHints(r, 1208.f, hy, true,
+                              {{pagePair, tr("Tabs")}, {"+", tr("Options")}, {"B", tr("Back")}, {"A", aWord}}, a);
+        } else if (fg) {
+            drawPs5GlyphHints(r, 1208.f, hy, true,
+                              {{pagePair, tr("Tabs")}, {"+", tr("Options")}, {"A", aWord}}, a);
+        } else if (hasBack) {
+            drawPs5GlyphHints(r, 1208.f, hy, true, {{pagePair, tr("Tabs")}, {"B", tr("Back")}, {"A", aWord}}, a);
+        } else {
+            drawPs5GlyphHints(r, 1208.f, hy, true, {{pagePair, tr("Tabs")}, {"A", aWord}}, a);
+        }
+    }
+}
+
+void CardsActivity::navigatePS5(int moveX, bool /*stepX*/, bool repUp, bool repDown, bool aDown, bool bDown, float /*dt*/) {
+    auto& list = games();
+    const int n = static_cast<int>(list.size());
+    bool hasGridCard = false;
+    for (const Game& g : list)
+        if (g.action == "grid") { hasGridCard = true; break; }
+    const bool showLibTile = !hasGridCard && !(m_settings.hide & kHideGrid) && !m_searchActive;
+    const int topBtnCount = 3 + ((m_page == kGames && !topHidden(kTopSort)) ? 1 : 0);
+
+    const Game* fg = (!m_ps5OnLibrary && n > 0) ? &list[(size_t)std::clamp(sel(), 0, n - 1)] : nullptr;
+    int hubBtnCount = 1;
+    if (fg) {
+        hubBtnCount = 2; // Play + ...
+        if (m_settings.deckPlay == 0 && fg->action.empty()) ++hubBtnCount;
+        if (isRunning(fg->id)) ++hubBtnCount;
+    }
+
+    if (m_ps5Zone == 1) { // Top Header Utility Icons (Search, [Sort], Settings, Profile)
+        m_ps5TopSel = std::clamp(m_ps5TopSel, 0, topBtnCount - 1);
+        if (moveX != 0) {
+            const int next = std::clamp(m_ps5TopSel + (moveX > 0 ? 1 : -1), 0, topBtnCount - 1);
+            if (next != m_ps5TopSel) { m_ps5TopSel = next; m_audio.play("navigation"); }
+        } else if (repDown || bDown) {
+            m_ps5Zone = 0;
+            m_audio.play("navigation");
+        } else if (aDown) {
+            const bool hasSort = (m_page == kGames && !topHidden(kTopSort));
+            int slot = m_ps5TopSel;
+            if (slot == 0) openSearch();
+            else if (hasSort && slot == 1) activateTop(kTopSort);
+            else if (slot == (hasSort ? 2 : 1)) openSettings();
+            else openProfile();
+        }
+        return;
+    }
+
+    if (m_ps5Zone == 2) { // Lower-Left Hero Action Row ([ Play ], ( ... ), [Details], [Close])
+        m_ps5HubSel = std::clamp(m_ps5HubSel, 0, hubBtnCount - 1);
+        if (moveX < 0) {
+            if (m_ps5HubSel > 0) { --m_ps5HubSel; m_audio.play("navigation"); }
+        } else if (moveX > 0) {
+            if (m_ps5HubSel + 1 < hubBtnCount) { ++m_ps5HubSel; m_audio.play("navigation"); }
+            else if (fg) { m_ps5Zone = 3; m_ps5CardSel = 0; m_audio.play("navigation"); }
+        } else if (repUp || bDown) {
+            m_ps5Zone = 0;
+            m_audio.play("navigation");
+        } else if (aDown) {
+            if (m_ps5OnLibrary) {
+                openGrid();
+            } else if (fg) {
+                const bool showDetails = (m_settings.deckPlay == 0 && fg->action.empty());
+                if (m_ps5HubSel == 0) { press(1, sel()); play(true); }
+                else if (m_ps5HubSel == 1) openOptions();
+                else if (showDetails && m_ps5HubSel == 2) openGamePage();
+                else askClose();
+            }
+        }
+        return;
+    }
+
+    if (m_ps5Zone == 3) { // Lower-Right Progress/Trophies & Now Playing Floating Cards
+        if (!fg) { m_ps5Zone = 0; return; }
+        const bool musicNow = musicActuallyPlaying();
+        if (!musicNow) m_ps5CardSel = 0;
+        if (moveX < 0 || bDown) {
+            m_ps5Zone = 2;
+            m_ps5HubSel = hubBtnCount - 1;
+            m_audio.play("navigation");
+        } else if (repUp) {
+            if (musicNow && m_ps5CardSel == 0) { m_ps5CardSel = 1; m_audio.play("navigation"); }
+            else { m_ps5Zone = 0; m_audio.play("navigation"); }
+        } else if (repDown) {
+            if (musicNow && m_ps5CardSel == 1) { m_ps5CardSel = 0; m_audio.play("navigation"); }
+        } else if (aDown) {
+            if (m_ps5CardSel == 1 && musicNow) openMusic();
+            else if (fg->action.empty() && !fg->homebrew) openAchievements(*fg);
+            else openTrophies();
+        }
+        return;
+    }
+
+    // Default Zone 0: Top-Left Square Game/App Strip
+    if (moveX > 0) {
+        if (!m_ps5OnLibrary) {
+            if (sel() + 1 < n) {
+                select(sel() + 1);
+            } else if (showLibTile) {
+                m_ps5OnLibrary = true;
+                m_audio.play("navigation");
+            }
+        }
+    } else if (moveX < 0) {
+        if (m_ps5OnLibrary) {
+            if (n > 0) {
+                m_ps5OnLibrary = false;
+                select(n - 1);
+                m_audio.play("navigation");
+            }
+        } else if (sel() > 0) {
+            select(sel() - 1);
+        }
+    } else if (repUp) {
+        m_ps5Zone = 1;
+        m_audio.play("navigation");
+    } else if (repDown) {
+        if (m_ps5OnLibrary || n > 0) {
+            m_ps5Zone = 2;
+            m_ps5HubSel = 0;
+            m_audio.play("navigation");
+        }
+    } else if (aDown) {
+        if (m_ps5OnLibrary) {
+            openGrid();
+        } else if (n > 0) {
+            press(1, sel());
+            play(false);
+        }
+    } else if (bDown) {
+        if (m_searchActive) {
+            clearSearchFilter();
+        } else if (m_ps5OnLibrary && n > 0) {
+            m_ps5OnLibrary = false;
+            select(0);
+            m_audio.play("navigation");
+        } else if (n > 0 && sel() > 0) {
+            select(0);
+            m_audio.play("navigation");
+        }
+    }
+}
+
+bool CardsActivity::handleTouchPS5(float x, float y, bool up, bool down, bool moving) {
+    constexpr float kPitch = 80.f;
+    const int n = static_cast<int>(games().size());
+    bool hasGridCard = false;
+    for (const Game& g : games())
+        if (g.action == "grid") { hasGridCard = true; break; }
+    const bool showLibTile = !hasGridCard && !(m_settings.hide & kHideGrid) && !m_searchActive;
+    const int totalTiles = n + (showLibTile ? 1 : 0);
+
+    if (down) {
+        if (y >= 72.f && y <= 208.f && totalTiles > 0) {
+            m_ps5TouchDrag = true;
+            m_ps5TouchMoved = false;
+            m_ps5TouchStartX = x;
+            m_ps5TouchLastX = x;
+            m_ps5ScrollVel = 0.f;
+            return true;
+        }
+        m_ps5TouchDrag = false;
+        return false;
+    }
+
+    if (moving && m_ps5TouchDrag) {
+        const float dx = x - m_ps5TouchLastX;
+        m_ps5TouchLastX = x;
+        if (std::abs(x - m_ps5TouchStartX) > 9.f) m_ps5TouchMoved = true;
+        if (m_ps5TouchMoved) {
+            const float deltaTiles = -dx / kPitch;
+            m_ps5Scroll = std::clamp(m_ps5Scroll + deltaTiles, 0.f, static_cast<float>(std::max(0, totalTiles - 1)));
+            m_ps5ScrollVel = deltaTiles * 42.f;
+        }
+        return true;
+    }
+
+    if (!up) return false;
+
+    const bool wasDragged = m_ps5TouchDrag && m_ps5TouchMoved;
+    m_ps5TouchDrag = false;
+    m_ps5TouchMoved = false;
+    if (wasDragged) return true;
+
+    for (const auto& th : m_ps5TileHits) {
+        if (!th.rect.contains(x, y)) continue;
+        m_ps5Zone = 0;
+        if (th.isLibrary) {
+            if (m_ps5OnLibrary) openGrid();
+            else { m_ps5OnLibrary = true; m_audio.play("navigation"); }
+        } else if (th.idx >= 0 && th.idx < n) {
+            if (!m_ps5OnLibrary && sel() == th.idx) {
+                press(1, th.idx);
+                play(false);
+            } else {
+                m_ps5OnLibrary = false;
+                select(th.idx);
+            }
+        }
+        return true;
+    }
+
+    for (auto it = m_ps5Hits.rbegin(); it != m_ps5Hits.rend(); ++it) {
+        if (it->first.contains(x, y)) {
+            auto run = it->second;
+            run();
+            return true;
+        }
+    }
+    return false;
+}
+
+void CardsActivity::openPs5ControlCenter() {
+    m_ps5ControlOpen = true;
+    m_ps5ControlIn = m_settings.motion ? 0.f : 1.f;
+    m_ps5ControlRepeatX = 0.f;
+    m_audio.play("show_modal");
+}
+
+void CardsActivity::updatePs5ControlCenter(float dt) {
+    m_ps5ControlIn = std::min(1.f, m_ps5ControlIn + (m_settings.motion ? dt * 6.5f : 1.f));
+    auto& in = app().input();
+    using B = nxui::Button;
+    const bool wiiRemote = (ControllerDetector::instance().activeProfile() == ControllerGlyphProfile::WiiRemote);
+
+    if (in.isDown(B::B) || (!wiiRemote && in.isDown(B::Minus))) {
+        m_ps5ControlOpen = false;
+        m_audio.play("hide_modal");
+        return;
+    }
+
+    const int count = static_cast<int>(m_ps5ControlHits.size());
+    if (count > 0) m_ps5ControlSel = std::clamp(m_ps5ControlSel, 0, count - 1);
+
+    bool left = in.isDown(B::DLeft) || in.isDown(B::LStickL);
+    bool right = in.isDown(B::DRight) || in.isDown(B::LStickR);
+    const bool lHeld = in.isHeld(B::DLeft) || in.isHeld(B::LStickL);
+    const bool rHeld = in.isHeld(B::DRight) || in.isHeld(B::LStickR);
+    if (left || right) m_ps5ControlRepeatX = 0.30f;
+    else if (lHeld != rHeld && (m_ps5ControlRepeatX -= dt) <= 0.f) {
+        m_ps5ControlRepeatX = 0.075f;
+        left = lHeld;
+        right = rHeld;
+    }
+
+    if (left && m_ps5ControlSel > 0) {
+        --m_ps5ControlSel;
+        m_audio.play("navigation");
+    } else if (right && m_ps5ControlSel + 1 < count) {
+        ++m_ps5ControlSel;
+        m_audio.play("navigation");
+    }
+
+    if (in.isDown(B::A) && count > 0) {
+        auto run = m_ps5ControlHits[(size_t)m_ps5ControlSel].second;
+        m_ps5ControlOpen = false;
+        if (run) run();
+        return;
+    }
+
+    if (in.touchUp()) {
+        const float tx = in.touchX(), ty = in.touchY();
+        for (int i = 0; i < count; ++i) {
+            if (m_ps5ControlHits[(size_t)i].first.contains(tx, ty)) {
+                m_ps5ControlSel = i;
+                auto run = m_ps5ControlHits[(size_t)i].second;
+                m_ps5ControlOpen = false;
+                if (run) run();
+                return;
+            }
+        }
+        // Tapping outside the Control Center dock dismisses it smoothly, just like PS5!
+        m_ps5ControlOpen = false;
+        m_audio.play("hide_modal");
+    }
+}
+
+void CardsActivity::drawPs5ControlCenter(nxui::Renderer& r) {
+    m_ps5ControlHits.clear();
+    if (!m_ps5ControlOpen) return;
+
+    const float a = easeOut(m_ps5ControlIn);
+    const float slideY = (1.f - a) * 56.f;
+    const float pulse = 0.5f + 0.5f * std::sin(m_decoTime * 4.5f);
+
+    // Authentic PS5 Control Center bottom dim scrim (leaves upper key art softly visible!).
+    r.drawRect({0.f, 0.f, 1280.f, 720.f}, nxui::Color(0.01f, 0.02f, 0.05f, 0.36f * a));
+    r.drawGradientRect({0.f, 430.f, 1280.f, 290.f}, kPs5Obsidian.withAlpha(0.f), kPs5Obsidian.withAlpha(0.92f * a));
+
+    struct DockItem {
+        std::string title;
+        std::string sub;
+        const char* glyph;
+        int special; // 0 = normal icon, 1 = Home logo, 2 = Controller kind, 3 = Avatar, 4 = Switcher
+        int badge;
+        std::function<void()> run;
+    };
+    std::vector<DockItem> items;
+
+    items.push_back({tr("Home"), "", "", 1, 0, [this]() {
+        m_ps5OnLibrary = false;
+        m_ps5Zone = 0;
+        if (!games().empty()) select(0);
+        m_audio.play("activation");
+    }});
+
+    const std::uint64_t runId = runningId();
+    if (runId != 0) {
+        std::string runName;
+        for (int p = 0; p < kPageCount && runName.empty(); ++p)
+            for (const Game& g : m_pages[p])
+                if (g.id == runId) { runName = g.name; break; }
+        items.push_back({tr("Switcher"), runName, "play", 4, 0, [this, runId]() {
+#ifdef SWITCHU_MENU
+            const auto& page = games();
+            auto card = std::find_if(page.begin(), page.end(), [runId](const Game& g) { return g.id == runId; });
+            resumeOpen(card == page.end() ? -1 : static_cast<int>(card - page.begin()));
+#else
+            (void)runId;
+            askClose();
+#endif
+        }});
+    } else if (!(m_settings.hide & kHideGrid)) {
+        items.push_back({tr("Game Library"), "", "grid", 0, 0, [this]() { openGrid(); }});
+    }
+
+    items.push_back({tr("Notifications"), m_unread > 0 ? std::to_string(m_unread) : "", "bell", 0, m_unread,
+                     [this]() { openNotifications(); }});
+
+    int dmCount = 0;
+#ifdef SWITCHU_MENU
+    if (m_discord.started()) dmCount = m_discord.unreadDms();
+#endif
+    items.push_back({tr("Discord"), "", "discord", 0, dmCount, [this]() { openDiscord(true); }});
+
+    const std::string curSong = musicActuallyPlaying() ? (switubeOn() ? m_sp.track : m_audio.trackName()) : std::string();
+    items.push_back({tr("Music"), curSong, "music", 0, 0, [this]() { openMusic(); }});
+
+    items.push_back({tr("Search"), "", "search", 0, 0, [this]() { openSearch(); }});
+
+    const ActiveControllerKind cKind = ControllerDetector::instance().activeKind();
+    const SingleJoyConSide cSide = ControllerDetector::instance().singleJoyConSide();
+    const std::string cSub = std::string(controllerKindShortLabel(cKind)) + (m_battery.empty() ? "" : (" · " + m_battery));
+    items.push_back({tr("Controller"), cSub, "", 2, 0, [this]() { openControlsMenu(); }});
+
+    items.push_back({tr("Quick Settings"), "", "sun", 0, 0, [this]() { openQuick(); }});
+    items.push_back({tr("Settings"), "", "gear", 0, 0, [this]() { openSettings(); }});
+
+    const std::string nick = m_profileName.empty() ? tr("Profile") : m_profileName;
+    items.push_back({nick, m_online ? tr("Online") : "", "", 3, 0, [this]() { openProfile(); }});
+
+    items.push_back({tr("Power"), "", "power", 0, 0, [this]() { openPower(); }});
+
+    const int count = static_cast<int>(items.size());
+    m_ps5ControlSel = std::clamp(m_ps5ControlSel, 0, count - 1);
+
+    constexpr float kBtnSz = 56.f, kBtnGap = 14.f;
+    const float rowW = count * kBtnSz + (count - 1) * kBtnGap;
+    const float startX = 640.f - rowW * 0.5f;
+    const float dockCy = 608.f + slideY;
+
+    // Frosted PS5 outer Control Center dock tray
+    const nxui::Rect tray{startX - 18.f, dockCy - 38.f, rowW + 36.f, 76.f};
+    r.drawRoundedRect({tray.x - 3.f, tray.y + 6.f, tray.width + 6.f, tray.height + 6.f},
+                      nxui::Color(0.f, 0.f, 0.f, 0.42f * a), 40.f);
+    frost(r, tray, 38.f, nxui::Color(0.05f, 0.07f, 0.12f, 0.84f * a));
+    r.drawRoundedRectOutline(tray, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 38.f, 1.2f);
+
+    const ControllerGlyphProfile prof = ControllerDetector::instance().activeProfile();
+    for (int i = 0; i < count; ++i) {
+        const auto& it = items[(size_t)i];
+        const bool sel = (i == m_ps5ControlSel);
+        const float cx = startX + i * (kBtnSz + kBtnGap) + kBtnSz * 0.5f;
+        const float sz = sel ? 60.f : kBtnSz;
+        const nxui::Rect btn{cx - sz * 0.5f, dockCy - sz * 0.5f - (sel ? 3.f : 0.f), sz, sz};
+        const float bcy = btn.y + sz * 0.5f;
+
+        if (sel) {
+            r.drawRoundedRect(btn, kWhite.withAlpha(0.96f * a), sz * 0.5f);
+            drawPs5FocusRing(r, btn, sz * 0.5f, pulse, a);
+        } else {
+            r.drawRoundedRect(btn, nxui::Color(1.f, 1.f, 1.f, 0.09f * a), sz * 0.5f);
+            r.drawRoundedRectOutline(btn, nxui::Color(1.f, 1.f, 1.f, 0.16f * a), sz * 0.5f, 1.f);
+        }
+
+        const nxui::Color icCol = sel ? kPs5Obsidian.withAlpha(a) : kWhite.withAlpha(0.94f * a);
+        if (it.special == 1) {
+            drawHomeButtonGlyph(r, prof, cx, bcy, 22.f, icCol);
+        } else if (it.special == 2) {
+            drawControllerKindGlyph(r, cKind, cSide, cx, bcy, 22.f, icCol);
+        } else if (it.special == 3) {
+            if (m_avatar && m_avatar->valid())
+                r.drawTextureRounded(m_avatar.get(), {cx - 21.f, bcy - 21.f, 42.f, 42.f}, 21.f, kWhite.withAlpha(a));
+            else icon(r, "friends", cx, bcy, 22.f, icCol);
+        } else {
+            icon(r, it.glyph, cx, bcy, 22.f, icCol);
+            if (it.special == 4) {
+                r.drawCircle({btn.right() - 8.f, btn.y + 8.f}, 5.f, nxui::Color(0.24f, 0.90f, 0.48f, a), 12);
+            }
+        }
+
+        if (it.badge > 0) {
+            const std::string bs = it.badge > 99 ? "99+" : std::to_string(it.badge);
+            const float bw = std::max(18.f, measured(m_fBadge, bs).x * 0.76f + 10.f);
+            const nxui::Rect br{btn.right() - bw * 0.65f, btn.y - 2.f, bw, 18.f};
+            r.drawRoundedRect(br, kPs5Blue.withAlpha(a), 9.f);
+            textMid(r, m_fBadge, bs, br.x + (bw - measured(m_fBadge, bs).x * 0.76f) * 0.5f, br.y + 9.f,
+                    kWhite.withAlpha(a), 0.76f);
+        }
+
+        m_ps5ControlHits.push_back({btn, it.run});
+    }
+
+    // Active Control Center item title & status centered right above the dock (authentic PS5 label!)
+    {
+        const auto& cur = items[(size_t)m_ps5ControlSel];
+        const float tw = measured(m_fLabel, cur.title).x * 0.96f;
+        textMid(r, m_fLabel, cur.title, 640.f - tw * 0.5f, dockCy - 64.f, kWhite.withAlpha(0.98f * a), 0.96f);
+        if (!cur.sub.empty()) {
+            const std::string sFit = fit(m_fBody, cur.sub, 520.f, 0.84f);
+            const float sw = measured(m_fBody, sFit).x * 0.84f;
+            textMid(r, m_fBody, sFit, 640.f - sw * 0.5f, dockCy - 88.f, kWhite.withAlpha(0.72f * a), 0.84f);
+        }
+    }
+
+    drawPs5GlyphHints(r, 1208.f, 686.f + slideY, true, {{"B", tr("Close")}, {"A", tr("Select")}}, a);
 }
 
 } // namespace cards

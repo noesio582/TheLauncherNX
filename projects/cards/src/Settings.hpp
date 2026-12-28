@@ -71,7 +71,7 @@ struct Settings {
     int accent = 0;           // the focus colour (see kAccents)
     int glass = 1;            // 0 clear, 1 frosted, 2 dark
     int layout = 0;           // 0 the row, 1 Halo: the chosen game in the middle (Settings > Look > Layout)
-    int style = 1;            // 0 Basic, 1 Material 3 (default), 2 Soft, 3 Snow, 4 Big Picture, 5 Blades, 6 Metro, 7 Wii U
+    int style = 1;            // 0 Basic, 1 Material 3 (default), 2 Soft, 3 Snow, 4 Big Picture, 5 Blades, 6 Metro, 7 Wii U (beta), 8 PS5 (beta)
     int gameCardDisplay = 0;
     int gameCardIcons = 0;
     bool showInsertedGameCardIcon() const { return gameCardIcons >= 1; }
@@ -321,7 +321,7 @@ struct Settings {
             readField(j, "accent", accent);
             readField(j, "glass", glass);
             readField(j, "style", style);
-            if (style < 0 || style > 6) style = 1;
+            if (style < 0 || style > 8) style = 1;
             readField(j, "layout", layout);
             layout = std::clamp(layout, 0, 1);
             readField(j, "gameCardDisplay", gameCardDisplay);
