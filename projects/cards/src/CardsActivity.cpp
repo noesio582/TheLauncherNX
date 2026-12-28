@@ -4069,7 +4069,7 @@ void CardsActivity::openNintendo(const Game& g) {
         openBrowser();
         return;
     }
-    if (a == "album") { // (Nintendo's Album runs homebrew under Atmosphère: the pictures, here)
+    if (a == "album" && !m_settings.nativeAlbum) { // (TheLauncherNX gallery unless Nintendo Switch Album is selected)
         openGallery();
         return;
     }
@@ -11353,6 +11353,13 @@ void CardsActivity::buildSettings() {
             setsysExit();
         }, "TheLauncherNX keyboard layout: QWERTY, AZERTY or QWERTZ"));
     }
+
+    console.rows.push_back(choice("Album type", [this]() {
+        return std::string(m_settings.nativeAlbum ? "Nintendo Switch" : "TheLauncherNX");
+    }, [this, save](int) {
+        m_settings.nativeAlbum = !m_settings.nativeAlbum;
+        save();
+    }, "Choose between TheLauncherNX's gallery and the console's native Album (Nintendo section only)"));
 
     console.rows.push_back(info("Console memory", [this]() { return m_storageSummary[0]; }));
     console.rows.push_back(info("microSD card", [this]() { return m_storageSummary[1]; }));

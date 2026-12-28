@@ -110,6 +110,7 @@ struct Settings {
     bool autoPlayMusic = false; // Auto-play music when the console boots
     std::string autoPlayPlaylist; // Specific playlist/track name to start on boot ("" = default)
     bool nativeKeyboard = false; // Use Nintendo Switch native swkbd instead of TheLauncherNX keyboard
+    bool nativeAlbum = false;    // Use Nintendo Switch native Album instead of TheLauncherNX gallery (Nintendo section only)
     enum MapBtn { kMapOff = 0, kMapL = 1, kMapR = 2, kMapZL = 3, kMapZR = 4, kMapY = 5 };
     int mapDiscord = kMapL;     // Discord shortcut button (Off or L/R/ZL/ZR/Y)
     int mapQuick = kMapR;       // Quick Settings shortcut button (Off or L/R/ZL/ZR/Y)
@@ -378,6 +379,7 @@ struct Settings {
             readField(j, "autoPlayMusic", autoPlayMusic);
             readField(j, "autoPlayPlaylist", autoPlayPlaylist);
             readField(j, "nativeKeyboard", nativeKeyboard);
+            readField(j, "nativeAlbum", nativeAlbum);
             readField(j, "mapDiscord", mapDiscord);
             readField(j, "mapQuick", mapQuick);
             readField(j, "mapSearch", mapSearch);
@@ -424,7 +426,7 @@ struct Settings {
                             {"motion", motion}, {"bgMotion", bgMotion}, {"startPage", startPage}, {"pageOrder", pageOrder},
                             {"sortOrder", sort}, {"haze", haze}, {"boxArt", boxArt}, {"accent", accent},
                             {"glass", glass}, {"style", style}, {"layout", layout}, {"launchStyle", launchStyle}, {"clock24", clock24}, {"showFree", showFree}, {"showTemp", showTemp}, {"showBell", showBell}, {"showNowPlaying", showNowPlaying}, {"showController", showController}, {"statusBarV2", statusBarV2}, {"statusBarOrder", statusBarOrder}, {"sidebarOrder", sidebarOrder}, {"sidebarHidden", sidebarHidden}, {"titlePics", titlePics}, {"mediaIn", mediaIn}, {"mediaOut", mediaOut}, {"gamesIn", gamesIn}, {"gamesOut", gamesOut}, {"fullCards", fullCards}, {"nroHash", nroHash}, {"titles", titles}, {"askUser", askUser}, {"panelApp", panelApp},
-                            {"lockScreen", lockScreen}, {"lockOffWhenDocked", lockOffWhenDocked}, {"lockMusic", lockMusic}, {"keepHomebrew", keepHomebrew}, {"hbPath", hbPath}, {"hbHost", hbHost}, {"hiddenCards", hiddenCards}, {"sheetBack", sheetBack}, {"sheetBackRow", sheetBackRow}, {"hiddenPages", hiddenPages}, {"switube", switube}, {"spotify", spotify}, {"autoPlayMusic", autoPlayMusic}, {"autoPlayPlaylist", autoPlayPlaylist}, {"nativeKeyboard", nativeKeyboard}, {"mapDiscord", mapDiscord}, {"mapQuick", mapQuick}, {"mapSearch", mapSearch}, {"mapPages", mapPages}, {"recentTimes", recentTimes}, {"deckPlay", deckPlay}, {"picturesAt", picturesAt}, {"achSeenAt", achSeenAt},{"intro2", introDone}, {"wallpaper", wallpaper}, {"names", names},
+                            {"lockScreen", lockScreen}, {"lockOffWhenDocked", lockOffWhenDocked}, {"lockMusic", lockMusic}, {"keepHomebrew", keepHomebrew}, {"hbPath", hbPath}, {"hbHost", hbHost}, {"hiddenCards", hiddenCards}, {"sheetBack", sheetBack}, {"sheetBackRow", sheetBackRow}, {"hiddenPages", hiddenPages}, {"switube", switube}, {"spotify", spotify}, {"autoPlayMusic", autoPlayMusic}, {"autoPlayPlaylist", autoPlayPlaylist}, {"nativeKeyboard", nativeKeyboard}, {"nativeAlbum", nativeAlbum}, {"mapDiscord", mapDiscord}, {"mapQuick", mapQuick}, {"mapSearch", mapSearch}, {"mapPages", mapPages}, {"recentTimes", recentTimes}, {"deckPlay", deckPlay}, {"picturesAt", picturesAt}, {"achSeenAt", achSeenAt},{"intro2", introDone}, {"wallpaper", wallpaper}, {"names", names},
                             {"sheetOrder", sheetOrder}, {"user", user}, {"lastGame", lastGame}, {"listsAt", listsAt}, {"perfLog", perfLog}, {"language", language},
                             {"orderGames", order[0]}, {"orderHomebrew", order[1]}, {"orderNintendo", order[2]},
                             {"orderMedia", order[3]}};
